@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -29,11 +31,24 @@ void _setDark(int i) {
 }
 
 /// "Reading options" on a guide's lesson page (Figma 994:60695): language and page style of its PDF.
-class GuideReadingOptions extends ConsumerWidget {
+class GuideReadingOptions extends ConsumerStatefulWidget {
   const GuideReadingOptions({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<GuideReadingOptions> createState() =>
+      _GuideReadingOptionsState();
+}
+
+class _GuideReadingOptionsState extends ConsumerState<GuideReadingOptions> {
+  @override
+  void initState() {
+    super.initState();
+    // The saved page style is otherwise read only by the quiz export sheets.
+    unawaited(QuizPdfService.loadTheme());
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final p = context.elio;
     final lang = guideLangOf(ref);
     Widget label(String t) => Padding(

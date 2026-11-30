@@ -26,6 +26,8 @@ Future<void> openGuideLesson({
 }) async {
   debugPrint('[StartupDiag] opening WebView/PDF only after user action');
 
+  if (onDailyPage == null) await QuizPdfService.loadTheme();
+  if (!context.mounted) return;
   final pdfUrl = _resolvePdfUrl(ref, lesson, daily: onDailyPage != null);
   if (pdfUrl.isEmpty) {
     _showGuideUnavailableMessage(context);
