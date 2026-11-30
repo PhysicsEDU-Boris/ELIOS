@@ -635,11 +635,11 @@ class TagCentring(unittest.TestCase):
         self.assertEqual(seqs["b3"][0][-1][3], (4, -0.0859), "Left-Tank-New Pose 2")
         self.assertIsNone(seqs["b3"][0][0][3], "Pose 1 has no tag")
 
-    def test_b3_turns_10_deg_right_before_the_gripper_opens(self):
-        # owner, 1 Dec 2026: B3 only; the tag check stays at 243, the release happens at 253
+    def test_b3_turns_15_deg_right_before_the_gripper_opens(self):
+        # owner, 1 Dec 2026: B3 only; the tag check stays at 243, the release happens at 258
         seqs = ab.load_sequences(HERE / "bin_sequences.json")
         check, (line_up, open_) = seqs["b3"][0][-1][0], seqs["b3"][1][:2]
-        self.assertEqual(line_up[0][ab.BASE] - check[ab.BASE], 10.0)
+        self.assertEqual(line_up[0][ab.BASE] - check[ab.BASE], 15.0)
         self.assertEqual(line_up[0][0], check[0], "still holding while it turns")
         self.assertEqual(line_up[0][2] - check[2], 20.0, "wrist pitch 20 the other way (owner, 1 Dec)")
         self.assertEqual(ab.to_wire(line_up[0], [0.0] * 6, [False] * 6)[2], 199.75, "past 180 reaches the ESP32")

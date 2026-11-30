@@ -42,8 +42,8 @@ view, so it dropped at the wrong spot and the student never got the chance to li
    `needsRelease`; the stick's integrator may aim 30 past the ends. MaixCAM2 1.4.8: ARM_POSE accepts the base in
    `base_range_centred()` while `lining_up` (over a bin since MOVE_TO_BIN, manual moves only); HOME or a
    sequence ends it.
-8. **B3 drops 10° further right** (owner, 1 Dec: the B3 release point was off). Left-Tank-New gets a
-   "Line up" step (Pose 2 with the base 243→253 and Wrist Pitch 179.75→199.75, gripper closed) and Pose 3 opens the gripper
+8. **B3 drops 15° further right** (owner, 1 Dec: the B3 release point was off). Left-Tank-New gets a
+   "Line up" step (Pose 2 with the base 243→258 and Wrist Pitch 179.75→199.75, gripper closed) and Pose 3 opens the gripper
    there. First try 169.75 tilted the wrong way (robot test); the servo moves past 180 (ESP32 takes 216), so
    the bridge's Wrist Pitch wire cap is 200 (others stay 195);
    `release` = "Line up". The tag check and centring stay at Pose 2 (243), so `base_corr` still applies on

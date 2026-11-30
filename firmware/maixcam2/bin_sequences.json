@@ -1,5 +1,5 @@
 {
-  "_comment": "Owner's bin sequences from robotic_hand_sim's Sequences tab (calibration/hil_sequences.json, 24 Nov 2026, sim fce805d), servo degrees. bins: MOVE_TO_BIN plays the steps up to and including state_point, the camera checks the bin tag there (0233); DROP plays from release to the end. Bins map by their tag ids (BIN_TAG_IDS): b3 tag 4 = Left-Tank-New, anorganik tag 2 = Mid-Tank, organik tag 3 = Right-Tank-New (0240). Each step's motion (speed profile) is kept for 0240 section 3; the bridge ignores it for now. B3 only (owner, 1 Dec 2026): \"Line up\" turns the base 10 deg right (243->253) and the wrist pitch 20 deg the other way (179.75->199.75, past the sim's 180; the bridge's pitch wire cap is 200) with the gripper still closed, then Pose 3 opens it there.",
+  "_comment": "Owner's bin sequences from robotic_hand_sim's Sequences tab (calibration/hil_sequences.json, 24 Nov 2026, sim fce805d), servo degrees. bins: MOVE_TO_BIN plays the steps up to and including state_point, the camera checks the bin tag there (0233); DROP plays from release to the end. Bins map by their tag ids (BIN_TAG_IDS): b3 tag 4 = Left-Tank-New, anorganik tag 2 = Mid-Tank, organik tag 3 = Right-Tank-New (0240). Each step's motion (speed profile) is kept for 0240 section 3; the bridge ignores it for now. B3 only (owner, 1 Dec 2026): \"Line up\" turns the base 15 deg right (243->258) and the wrist pitch 20 deg the other way (179.75->199.75, past the sim's 180; the bridge's pitch wire cap is 200) with the gripper still closed, then Pose 3 opens it there.",
   "bins": {
     "b3": {
       "sequence": "Left-Tank-New",
@@ -140,7 +140,7 @@
             "Wrist Pitch": 199.75,
             "Arm B": 75.93,
             "Arm A": 76.4,
-            "Arm Base": 253.0
+            "Arm Base": 258.0
           },
           "motion": {
             "Gripper": {
@@ -184,7 +184,7 @@
             "Wrist Pitch": 199.75,
             "Arm B": 75.93,
             "Arm A": 76.4,
-            "Arm Base": 253.0
+            "Arm Base": 258.0
           },
           "tag": {
             "time": "2026-11-24T00:34:14",
