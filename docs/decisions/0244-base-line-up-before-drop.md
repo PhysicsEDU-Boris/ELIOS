@@ -24,6 +24,12 @@ view, so it dropped at the wrong spot and the student never got the chance to li
 4. **Centring**: a turn that grows the error is undone and the sign flips once (`ArmBridge.az_sign`,
    kept for later steps); a second growth ends `diverged`.
 
+5. **Slow base in bin sequences** (owner, 30 Nov: the slip is the NEMA17 lacking torque, the 60T→92T gear
+   gives only 1.53:1). `slow_base` caps Arm Base at `BASE_SEQ_VMAX` 15°/s (recorded 32) with ramps of at
+   least 0.4 in every MOVE_TO_BIN / DROP step; a bin move takes ~20–24 s instead of ~10–12 (the app waits
+   60 s). Manual moves keep the live profile. ESP32 (robotic_hand_sim `feat/base-slow-accel` c099e23): base
+   stream accel 90 → 60°/s², driver follow accel 600 → 200°/s².
+
 ## Known limit
 
 The stick, like every move, stays inside the base's -90..270 (ESP32 `BASE_ANGLE_MIN/MAX`, cable). At
@@ -34,4 +40,4 @@ if the cable allows; the gear slip itself is mechanical (mesh, TMC2208 Vref, acc
 ## Tests
 
 `test_arm_bridge.py`: wrong sign now centres; off both ways ends `diverged`; DROP refused 9° off, allowed
-7° off (both break-checked against the old bridge). `bin_run_test.dart`: `bin_not_aligned` → needsRelease.
+7° off; bin sequences never turn the base faster than 15°/s (all break-checked against the old bridge). `bin_run_test.dart`: `bin_not_aligned` → needsRelease.

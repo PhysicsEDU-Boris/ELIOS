@@ -221,6 +221,20 @@ class BinsAndDrop(unittest.TestCase):
             self.assertEqual([r["event"] for _, r in run(arm, clock, 60)], ["motion_done"], name)
             self.assertIn(180.0, [wire(f)[0] for f in frames], name + " opens the gripper")
 
+    def test_bin_sequences_turn_the_base_slowly(self):
+        # #159: at the recorded 32 deg/s the NEMA17 slipped and the base stopped short of the bin
+        for name in ("anorganik", "organik", "b3"):
+            arm, clock, frames, _ = rig()
+            arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": name}, "app")
+            run(arm, clock, 60)
+            arm.on_tags([ab.BIN_TAG_IDS[name]])
+            arm.handle({"cmd": "DROP", "seq": 2}, "app")
+            run(arm, clock, 60)
+            base = [wire(f)[ab.BASE] for f in frames]
+            step = max(abs(b - a) for a, b in zip(base, base[1:]))
+            self.assertLessEqual(step, ab.BASE_SEQ_VMAX * ab.TICK_S + 0.11, name)   # + the wire's 0.1 rounding
+            self.assertGreater(max(base) - min(base), 90, name + " really turned")
+
     def test_drop_needs_the_bin_and_its_tag(self):
         arm, clock, _, _ = rig()
         self.assertEqual(arm.handle({"cmd": "DROP", "seq": 1})[0]["reason"], "not_at_bin")
@@ -487,9 +501,10 @@ class SpeedProfile(unittest.TestCase):
         arm, clock, _, _ = rig(sequences=seqs)
         arm.profile = slow                                 # the live (CONFIG) profile
         arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "b3"})
-        self.assertAlmostEqual(arm.leg[3], ab.leg_seconds(ab.HOME, lifted, step))
-        self.assertEqual(arm.leg[5], ab._axes(step))
-        self.assertTrue(all(len(l) == 4 and l[2] is step for l in arm.legs), "planner legs keep the step's profile")
+        played = ab.slow_base(step)                        # #159: the step's profile, base slowed
+        self.assertAlmostEqual(arm.leg[3], ab.leg_seconds(ab.HOME, lifted, played))
+        self.assertEqual(arm.leg[5], ab._axes(played))
+        self.assertTrue(all(len(l) == 4 and l[2] == played for l in arm.legs), "planner legs keep the step's profile")
         self.assertEqual([r["event"] for _, r in run(arm, clock, 60)], ["motion_done"])
         arm.handle({"cmd": "ARM_POSE", "seq": 2, "path": [turned[:5] + [190.0]]})
         self.assertEqual(arm.leg[5], ab._axes(slow), "manual moves use the live profile again")

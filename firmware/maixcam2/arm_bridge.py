@@ -205,6 +205,20 @@ def complete_profile(d=None):
 
 DEFAULT_PROFILE = complete_profile()
 
+# #159: the NEMA17 lacks the torque to swing the base (and the arm on it) fast; it slipped and stopped
+# short of the bin. Bin sequences turn the base at most this fast, with gentle starts and stops.
+BASE_SEQ_VMAX = 15.0
+BASE_SEQ_RAMP = 0.4
+
+
+def slow_base(profile):
+    """[profile] with Arm Base capped at BASE_SEQ_VMAX and ramps of at least BASE_SEQ_RAMP."""
+    p = complete_profile(profile)
+    b = p[AXES[BASE][0]]
+    p[AXES[BASE][0]] = clean_axis(BASE, min(b["vmax"], BASE_SEQ_VMAX),
+                                  max(b["accel"], BASE_SEQ_RAMP), max(b["decel"], BASE_SEQ_RAMP))
+    return p
+
 
 def _axes(profile):
     p = complete_profile(profile)
@@ -442,7 +456,7 @@ class ArmBridge:
         legs, at = [], to_sim(self.cmd)
         lo, hi = servo_range(BASE)
         for goal, hold, prof, tag in steps:   # each step through the planner, as the sim plays a sequence
-            goal = list(goal)
+            goal, prof = list(goal), slow_base(prof)
             goal[BASE] = min(hi, max(lo, goal[BASE] + self.base_corr))   # every later step keeps the slip correction
             way = plan(at, to_sim(goal))
             if way is None:

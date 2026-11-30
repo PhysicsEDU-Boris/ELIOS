@@ -3,7 +3,8 @@
 1.4.5 (0244, #159): tag centring that makes the error grow undoes the turn and tries the other way once
 (the sign it learns is kept); only a second wrong turn ends `diverged`. DROP also needs the bin's tag within
 `DROP_TOL_DEG` (8°) of the line its state point was saved with, else `error bin_not_aligned` and the app hands
-the base stick + RELEASE to the student.
+the base stick + RELEASE to the student. Bin sequences turn the base at most 15°/s (`BASE_SEQ_VMAX`) with
+ramps ≥ 0.4: the NEMA17 slipped at the recorded 32°/s.
 
 1.4.4 (0242): `STOP {"limp": true}` (the app's STOP button) sends one all-empty frame: the ESP32
 releases every servo and the base driver. Streaming stops; pose unknown, HOME first. Plain STOP still holds.
