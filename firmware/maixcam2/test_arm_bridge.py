@@ -641,6 +641,8 @@ class TagCentring(unittest.TestCase):
         check, (line_up, open_) = seqs["b3"][0][-1][0], seqs["b3"][1][:2]
         self.assertEqual(line_up[0][ab.BASE] - check[ab.BASE], 10.0)
         self.assertEqual(line_up[0][0], check[0], "still holding while it turns")
+        self.assertEqual(check[2] - line_up[0][2], 10.0, "wrist pitch 10 lower (180 is its end)")
+        self.assertEqual(open_[0][2], line_up[0][2])
         self.assertEqual((open_[0][ab.BASE], open_[0][0]), (line_up[0][ab.BASE], 180.0), "opens there")
         for b in ("organik", "anorganik"):
             self.assertEqual(seqs[b][1][0][0][ab.BASE], seqs[b][0][-1][0][ab.BASE], b + " unchanged")

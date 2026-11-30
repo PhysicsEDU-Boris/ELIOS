@@ -43,7 +43,9 @@ view, so it dropped at the wrong spot and the student never got the chance to li
    `base_range_centred()` while `lining_up` (over a bin since MOVE_TO_BIN, manual moves only); HOME or a
    sequence ends it.
 8. **B3 drops 10° further right** (owner, 1 Dec: the B3 release point was off). Left-Tank-New gets a
-   "Line up" step (Pose 2 with the base 243→253, gripper closed) and Pose 3 opens the gripper at 253;
+   "Line up" step (Pose 2 with the base 243→253 and Wrist Pitch 179.75→169.75, gripper closed) and Pose 3 opens the gripper
+   there; 180 is the pitch servo's end, so 10 lower in servo degrees is the only way (the app's PITCH fader
+   reads the servo, owner sees it reversed);
    `release` = "Line up". The tag check and centring stay at Pose 2 (243), so `base_corr` still applies on
    top. Organik and Anorganik unchanged. Data only (MaixCAM2 1.4.9).
 
