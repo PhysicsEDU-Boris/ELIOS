@@ -15,7 +15,8 @@ view, so it dropped at the wrong spot and the student never got the chance to li
 ## Decision
 
 1. **DROP guard** (`arm_bridge._cmd_drop`): the bin's tag must also sit within `DROP_TOL_DEG` = 8° of the
-   line the MOVE_TO_BIN state point was saved with. Otherwise `error bin_not_aligned`. Bare-id tag
+   line the MOVE_TO_BIN state point was saved with, measured where the tag was last seen (`tag_at`; it
+   flickers between searches, robot test 30 Nov: 26.6° off went through). Otherwise `error bin_not_aligned`. Bare-id tag
    searches (no position) keep the old visible-only check.
 2. **App**: `bin_not_aligned` goes straight to `needsRelease` (looking again cannot move the base): the
    bubble asks the student to line up; the BASIS stick turns the base both ways (#158), RELEASE drops.

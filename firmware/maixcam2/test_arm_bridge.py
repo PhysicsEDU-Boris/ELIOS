@@ -260,8 +260,11 @@ class BinsAndDrop(unittest.TestCase):
         cx = lambda deg: 320 + f * math.tan(math.radians(ab.saved_offset_deg(norm) + deg))
         arm.on_tags([{"id": tid, "cx": cx(ab.DROP_TOL_DEG + 1)}], 640)
         self.assertEqual(arm.handle({"cmd": "DROP", "seq": 2})[0]["reason"], "bin_not_aligned")
+        arm.on_tags([{"id": tid, "cx": cx(ab.DROP_TOL_DEG + 1)}], 640)
+        arm.on_tags([], 640)   # robot test 30 Nov: the tag flickers out of the last search
+        self.assertEqual(arm.handle({"cmd": "DROP", "seq": 3})[0]["reason"], "bin_not_aligned")
         arm.on_tags([{"id": tid, "cx": cx(ab.DROP_TOL_DEG - 1)}], 640)
-        self.assertEqual(arm.handle({"cmd": "DROP", "seq": 3})[0]["event"], "ack")
+        self.assertEqual(arm.handle({"cmd": "DROP", "seq": 4})[0]["event"], "ack")
 
     def test_any_other_move_leaves_the_bin(self):
         arm, clock, _, _ = self.at_bin()

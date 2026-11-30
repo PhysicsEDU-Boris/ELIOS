@@ -302,6 +302,7 @@ class ArmBridge:
         self.at_bin = None            # bin whose state point the arm is at (MOVE_TO_BIN done, no move since)
         self.tag_seen = None          # when that bin's tag was last seen
         self.tag_frame = None         # (time, {id: cx px}, frame width) of the last tag search
+        self.tag_at = {}              # id -> (time, cx px, frame width) where that tag was last seen
         self.base_corr = 0.0          # Arm Base slip correction (servo deg) found by tag centring
         self.az_sign = AZ_SIGN        # centring direction; flipped once a turn pushes the tag further off
         self.align = None             # centring state of the tagged step the arm is at
@@ -440,9 +441,11 @@ class ArmBridge:
         # #159: the tag in view is not enough (take 3 dropped into B3 with the tag ~30 deg off): it must sit
         # near the line the state point was saved with. Refused, the app asks the student to line up and RELEASE.
         tag = next((s[3] for s in reversed(self.sequences[self.at_bin][0]) if s[3] is not None), None)
-        f = self.tag_frame
-        if tag is not None and f is not None and tag[0] in f[1]:
-            off = h_angle(f[1][tag[0]], f[2]) - saved_offset_deg(tag[1])
+        # Where the tag was last seen, not only in the last search: it flickers in and out between frames,
+        # and a search that missed it let a drop 26.6 deg off through (robot test 30 Nov).
+        seen = self.tag_at.get(tag[0]) if tag is not None else None
+        if seen is not None and self.clock() - seen[0] <= BIN_TAG_FRESH_S:
+            off = h_angle(seen[1], seen[2]) - saved_offset_deg(tag[1])
             if abs(off) > DROP_TOL_DEG:
                 self.log("[Arm] DROP refused: {} tag {} is {:+.1f} deg off its line".format(self.at_bin, tag[0], off))
                 return [self._reply("error", data, reason="bin_not_aligned")]
@@ -655,6 +658,7 @@ class ArmBridge:
         list counts too (the tag is out of view). Feeds the DROP guard and the centring."""
         now = self.clock() if now is None else now
         self.tag_frame = (now, {t["id"]: t["cx"] for t in tags if isinstance(t, dict)}, float(width))
+        self.tag_at.update((i, (now, cx, float(width))) for i, cx in self.tag_frame[1].items())
         ids = [t["id"] if isinstance(t, dict) else t for t in tags]
         if self.at_bin is not None and BIN_TAG_IDS[self.at_bin] in ids:
             self.tag_seen = now

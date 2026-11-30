@@ -1,5 +1,8 @@
 # MaixCAM2 firmware (m2c-arm-v3)
 
+1.4.6 (0244, #159): the DROP guard measures the bin tag where it was last seen (`tag_at`, within
+`BIN_TAG_FRESH_S`), not only in the last search; tag 2 flickered and a drop 26.6° off went through (robot test 30 Nov).
+
 1.4.5 (0244, #159): tag centring that makes the error grow undoes the turn and tries the other way once
 (the sign it learns is kept); only a second wrong turn ends `diverged`. DROP also needs the bin's tag within
 `DROP_TOL_DEG` (8°) of the line its state point was saved with, else `error bin_not_aligned` and the app hands
