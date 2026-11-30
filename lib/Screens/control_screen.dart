@@ -1155,6 +1155,8 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
     if (!mounted) return;
     final pending = _binRun!.pending;
     debugPrint('[Sort] bin run ${state.name} bin=${_binRun!.bin?.wire} failure=${_binRun!.failure}');
+    // #159: lining up over the bin, the stick may pass the base's ends (the gears slipped, the base fell short)
+    _arm.baseSlack = state == BinRunState.needsRelease ? armBaseLineUpSlack : 0;
     if (state == BinRunState.done || state == BinRunState.failed) _binRunEndedAt = DateTime.now();
     if (_dropPending.state != pending) _dropPending.state = pending;
     if (state == BinRunState.moving) _arm.markUnknown(); // the saved sequence moves the arm; motion_done says where to

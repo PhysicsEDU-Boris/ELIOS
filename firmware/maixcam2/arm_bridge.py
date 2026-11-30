@@ -308,6 +308,7 @@ class ArmBridge:
         self.motion = None            # (owner, data, kind)
         self.pending_bin = None       # the bin MOVE_TO_BIN is going to
         self.at_bin = None            # bin whose state point the arm is at (MOVE_TO_BIN done, no move since)
+        self.lining_up = False        # over a bin since MOVE_TO_BIN, only manual moves since (#159)
         self.tag_seen = None          # when that bin's tag was last seen
         self.tag_frame = None         # (time, {id: cx px}, frame width) of the last tag search
         self.tag_at = {}              # id -> (time, cx px, frame width) where that tag was last seen
@@ -399,8 +400,10 @@ class ArmBridge:
             return [self._reply("error", data, reason="pose_unknown")]
         if self.motion is not None and self.motion[2] not in MANUAL_KINDS:
             return [self._reply("error", data, reason="busy")]
+        # #159: over a bin the student lines the base up by eye, like centring by the tag: it may pass the ends
+        rng = [base_range_centred() if i == BASE and self.lining_up else servo_range(i) for i in range(len(AXES))]
         for p in path:
-            if any(not (servo_range(i)[0] - 1e-6 <= v <= servo_range(i)[1] + 1e-6) for i, v in enumerate(p)):
+            if any(not (rng[i][0] - 1e-6 <= v <= rng[i][1] + 1e-6) for i, v in enumerate(p)):
                 return [self._reply("error", data, reason="out_of_range")]
         at = to_sim(self.cmd)
         for p in path:
@@ -489,6 +492,7 @@ class ArmBridge:
             at = goal
         self.at_bin = self.tag_seen = None
         self.pending_bin = None
+        self.lining_up = self.lining_up and kind == "ARM_POSE"
         self.motion = (owner, data, kind)
         self.align_log = []
         self.paused_at, self.paused_s = None, 0.0
@@ -636,6 +640,7 @@ class ArmBridge:
                         self.leg, self.motion = None, None
                         if kind == "MOVE_TO_BIN":
                             self.at_bin = self.pending_bin
+                            self.lining_up = True
                         extra = {"base_corr": round(self.base_corr, 2), "align": self.align_log} if self.align_log else {}
                         if self.paused_s:
                             extra["paused_s"] = round(self.paused_s, 2)

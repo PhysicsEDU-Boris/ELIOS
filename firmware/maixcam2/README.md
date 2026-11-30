@@ -1,5 +1,9 @@
 # MaixCAM2 firmware (m2c-arm-v3)
 
+1.4.8 (0244, #159): over a bin (MOVE_TO_BIN done, only ARM_POSE since: `lining_up`) ARM_POSE may also take the
+base to `base_range_centred()`, so the student can line up past 270 / -90 after a slip. HOME or any
+sequence ends it. The app allows it only while the sort waits for RELEASE (`ArmPose.baseSlack`).
+
 1.4.7 (0244, #159): tag centring may take Arm Base up to `ALIGN_MAX_CORR_DEG` (30°) past its -90..270 ends
 (`base_range_centred`); base wire range -120..300. Needs the ESP32 sketch with `BASE_ANGLE_MIN/MAX` -120/300
 (robotic_hand_sim `feat/base-slow-accel`); an older ESP32 drops those frames. Deployed 30 Nov 2026 (arm_bridge `cf9a7085`) with ESP32 robotic_hand_sim 21f494a.

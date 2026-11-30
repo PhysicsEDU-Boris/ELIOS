@@ -266,6 +266,29 @@ class BinsAndDrop(unittest.TestCase):
         arm.on_tags([{"id": tid, "cx": cx(ab.DROP_TOL_DEG - 1)}], 640)
         self.assertEqual(arm.handle({"cmd": "DROP", "seq": 4})[0]["event"], "ack")
 
+    def test_over_a_bin_the_stick_may_pass_the_base_end_until_home(self):
+        # #159: at Anorganik (270) the base stopped short and the student could not turn it further right
+        arm, clock, frames, _ = rig()
+        arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "anorganik"}, "app")
+        run(arm, clock, 60)
+        past = list(arm.cmd)
+        past[ab.BASE] = 290.0
+        self.assertEqual(arm.handle({"cmd": "ARM_POSE", "seq": 2, "path": [past]})[0]["event"], "ack")
+        run(arm, clock, 5)
+        self.assertEqual(arm.cmd[ab.BASE], 290.0)
+        past[ab.BASE] = 301.0
+        self.assertEqual(arm.handle({"cmd": "ARM_POSE", "seq": 3, "path": [past]})[0]["reason"], "out_of_range")
+        past[0] = 180.0   # RELEASE where it is
+        past[ab.BASE] = 290.0
+        self.assertEqual(arm.handle({"cmd": "ARM_POSE", "seq": 4, "path": [past]})[0]["event"], "ack")
+        run(arm, clock, 5)
+        arm.handle({"cmd": "HOME", "seq": 5})
+        run(arm, clock, 30)
+        away = list(ab.HOME)
+        away[ab.BASE] = 271.0
+        self.assertEqual(arm.handle({"cmd": "ARM_POSE", "seq": 6, "path": [away]})[0]["reason"], "out_of_range",
+                         "after HOME the old limit is back")
+
     def test_any_other_move_leaves_the_bin(self):
         arm, clock, _, _ = self.at_bin()
         arm.on_tags([4])

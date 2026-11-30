@@ -37,6 +37,11 @@ view, so it dropped at the wrong spot and the student never got the chance to li
    the tag's recorded line, so the real angle stays at the bin's and the cable sees no more twist than at
    the recorded pose. Recorded steps, the stick, HOME and ARM_POSE keep -90..270. ESP32 `BASE_ANGLE_MIN/MAX`
    -120/300 (wire is inverted, so both ends).
+7. **The stick gets the same room while lining up** (owner, robot test 30 Nov: still could not turn right at
+   Anorganik). The student's eye closes the loop like the tag. App: `ArmPose.baseSlack` = 30 only in
+   `needsRelease`; the stick's integrator may aim 30 past the ends. MaixCAM2 1.4.8: ARM_POSE accepts the base in
+   `base_range_centred()` while `lining_up` (over a bin since MOVE_TO_BIN, manual moves only); HOME or a
+   sequence ends it.
 
 ## Known limit
 

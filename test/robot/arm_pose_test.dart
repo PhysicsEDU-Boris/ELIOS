@@ -40,6 +40,16 @@ void main() {
     });
   });
 
+  test('#159: lining up over a bin the base may pass its 270 end by 30, otherwise not', () {
+    final arm = ArmPose()..sync([75.0, 90.0, 179.8, 75.9, 76.4, 270.0]); // Mid-Tank's state point
+    expect(arm.base(290).goal![5], 270, reason: 'the normal limit');
+    arm.baseSlack = armBaseLineUpSlack;
+    expect(arm.base(290).goal![5], 290);
+    expect(arm.base(320).goal![5], 300);
+    arm.baseSlack = 0;
+    expect(arm.home().goal![5], 90);
+  });
+
   test('home: the sim home pose, safe, already there', () {
     final m = _arm().home();
     expect(m.path, [armHome]);
