@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'content_i18n.dart';
 import 'content_media.dart';
+import 'guide_pdfs.dart';
 
 class GuideLesson {
   /// Translated fields by language (decision 0185); empty when none.
@@ -17,7 +18,15 @@ class GuideLesson {
   String get description =>
       guideContentText(contentText(i18n, 'description', _description));
   final String _pdfUrl;
-  String get pdfUrl => guideMediaUrl(contentText(i18n, 'pdfUrl', _pdfUrl));
+  String get pdfUrl => contentMediaUrl(contentText(i18n, 'pdfUrl', _pdfUrl));
+
+  /// The PDF for the student's language and page style; the lesson's own pdfUrl
+  /// when the registry has none (daily guides, guides not yet uploaded).
+  String pdfUrlFor(
+    String lang,
+    GuidePdfStyle style, {
+    Map<String, Map<String, Map<GuidePdfStyle, String>>> registry = guidePdfs,
+  }) => guidePdfUrl(id, lang, style, registry: registry) ?? pdfUrl;
   final String _coverUrl;
   String get coverUrl => contentMediaUrl(_coverUrl);
   final int pageCount;
@@ -102,6 +111,30 @@ class GuideLesson {
       'isPublished': isPublished,
     };
   }
+
+  /// Module 5, bundled until Firestore has its own doc (the doc wins).
+  static const bundledB3 = GuideLesson(
+    id: 'module5_hazardous_b3',
+    moduleId: 'hazardous',
+    moduleTitle: 'Hazardous Waste (B3) Management',
+    title: 'Hazardous & Toxic Waste (B3)',
+    description:
+        'What makes waste B3, the six hazard characteristics, household B3 and how to store and hand it over safely.',
+    pdfUrl: '',
+    coverUrl: '',
+    pageCount: 10,
+    readTimeMinutes: 9,
+    order: 1,
+    isPublished: true,
+    i18n: {
+      'id': {
+        'moduleTitle': 'Pengelolaan Sampah Berbahaya (B3)',
+        'title': 'Sampah Bahan Berbahaya dan Beracun (B3)',
+        'description':
+            'Apa yang membuat sampah termasuk B3, enam karakteristik bahayanya, B3 rumah tangga, serta cara menyimpan dan menyerahkannya dengan aman.',
+      },
+    },
+  );
 
   /// Returns a non-empty String value for [key], or `null`.
   static String? _readString(Map<String, dynamic> map, String key) {
