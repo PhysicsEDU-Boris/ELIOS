@@ -66,14 +66,19 @@ class _GuideReadingOptionsState extends ConsumerState<GuideReadingOptions> {
             children: [
               Icon(Icons.language_rounded, size: 20, color: p.primaryText),
               const SizedBox(width: 8),
-              Text(l10n.guideReadingOptions, style: context.text.titleMedium),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  l10n.guideReadingSaved,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.text.bodySmall?.copyWith(
-                    color: p.textSecondary,
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    text: '${l10n.guideReadingOptions} ',
+                    style: context.text.titleMedium,
+                    children: [
+                      TextSpan(
+                        text: l10n.guideReadingSaved,
+                        style: context.text.bodySmall?.copyWith(
+                          color: p.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

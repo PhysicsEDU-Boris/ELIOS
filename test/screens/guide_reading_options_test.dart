@@ -145,7 +145,10 @@ void main() {
       'a guide shows Reading options; tapping Bahasa Indonesia saves the language',
       (t) async {
         final c = await pump(t, LearnLesson.guide(_guide('h1')));
-        expect(find.text('Reading options'), findsOneWidget);
+        expect(
+          find.textContaining('Reading options', findRichText: true),
+          findsOneWidget,
+        );
         expect(find.text('Page style'), findsOneWidget);
         expect(c.read(guideProgressProvider).guideLang, isNull);
         await t.ensureVisible(find.text('Bahasa Indonesia'));
@@ -159,9 +162,22 @@ void main() {
       },
     );
 
+    testWidgets('a saved dark page style is shown on the guide screen', (
+      t,
+    ) async {
+      SharedPreferences.setMockInitialValues({'pdf_theme_dark': true});
+      QuizPdfService.darkTheme.value = false;
+      await pump(t, LearnLesson.guide(_guide('h1')));
+      expect(QuizPdfService.darkTheme.value, isTrue);
+      QuizPdfService.darkTheme.value = false;
+    });
+
     testWidgets('a video has no Reading options', (t) async {
       await pump(t, LearnLesson.video(_video()));
-      expect(find.text('Reading options'), findsNothing);
+      expect(
+        find.textContaining('Reading options', findRichText: true),
+        findsNothing,
+      );
     });
   });
 }
