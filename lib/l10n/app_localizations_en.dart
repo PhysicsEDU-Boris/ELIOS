@@ -4679,6 +4679,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g4LangId => 'Bahasa Indonesia';
 
   @override
+  String get guideReadingOptions => 'Reading options';
+
+  @override
+  String get guideReadingSaved => '· saved for every guide';
+
+  @override
+  String get guideLanguageLabel => 'Language';
+
+  @override
+  String get guidePageStyle => 'Page style';
+
+  @override
+  String get guideReadingHint =>
+      'The guide PDF opens in this language and page style. Switch any time from the reader.';
+
+  @override
   String get g4LangMissing =>
       'This issue isn\'t in your language yet, so it\'s shown in the other one.';
 

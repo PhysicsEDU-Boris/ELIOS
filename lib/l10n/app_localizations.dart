@@ -8053,6 +8053,36 @@ abstract class AppLocalizations {
   /// **'Bahasa Indonesia'**
   String get g4LangId;
 
+  /// No description provided for @guideReadingOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading options'**
+  String get guideReadingOptions;
+
+  /// No description provided for @guideReadingSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'· saved for every guide'**
+  String get guideReadingSaved;
+
+  /// No description provided for @guideLanguageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get guideLanguageLabel;
+
+  /// No description provided for @guidePageStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Page style'**
+  String get guidePageStyle;
+
+  /// No description provided for @guideReadingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The guide PDF opens in this language and page style. Switch any time from the reader.'**
+  String get guideReadingHint;
+
   /// No description provided for @g4LangMissing.
   ///
   /// In en, this message translates to:
