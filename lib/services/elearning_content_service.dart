@@ -74,7 +74,21 @@ class ElearningContentService {
               .map(GuideLesson.fromFirestore)
               .where((lesson) => _validModuleIds.contains(lesson.moduleId))
               .toList(growable: false),
-        );
+        )
+        .map((guides) => _withBundled(guides, validatedModuleId));
+  }
+
+  /// Adds the bundled Module 5 guide unless Firestore has a doc with its id.
+  static List<GuideLesson> _withBundled(
+    List<GuideLesson> guides,
+    String? moduleId,
+  ) {
+    const b3 = GuideLesson.bundledB3;
+    if ((moduleId != null && moduleId != b3.moduleId) ||
+        guides.any((g) => g.id == b3.id)) {
+      return guides;
+    }
+    return [...guides, b3];
   }
 
   Stream<List<QuizSet>> watchQuizSets({String? moduleId}) {
@@ -130,10 +144,13 @@ class ElearningContentService {
         .where('isPublished', isEqualTo: true)
         .get(cache);
     return (
-      guides: guides.docs
-          .map(GuideLesson.fromFirestore)
-          .where((lesson) => _validModuleIds.contains(lesson.moduleId))
-          .toList(growable: false),
+      guides: _withBundled(
+        guides.docs
+            .map(GuideLesson.fromFirestore)
+            .where((lesson) => _validModuleIds.contains(lesson.moduleId))
+            .toList(growable: false),
+        null,
+      ),
       videos: videos.docs
           .map(VideoLesson.fromFirestore)
           .where((lesson) => _validModuleIds.contains(lesson.moduleId))

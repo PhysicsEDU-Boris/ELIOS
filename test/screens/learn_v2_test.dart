@@ -261,8 +261,8 @@ void main() {
         await t.tap(find.bySemanticsLabel(RegExp(r'^Simulations, 9$')));
         await t.pump();
         expect(find.text('Module A'), findsWidgets);
-        await t.ensureVisible(find.bySemanticsLabel(RegExp(r'^PDF guides, 1$')));
-        await t.tap(find.bySemanticsLabel(RegExp(r'^PDF guides, 1$')));
+        await t.ensureVisible(find.bySemanticsLabel(RegExp(r'^PDF guides, 2$')));
+        await t.tap(find.bySemanticsLabel(RegExp(r'^PDF guides, 2$')));
         await t.pump();
         expect(_inExplore('Introduction & definitions of waste'), findsOneWidget);
       });
