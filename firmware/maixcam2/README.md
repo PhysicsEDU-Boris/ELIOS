@@ -2,7 +2,7 @@
 
 1.4.7 (0244, #159): tag centring may take Arm Base up to `ALIGN_MAX_CORR_DEG` (30°) past its -90..270 ends
 (`base_range_centred`); base wire range -120..300. Needs the ESP32 sketch with `BASE_ANGLE_MIN/MAX` -120/300
-(robotic_hand_sim `feat/base-slow-accel`); an older ESP32 drops those frames.
+(robotic_hand_sim `feat/base-slow-accel`); an older ESP32 drops those frames. Deployed 30 Nov 2026 (arm_bridge `cf9a7085`) with ESP32 robotic_hand_sim 21f494a.
 
 1.4.6 (0244, #159): the DROP guard measures the bin tag where it was last seen (`tag_at`, within
 `BIN_TAG_FRESH_S`), not only in the last search; tag 2 flickered and a drop 26.6° off went through (robot test 30 Nov).
