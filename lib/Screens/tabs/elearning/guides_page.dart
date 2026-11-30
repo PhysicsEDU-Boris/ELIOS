@@ -7,8 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 
 import '../../../models/guide_lesson.dart';
+import '../../../services/quiz_pdf_service.dart';
 import '../../../providers/learning_progress_provider.dart';
+import '../../../services/guide_progress.dart';
 import '../../../widgets/learn/learn_ui.dart';
+import 'guides/reading_options.dart';
 import 'learn_content.dart';
 import 'package:elio/l10n/l10n.dart';
 
@@ -23,7 +26,7 @@ Future<void> openGuideLesson({
 }) async {
   debugPrint('[StartupDiag] opening WebView/PDF only after user action');
 
-  final pdfUrl = lesson.pdfUrl.trim();
+  final pdfUrl = _resolvePdfUrl(ref, lesson, daily: onDailyPage != null);
   if (pdfUrl.isEmpty) {
     _showGuideUnavailableMessage(context);
     return;
@@ -41,6 +44,7 @@ Future<void> openGuideLesson({
     learnRoute<void>(
       _GuidePdfPage(
         title: lesson.title,
+        lesson: lesson,
         pdfUrl: pdfUrl,
         guideId: lesson.id,
         moduleId: lesson.moduleId,
@@ -53,6 +57,17 @@ Future<void> openGuideLesson({
   );
 }
 
+/// Daily guides keep their own PDF; module guides use the student's language and page style.
+String _resolvePdfUrl(
+  WidgetRef ref,
+  GuideLesson lesson, {
+  required bool daily,
+}) =>
+    (daily
+            ? lesson.pdfUrl
+            : lesson.pdfUrlFor(guideLangNow(ref), guidePdfStyleNow()))
+        .trim();
+
 void _showGuideUnavailableMessage(BuildContext context) {
   ScaffoldMessenger.of(
     context,
@@ -61,6 +76,7 @@ void _showGuideUnavailableMessage(BuildContext context) {
 
 class _GuidePdfPage extends ConsumerStatefulWidget {
   final String title;
+  final GuideLesson lesson;
   final String pdfUrl;
   final String guideId;
   final String moduleId;
@@ -71,6 +87,7 @@ class _GuidePdfPage extends ConsumerStatefulWidget {
 
   const _GuidePdfPage({
     required this.title,
+    required this.lesson,
     required this.pdfUrl,
     required this.guideId,
     required this.moduleId,
@@ -87,6 +104,8 @@ class _GuidePdfPage extends ConsumerStatefulWidget {
 class _GuidePdfPageState extends ConsumerState<_GuidePdfPage> {
   late final PdfViewerController _controller;
   LearningProgressNotifier? _progressNotifier;
+  late String _url = widget.pdfUrl;
+  late int _startPage = widget.initialPage;
   File? _cachedFile;
   var _isDownloading = true;
   var _loadFailed = false;
@@ -103,19 +122,38 @@ class _GuidePdfPageState extends ConsumerState<_GuidePdfPage> {
     _controller = PdfViewerController();
     _effectivePageCount = widget.pageCount < 0 ? 0 : widget.pageCount;
     _latestPageReached = _initialPageNumber();
+    if (_hasOptions) QuizPdfService.darkTheme.addListener(_restyle);
+    _loadPdf();
+  }
+
+  /// Module guides have the language / page style toolbar; daily guides do not.
+  bool get _hasOptions => widget.onPage == null;
+
+  /// A language or page style change loads that PDF and keeps the page.
+  void _restyle() {
+    final url = _resolvePdfUrl(ref, widget.lesson, daily: false);
+    if (!mounted || url.isEmpty || url == _url) return;
+    setState(() {
+      _url = url;
+      _startPage = _latestPageReached;
+      _cachedFile = null;
+      _isDownloading = true;
+      _loadFailed = false;
+    });
     _loadPdf();
   }
 
   Future<void> _loadPdf() async {
+    final url = _url;
     try {
-      final file = await DefaultCacheManager().getSingleFile(widget.pdfUrl);
-      if (!mounted) return;
+      final file = await DefaultCacheManager().getSingleFile(url);
+      if (!mounted || url != _url) return;
       setState(() {
         _cachedFile = file;
         _isDownloading = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || url != _url) return;
       setState(() {
         _loadFailed = true;
         _isDownloading = false;
@@ -125,6 +163,7 @@ class _GuidePdfPageState extends ConsumerState<_GuidePdfPage> {
 
   @override
   void dispose() {
+    if (_hasOptions) QuizPdfService.darkTheme.removeListener(_restyle);
     if (_latestPageReached > 0) {
       _saveProgressAfterDispose(
         _latestPageReached,
@@ -135,7 +174,7 @@ class _GuidePdfPageState extends ConsumerState<_GuidePdfPage> {
   }
 
   int _initialPageNumber() {
-    final initial = widget.initialPage <= 0 ? 1 : widget.initialPage;
+    final initial = _startPage <= 0 ? 1 : _startPage;
     if (_effectivePageCount <= 0) return initial;
     return initial.clamp(1, _effectivePageCount).toInt();
   }
@@ -205,6 +244,12 @@ class _GuidePdfPageState extends ConsumerState<_GuidePdfPage> {
       debugPrint('[StartupDiag] building WebView/PDF screen');
     }
 
+    if (_hasOptions) {
+      ref.listen(
+        guideProgressProvider.select((s) => s.guideLang),
+        (_, _) => _restyle(),
+      );
+    }
     final p = context.elio;
     final ready = !_isDownloading && !_loadFailed && _cachedFile != null;
     final Widget body;
@@ -221,6 +266,7 @@ class _GuidePdfPageState extends ConsumerState<_GuidePdfPage> {
     } else {
       body = SfPdfViewer.file(
         _cachedFile!,
+        key: ValueKey(_cachedFile!.path),
         controller: _controller,
         initialPageNumber: _initialPageNumber(),
         onDocumentLoaded: (details) {
@@ -245,6 +291,12 @@ class _GuidePdfPageState extends ConsumerState<_GuidePdfPage> {
         backgroundColor: p.background,
         surfaceTintColor: Colors.transparent,
         title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        bottom: _hasOptions
+            ? const PreferredSize(
+                preferredSize: Size.fromHeight(48),
+                child: GuideReaderBar(),
+              )
+            : null,
       ),
       body: body,
       bottomNavigationBar: !ready
