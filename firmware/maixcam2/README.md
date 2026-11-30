@@ -1,5 +1,8 @@
 # MaixCAM2 firmware (m2c-arm-v3)
 
+1.4.9 (0244 §8, owner 1 Dec): B3 only — `bin_sequences.json` Left-Tank-New gets a "Line up" step (base
+243→253, gripper still closed) before Pose 3 opens the gripper at 253. The tag check stays at Pose 2 (243).
+
 1.4.8 (0244, #159): over a bin (MOVE_TO_BIN done, only ARM_POSE since: `lining_up`) ARM_POSE may also take the
 base to `base_range_centred()`, so the student can line up past 270 / -90 after a slip. HOME or any
 sequence ends it. The app allows it only while the sort waits for RELEASE (`ArmPose.baseSlack`).

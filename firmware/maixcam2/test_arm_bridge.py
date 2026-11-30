@@ -635,6 +635,16 @@ class TagCentring(unittest.TestCase):
         self.assertEqual(seqs["b3"][0][-1][3], (4, -0.0859), "Left-Tank-New Pose 2")
         self.assertIsNone(seqs["b3"][0][0][3], "Pose 1 has no tag")
 
+    def test_b3_turns_10_deg_right_before_the_gripper_opens(self):
+        # owner, 1 Dec 2026: B3 only; the tag check stays at 243, the release happens at 253
+        seqs = ab.load_sequences(HERE / "bin_sequences.json")
+        check, (line_up, open_) = seqs["b3"][0][-1][0], seqs["b3"][1][:2]
+        self.assertEqual(line_up[0][ab.BASE] - check[ab.BASE], 10.0)
+        self.assertEqual(line_up[0][0], check[0], "still holding while it turns")
+        self.assertEqual((open_[0][ab.BASE], open_[0][0]), (line_up[0][ab.BASE], 180.0), "opens there")
+        for b in ("organik", "anorganik"):
+            self.assertEqual(seqs[b][1][0][0][ab.BASE], seqs[b][0][-1][0][ab.BASE], b + " unchanged")
+
 
 if __name__ == "__main__":
     unittest.main()
