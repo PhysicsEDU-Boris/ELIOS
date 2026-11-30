@@ -31,9 +31,16 @@ view, so it dropped at the wrong spot and the student never got the chance to li
    60 s). Manual moves keep the live profile. ESP32 (robotic_hand_sim `feat/base-slow-accel` c099e23): base
    stream accel 90 → 60°/s², driver follow accel 600 → 200°/s².
 
+6. **Centring past the ends** (robot test 30 Nov: Anorganik tag 2 seen 26.6° off, centring `blocked` at
+   270). The limit counts steps; after a slip the count says 270 while the base points ~244. Centring
+   alone may take the count `ALIGN_MAX_CORR_DEG` (30°) past -90..270 (`base_range_centred`); it stops on
+   the tag's recorded line, so the real angle stays at the bin's and the cable sees no more twist than at
+   the recorded pose. Recorded steps, the stick, HOME and ARM_POSE keep -90..270. ESP32 `BASE_ANGLE_MIN/MAX`
+   -120/300 (wire is inverted, so both ends).
+
 ## Known limit
 
-The stick, like every move, stays inside the base's -90..270 (ESP32 `BASE_ANGLE_MIN/MAX`, cable). At
+The stick, like every move but centring, stays inside the base's -90..270 (ESP32 `BASE_ANGLE_MIN/MAX`, cable). At
 Mid-Tank (270) and Organik (-82) the count is at or near that end, so after a slip the student cannot turn
 further in the direction of travel. Needs a re-recorded pose with margin (≤ ~255°) or a wider ESP32 range
 if the cable allows; the gear slip itself is mechanical (mesh, TMC2208 Vref, acceleration).

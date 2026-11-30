@@ -59,7 +59,7 @@ class Frames(unittest.TestCase):
         trims = [0, 0, 0, 0, 2.5, -3]
         inverted = [False, False, False, True, False, False]
         self.assertEqual(ab.to_wire(ab.HOME, trims, inverted), [180, 90, 0, 0, 92.5, 87])
-        self.assertEqual(ab.to_wire([180, 90, 0, 180, 90, 300], [0] * 6, [False] * 6)[5], 270)
+        self.assertEqual(ab.to_wire([180, 90, 0, 180, 90, 330], [0] * 6, [False] * 6)[5], 300)   # #159: room for centring
 
 
 class Kinematics(unittest.TestCase):
@@ -535,10 +535,10 @@ class TagCentring(unittest.TestCase):
     """0240 section 5: Arm Base steers a tagged step's live tag back onto its saved line."""
     TAG = (4, 0.1)
 
-    def play(self, slip, sign=1.0, seen=True, seconds=30, camera=None):
+    def play(self, slip, sign=1.0, seen=True, seconds=30, camera=None, pose=RAISED):
         """One tagged step to RAISED. The hand camera turns with the base: turning it plus moves the tag
         right in the image (sign=-1: a camera that turns the other way, i.e. a wrong AZ_SIGN)."""
-        seqs = {"b3": ([(list(RAISED), 0.2, ab.DEFAULT_PROFILE, self.TAG)], [(list(ab.HOME), 0.0, ab.DEFAULT_PROFILE, None)])}
+        seqs = {"b3": ([(list(pose), 0.2, ab.DEFAULT_PROFILE, self.TAG)], [(list(ab.HOME), 0.0, ab.DEFAULT_PROFILE, None)])}
         arm, clock, _, _ = rig(sequences=seqs)
         arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "b3"}, "app")
         target = ab.saved_offset_deg(self.TAG[1])
@@ -547,7 +547,7 @@ class TagCentring(unittest.TestCase):
         for _ in range(int(seconds / ab.TICK_S)):
             clock.t += ab.TICK_S
             arm.handle({"cmd": "HEARTBEAT"})
-            d = arm.cmd[ab.BASE] - (RAISED[ab.BASE] + slip)
+            d = arm.cmd[ab.BASE] - (pose[ab.BASE] + slip)
             h = target + (sign * d if camera is None else camera(d))
             arm.on_tags([{"id": 4, "cx": 320 + f * math.tan(math.radians(h))}] if seen else [], 640)
             out += arm.tick()
@@ -571,6 +571,18 @@ class TagCentring(unittest.TestCase):
         self.assertEqual(done["align"][-1]["note"], "centred")
         self.assertAlmostEqual(done["base_corr"], 6.0, delta=ab.ALIGN_TOL_DEG)
         self.assertEqual(arm.az_sign, -ab.AZ_SIGN, "the sign it learned is kept for the next steps")
+
+    def test_centring_may_pass_the_base_end_but_no_further_than_its_limit(self):
+        # #159 robot test 30 Nov: Anorganik (270) seen 26.6 deg short, centring "blocked" at the end
+        bin_pose = [75.0, 90.0, 179.8, 75.9, 76.4]   # Mid-Tank's state point, over the bins
+        end = bin_pose + [270.0]
+        arm, done = self.play(slip=20.0, pose=end, seconds=60)
+        self.assertEqual(done["align"][-1]["note"], "centred")
+        self.assertAlmostEqual(done["servo"][ab.BASE], 290.0, delta=ab.ALIGN_TOL_DEG)
+        arm, done = self.play(slip=-20.0, pose=bin_pose + [-90.0], seconds=60)
+        self.assertAlmostEqual(done["servo"][ab.BASE], -110.0, delta=ab.ALIGN_TOL_DEG)
+        arm, done = self.play(slip=50.0, pose=end, seconds=60)
+        self.assertLessEqual(done["servo"][ab.BASE], 270.0 + ab.ALIGN_MAX_CORR_DEG)
 
     def test_off_both_ways_is_undone_and_ends_diverged(self):
         arm, done = self.play(slip=0.0, camera=lambda d: -6.0 - 2 * abs(d))   # every turn pushes the tag off

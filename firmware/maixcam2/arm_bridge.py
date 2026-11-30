@@ -52,7 +52,7 @@ AXES = (
     ("Wrist Pitch", 3, 0.0, 0.0, 180.0, 45.0, WIRE_MIN, WIRE_MAX),
     ("Arm B", 2, 180.0, 0.0, 180.0, 30.0, WIRE_MIN, WIRE_MAX),
     ("Arm A", 1, 90.0, 0.0, 180.0, 30.0, WIRE_MIN, WIRE_MAX),
-    ("Arm Base", 0, 90.0, -90.0, 270.0, 40.0, -90.0, 270.0),
+    ("Arm Base", 0, 90.0, -90.0, 270.0, 40.0, -120.0, 300.0),   # wire: + room for centring (#159), ESP32 -120..300
 )
 HOME = [a[2] for a in AXES]
 # Effective sim limits (hil/config.py joint_limits()), J1..J5.
@@ -73,8 +73,16 @@ ALIGN_MAX_STEP_DEG = 10.0
 ALIGN_MAX_MOVES = 8
 ALIGN_WAIT_S = 4.0            # no usable tag this long -> carry on uncentred
 ALIGN_RETRIGGER_DEG = 2.0     # a centred step drifting this far while it holds is centred again
-ALIGN_MAX_CORR_DEG = 30.0
+ALIGN_MAX_CORR_DEG = 30.0       # also how far centring may take the base past its -90..270 ends (#159)
 _D = ((0.0, 5.0, 35.5), (0.0, -47.5, 194.5), (0.0, 0.0, -140.0), (0.0, -24.5, 0.0))
+
+
+def base_range_centred():
+    """Arm Base range for tag centring only (#159). The base slips and stops short while its step count
+    says it arrived; at the bins by the -90 / 270 ends the count must go past the end to reach the bin.
+    The camera stops the turn on the tag's recorded line, so the real angle stays at the bin's."""
+    lo, hi = servo_range(BASE)
+    return lo - ALIGN_MAX_CORR_DEG, hi + ALIGN_MAX_CORR_DEG
 
 
 def servo_range(i):
@@ -457,7 +465,7 @@ class ArmBridge:
         if self.motion is not None and self.motion[2] != "ARM_POSE":
             return [self._reply("error", data, reason="busy")]
         legs, at = [], to_sim(self.cmd)
-        lo, hi = servo_range(BASE)
+        lo, hi = base_range_centred()   # later steps keep the correction, even past the ends
         for goal, hold, prof, tag in steps:   # each step through the planner, as the sim plays a sequence
             goal, prof = list(goal), slow_base(prof)
             goal[BASE] = min(hi, max(lo, goal[BASE] + self.base_corr))   # every later step keeps the slip correction
@@ -518,7 +526,7 @@ class ArmBridge:
     def _shift(self, delta, now):
         """Turn the step being held (and every later leg) by delta on Arm Base; False if it can't go."""
         _, goal, _, _, hold, _, prof, _ = self.leg
-        lo, hi = servo_range(BASE)
+        lo, hi = base_range_centred()
         moved = [list(goal)] + [list(l[0]) for l in self.legs]
         for p in moved:
             p[BASE] += delta
