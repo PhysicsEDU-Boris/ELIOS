@@ -238,6 +238,17 @@ class BinsAndDrop(unittest.TestCase):
         grips = [wire(f)[0] for f in frames]
         self.assertIn(180.0, grips, "the release step opens the gripper")
 
+    def test_drop_needs_the_tag_near_its_saved_line(self):
+        # #159 take 3: tag 2 in view but ~30 deg off (the base stopped short) still dropped, into B3
+        arm, clock, _, _ = self.at_bin()
+        _, (tid, norm) = ab.load_sequences(HERE / "bin_sequences.json")["b3"][0][-1][2:4]
+        f = 320 / math.tan(math.radians(ab.CAM_HFOV_DEG) / 2)
+        cx = lambda deg: 320 + f * math.tan(math.radians(ab.saved_offset_deg(norm) + deg))
+        arm.on_tags([{"id": tid, "cx": cx(ab.DROP_TOL_DEG + 1)}], 640)
+        self.assertEqual(arm.handle({"cmd": "DROP", "seq": 2})[0]["reason"], "bin_not_aligned")
+        arm.on_tags([{"id": tid, "cx": cx(ab.DROP_TOL_DEG - 1)}], 640)
+        self.assertEqual(arm.handle({"cmd": "DROP", "seq": 3})[0]["event"], "ack")
+
     def test_any_other_move_leaves_the_bin(self):
         arm, clock, _, _ = self.at_bin()
         arm.on_tags([4])
@@ -506,7 +517,7 @@ class TagCentring(unittest.TestCase):
     """0240 section 5: Arm Base steers a tagged step's live tag back onto its saved line."""
     TAG = (4, 0.1)
 
-    def play(self, slip, sign=1.0, seen=True, seconds=30):
+    def play(self, slip, sign=1.0, seen=True, seconds=30, camera=None):
         """One tagged step to RAISED. The hand camera turns with the base: turning it plus moves the tag
         right in the image (sign=-1: a camera that turns the other way, i.e. a wrong AZ_SIGN)."""
         seqs = {"b3": ([(list(RAISED), 0.2, ab.DEFAULT_PROFILE, self.TAG)], [(list(ab.HOME), 0.0, ab.DEFAULT_PROFILE, None)])}
@@ -518,7 +529,8 @@ class TagCentring(unittest.TestCase):
         for _ in range(int(seconds / ab.TICK_S)):
             clock.t += ab.TICK_S
             arm.handle({"cmd": "HEARTBEAT"})
-            h = target + sign * (arm.cmd[ab.BASE] - (RAISED[ab.BASE] + slip))
+            d = arm.cmd[ab.BASE] - (RAISED[ab.BASE] + slip)
+            h = target + (sign * d if camera is None else camera(d))
             arm.on_tags([{"id": 4, "cx": 320 + f * math.tan(math.radians(h))}] if seen else [], 640)
             out += arm.tick()
             if out:
@@ -535,11 +547,18 @@ class TagCentring(unittest.TestCase):
         arm.handle({"cmd": "HOME", "seq": 3})
         self.assertEqual(arm.base_corr, 0.0, "HOME clears the slip correction")
 
-    def test_a_turn_the_wrong_way_is_undone(self):
+    def test_a_turn_the_wrong_way_is_undone_and_it_turns_the_other_way(self):
+        # #159 take 3: a wrong AZ_SIGN turned the base away from the bin and centring gave up (diverged)
         arm, done = self.play(slip=6.0, sign=-1.0)
+        self.assertEqual(done["align"][-1]["note"], "centred")
+        self.assertAlmostEqual(done["base_corr"], 6.0, delta=ab.ALIGN_TOL_DEG)
+        self.assertEqual(arm.az_sign, -ab.AZ_SIGN, "the sign it learned is kept for the next steps")
+
+    def test_off_both_ways_is_undone_and_ends_diverged(self):
+        arm, done = self.play(slip=0.0, camera=lambda d: -6.0 - 2 * abs(d))   # every turn pushes the tag off
         self.assertEqual(done["align"][-1]["note"], "diverged")
-        self.assertEqual(arm.base_corr, 0.0)
-        self.assertEqual(done["servo"][ab.BASE], RAISED[ab.BASE])
+        self.assertAlmostEqual(arm.base_corr, 0.0, places=6)
+        self.assertAlmostEqual(done["servo"][ab.BASE], RAISED[ab.BASE], places=6)
 
     def test_no_tag_carries_on_after_the_wait(self):
         arm, done = self.play(slip=6.0, seen=False)

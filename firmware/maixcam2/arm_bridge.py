@@ -11,7 +11,8 @@ slave_code/6-axis-esp32-twoway-tmc2208 in stream mode:
                               trim and invert applied), CC = CRC-8 poly 0x07 of the text before it.
 
 It also plays the owner's bin sequences (bin_sequences.json, 0233) and guards DROP: only at the
-bin's state point with that bin's AprilTag seen in the last BIN_TAG_FRESH_S.
+bin's state point with that bin's AprilTag seen in the last BIN_TAG_FRESH_S, near its saved
+line (DROP_TOL_DEG, #159).
 
 AprilTag centring (0240 section 5, the sim's _align_done / _slipped): the MaixCAM2 is the hand
 camera (rides on Arm A, turns with Arm Base). When a sequence step saved with a tag arrives, Arm
@@ -39,6 +40,7 @@ SEQ_KINDS = ("MOVE_TO_BIN", "DROP", "HOME")
 MANUAL_KINDS = ("ARM_POSE", "HOME")   # 0241: like the sim's go_home / _set_axis, each replaces the other
 ESP32_SILENT_S = 3.0          # the ESP32 sends STAT every second: nothing for this long = not on the cable
 BIN_TAG_FRESH_S = 2.0         # DROP guard
+DROP_TOL_DEG = 8.0            # #159: ...and the tag within this of its saved line, not just in view
 UNKNOWN_HOME_S = 6.0          # HOME after an ESP32 reset: the slowest full travel
 TANK_Z_MM = 167.0
 WIRE_MIN, WIRE_MAX = -15.0, 195.0
@@ -62,7 +64,7 @@ BASE = 5                      # Arm Base in AXES
 
 # Tag centring, robotic_hand_sim arm-hil-toolkit-2.py fce805d (0240 section 5).
 CAM_HFOV_DEG = 81.1           # robotic_hand_sim calibration/camera_model.json (958b185): 2*atan(644 / fx 752.9)
-AZ_SIGN = -1.0                # tag left of its line -> Arm Base plus
+AZ_SIGN = -1.0                # tag left of its line -> Arm Base plus (flipped live when it turns the wrong way, #159)
 TAG_MAX_AGE_S = 1.0           # detection at most this old
 TAG_SETTLE_S = 0.4            # ...and taken this long after the arm stopped
 ALIGN_TOL_DEG = 1.0
@@ -287,6 +289,7 @@ class ArmBridge:
         self.tag_seen = None          # when that bin's tag was last seen
         self.tag_frame = None         # (time, {id: cx px}, frame width) of the last tag search
         self.base_corr = 0.0          # Arm Base slip correction (servo deg) found by tag centring
+        self.az_sign = AZ_SIGN        # centring direction; flipped once a turn pushes the tag further off
         self.align = None             # centring state of the tagged step the arm is at
         self.align_log = []           # what centring did in this motion, for motion_done
         self.paused_at = None         # lag guard: when a sequence paused for a quiet app
@@ -420,6 +423,15 @@ class ArmBridge:
         if not fresh:
             self.log("[Arm] DROP refused: {} tag {} not seen".format(self.at_bin, BIN_TAG_IDS[self.at_bin]))
             return [self._reply("error", data, reason="bin_not_confirmed")]
+        # #159: the tag in view is not enough (take 3 dropped into B3 with the tag ~30 deg off): it must sit
+        # near the line the state point was saved with. Refused, the app asks the student to line up and RELEASE.
+        tag = next((s[3] for s in reversed(self.sequences[self.at_bin][0]) if s[3] is not None), None)
+        f = self.tag_frame
+        if tag is not None and f is not None and tag[0] in f[1]:
+            off = h_angle(f[1][tag[0]], f[2]) - saved_offset_deg(tag[1])
+            if abs(off) > DROP_TOL_DEG:
+                self.log("[Arm] DROP refused: {} tag {} is {:+.1f} deg off its line".format(self.at_bin, tag[0], off))
+                return [self._reply("error", data, reason="bin_not_aligned")]
         return self._play_steps(data, owner, "DROP", self.sequences[self.at_bin][1])
 
     def _play_steps(self, data, owner, kind, steps, at_bin=None):
@@ -480,11 +492,11 @@ class ArmBridge:
     # -- tag centring (0240 section 5) --
 
     def _tag_err(self, tag, arrived, now):
-        """Live horizontal error (deg) of the step's tag, AZ_SIGN applied; None when not usable yet."""
+        """Live horizontal error (deg) of the step's tag, az_sign applied; None when not usable yet."""
         f = self.tag_frame
         if f is None or f[0] < arrived + TAG_SETTLE_S or now - f[0] > TAG_MAX_AGE_S or tag[0] not in f[1]:
             return None
-        return AZ_SIGN * (h_angle(f[1][tag[0]], f[2]) - saved_offset_deg(tag[1]))
+        return self.az_sign * (h_angle(f[1][tag[0]], f[2]) - saved_offset_deg(tag[1]))
 
     def _shift(self, delta, now):
         """Turn the step being held (and every later leg) by delta on Arm Base; False if it can't go."""
@@ -532,7 +544,13 @@ class ArmBridge:
             return self._align_end(a, "centred", err)
         if a["moves"] and abs(err) > abs(a["last_err"]) + ALIGN_TOL_DEG:
             self._shift(-a["last_step"], now)   # the turn pushed the tag further off: undo it (AZ_SIGN / FOV wrong)
-            return self._align_end(a, "diverged", err)
+            if a.get("flipped"):
+                return self._align_end(a, "diverged", err)
+            # #159: the sign is wrong on this robot: turn the other way from here on, instead of giving up
+            self.az_sign = -self.az_sign
+            a.update(flipped=True, moves=0, deadline=now + ALIGN_WAIT_S)
+            self.log("[Arm] tag {} went further off ({:+.1f}): centring turns the other way".format(a["tag"][0], err))
+            return False
         if a["moves"] >= ALIGN_MAX_MOVES:
             return self._align_end(a, "max_moves", err)
         step = max(-ALIGN_MAX_STEP_DEG, min(ALIGN_MAX_STEP_DEG, ALIGN_GAIN * err))
