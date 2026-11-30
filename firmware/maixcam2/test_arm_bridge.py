@@ -641,7 +641,8 @@ class TagCentring(unittest.TestCase):
         check, (line_up, open_) = seqs["b3"][0][-1][0], seqs["b3"][1][:2]
         self.assertEqual(line_up[0][ab.BASE] - check[ab.BASE], 10.0)
         self.assertEqual(line_up[0][0], check[0], "still holding while it turns")
-        self.assertEqual(check[2] - line_up[0][2], 10.0, "wrist pitch 10 lower (180 is its end)")
+        self.assertEqual(line_up[0][2] - check[2], 20.0, "wrist pitch 20 the other way (owner, 1 Dec)")
+        self.assertEqual(ab.to_wire(line_up[0], [0.0] * 6, [False] * 6)[2], 199.75, "past 180 reaches the ESP32")
         self.assertEqual(open_[0][2], line_up[0][2])
         self.assertEqual((open_[0][ab.BASE], open_[0][0]), (line_up[0][ab.BASE], 180.0), "opens there")
         for b in ("organik", "anorganik"):

@@ -49,7 +49,7 @@ WIRE_MIN, WIRE_MAX = -15.0, 195.0
 AXES = (
     ("Gripper", None, 180.0, 60.0, 180.0, 90.0, WIRE_MIN, WIRE_MAX),
     ("Wrist Yaw", 4, 90.0, 0.0, 180.0, 45.0, WIRE_MIN, WIRE_MAX),
-    ("Wrist Pitch", 3, 0.0, 0.0, 180.0, 45.0, WIRE_MIN, WIRE_MAX),
+    ("Wrist Pitch", 3, 0.0, 0.0, 180.0, 45.0, WIRE_MIN, 200.0),   # B3 drop tilts to 199.75 (owner, 1 Dec); ESP32 takes 216
     ("Arm B", 2, 180.0, 0.0, 180.0, 30.0, WIRE_MIN, WIRE_MAX),
     ("Arm A", 1, 90.0, 0.0, 180.0, 30.0, WIRE_MIN, WIRE_MAX),
     ("Arm Base", 0, 90.0, -90.0, 270.0, 40.0, -120.0, 300.0),   # wire: + room for centring (#159), ESP32 -120..300
