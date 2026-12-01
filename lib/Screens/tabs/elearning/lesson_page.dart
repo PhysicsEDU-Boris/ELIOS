@@ -15,6 +15,7 @@ import '../../../services/elio_feedback.dart';
 import '../../../theme/elio_motion.dart';
 import '../../../widgets/learn/learn_l3.dart';
 import '../../../widgets/learn/learn_ui.dart';
+import 'guides/reading_options.dart';
 import 'guides_page.dart';
 import 'learn_content.dart';
 import 'learn_hub_v3.dart';
@@ -235,6 +236,10 @@ class _LessonPageState extends ConsumerState<LessonPage> {
                                 progress,
                               ),
                             ),
+                          ],
+                          if (!lesson.isVideo) ...[
+                            const SizedBox(height: 16),
+                            const GuideReadingOptions(),
                           ],
                           if (lesson.description.isNotEmpty) ...[
                             const SizedBox(height: 24),

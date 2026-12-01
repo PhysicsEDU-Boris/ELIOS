@@ -1037,10 +1037,16 @@ class LearnSegmented extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.icons,
+    this.fill,
+    this.minHeight = 48,
   });
 
   final List<String> labels;
   final List<IconData>? icons;
+
+  /// Selected segment fill (the primary green, text on it is dark); default is the raised surface.
+  final Color? fill;
+  final double minHeight;
   final int selected;
   final ValueChanged<int> onSelected;
 
@@ -1061,17 +1067,19 @@ class LearnSegmented extends StatelessWidget {
                 selected: i == selected,
                 button: true,
                 child: Material(
-                  color: i == selected ? p.surface : Colors.transparent,
+                  color: i == selected ? (fill ?? p.surface) : Colors.transparent,
                   shape: StadiumBorder(
                     side: i == selected
-                        ? BorderSide(color: p.borderMedium)
+                        ? (fill != null
+                          ? BorderSide.none
+                          : BorderSide(color: p.borderMedium))
                         : BorderSide.none,
                   ),
                   child: InkWell(
                     customBorder: const StadiumBorder(),
                     onTap: () => onSelected(i),
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 48),
+                      constraints: BoxConstraints(minHeight: minHeight),
                       child: Center(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
@@ -1082,7 +1090,7 @@ class LearnSegmented extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (icons != null) ...[
-                                Icon(icons![i], size: 18, color: p.textPrimary),
+                                Icon(icons![i], size: 18, color: i == selected && fill != null ? p.onPrimary : p.textPrimary),
                                 const SizedBox(width: 6),
                               ],
                               Flexible(
@@ -1091,7 +1099,7 @@ class LearnSegmented extends StatelessWidget {
                                   textAlign: TextAlign.center,
                                   style: context.text.labelLarge?.copyWith(
                                     color: i == selected
-                                        ? p.textPrimary
+                                        ? (fill != null ? p.onPrimary : p.textPrimary)
                                         : p.textSecondary,
                                   ),
                                 ),

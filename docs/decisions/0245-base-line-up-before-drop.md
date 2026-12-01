@@ -1,4 +1,4 @@
-# 0244: Line up the base by hand before the drop (#159)
+# 0245: Line up the base by hand before the drop (#159)
 
 - Status: Accepted; unit tests only, not yet checked on the robot.
 - Date: 2026-11-30
