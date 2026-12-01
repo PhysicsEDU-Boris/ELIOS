@@ -121,7 +121,11 @@ void main() {
     }
     final top = ArmBaseIntegrator(c)..syncTo(270 - 90);
     top.update(1.0, 0.05);
-    expect(top.servo, 270, reason: "Mid-Tank Pose 3 is the base's end stop: right has no room");
+    expect(top.servo, 272, reason: "#159: past Mid-Tank's 270 end (ArmPose and the MaixCAM2 allow it only lining up)");
+    for (var i = 0; i < 400; i++) {
+      top.update(1.0, 0.05);
+    }
+    expect(top.servo, 300, reason: 'never past the 30 line-up room');
     final home = ArmBaseIntegrator(c)..syncTo(0);
     for (var i = 0; i < 400; i++) {
       home.update(1.0, 0.05);

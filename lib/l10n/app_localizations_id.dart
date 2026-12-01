@@ -4608,6 +4608,22 @@ class AppLocalizationsId extends AppLocalizations {
   String get g4LangId => 'Bahasa Indonesia';
 
   @override
+  String get guideReadingOptions => 'Pilihan baca';
+
+  @override
+  String get guideReadingSaved => '· tersimpan untuk semua panduan';
+
+  @override
+  String get guideLanguageLabel => 'Bahasa';
+
+  @override
+  String get guidePageStyle => 'Gaya halaman';
+
+  @override
+  String get guideReadingHint =>
+      'PDF panduan dibuka dalam bahasa dan gaya halaman ini. Bisa diganti kapan saja dari layar baca.';
+
+  @override
   String get g4LangMissing =>
       'Edisi ini belum ada dalam bahasamu, jadi ditampilkan dalam bahasa lain.';
 

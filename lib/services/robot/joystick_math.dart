@@ -118,12 +118,17 @@ class ArmBaseIntegrator {
   bool _free = false;
 
   /// The stepper base's servo range (0240; arm_bridge AXES "Arm Base").
-  static const baseServoMin = -90, baseServoMax = 270;
+  static const baseServoMin = -90, baseServoMax = 270, lineUpSlack = 30;
 
   double get angleDeg => _deg;
 
+  // The stick may aim [lineUpSlack] past the ends whenever free; ArmPose.baseSlack and the MaixCAM2 decide
+  // whether the base really goes there (only while lining up over a bin, #159).
   double _clamp(double deg) => _free
-      ? deg.clamp(baseServoMin - config.armBaseCenterServo, baseServoMax - config.armBaseCenterServo).toDouble()
+      ? deg
+          .clamp(baseServoMin - lineUpSlack - config.armBaseCenterServo,
+              baseServoMax + lineUpSlack - config.armBaseCenterServo)
+          .toDouble()
       : deg.clamp(config.armBaseMinDeg, config.armBaseMaxDeg).toDouble();
 
   /// The base's real angle (degrees from centre): outside the teacher limit the stick works freely.
@@ -138,5 +143,5 @@ class ArmBaseIntegrator {
     return servo;
   }
 
-  int get servo => (_deg + config.armBaseCenterServo).round().clamp(baseServoMin, baseServoMax);
+  int get servo => (_deg + config.armBaseCenterServo).round().clamp(baseServoMin - lineUpSlack, baseServoMax + lineUpSlack);
 }

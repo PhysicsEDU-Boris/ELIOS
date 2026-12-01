@@ -44,21 +44,6 @@ const _recoveredMedia = <String, String>{
       'https://res.cloudinary.com/zkebg27g/image/upload/v1794122683/reuse_creative_solutions_s5ey13.png',
 };
 
-String guideMediaUrl(String url) =>
-    (l10n.localeName == 'id' ? _indonesianGuides[url] : null) ??
-    contentMediaUrl(url);
-
-const _indonesianGuides = <String, String>{
-  'https://res.cloudinary.com/ks5c3ln4/image/upload/v1783509989/Module1_Introduction_Definition_of_Waste.pdf':
-      'https://res.cloudinary.com/zkebg27g/image/upload/v1794123504/Module1_Introduction_Definition_of_Waste_id.pdf',
-  'https://res.cloudinary.com/ks5c3ln4/image/upload/v1783509989/Module2_Categories_of_Organic_Waste_cb4tbs.pdf':
-      'https://res.cloudinary.com/zkebg27g/image/upload/v1794123505/Module2_Categories_of_Organic_Waste_cb4tbs_id.pdf',
-  'https://res.cloudinary.com/ks5c3ln4/image/upload/v1783509989/Module3_Categories_of_Inorganic_Waste_plebtk.pdf':
-      'https://res.cloudinary.com/zkebg27g/image/upload/v1794123506/Module3_Categories_of_Inorganic_Waste_plebtk_id.pdf',
-  'https://res.cloudinary.com/ks5c3ln4/image/upload/v1783509989/Module4_Biodegradable_vs_NonBiodegradable_xqivuz.pdf':
-      'https://res.cloudinary.com/zkebg27g/image/upload/v1794123507/Module4_Biodegradable_vs_NonBiodegradable_xqivuz_id.pdf',
-};
-
 // Original published guides have no i18n fields; translated Firestore text still wins.
 String guideContentText(String value) =>
     l10n.localeName == 'id' ? (_guideTextId[value] ?? value) : value;

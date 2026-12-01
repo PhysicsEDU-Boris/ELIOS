@@ -59,7 +59,7 @@ class Frames(unittest.TestCase):
         trims = [0, 0, 0, 0, 2.5, -3]
         inverted = [False, False, False, True, False, False]
         self.assertEqual(ab.to_wire(ab.HOME, trims, inverted), [180, 90, 0, 0, 92.5, 87])
-        self.assertEqual(ab.to_wire([180, 90, 0, 180, 90, 300], [0] * 6, [False] * 6)[5], 270)
+        self.assertEqual(ab.to_wire([180, 90, 0, 180, 90, 330], [0] * 6, [False] * 6)[5], 300)   # #159: room for centring
 
 
 class Kinematics(unittest.TestCase):
@@ -221,6 +221,20 @@ class BinsAndDrop(unittest.TestCase):
             self.assertEqual([r["event"] for _, r in run(arm, clock, 60)], ["motion_done"], name)
             self.assertIn(180.0, [wire(f)[0] for f in frames], name + " opens the gripper")
 
+    def test_bin_sequences_turn_the_base_slowly(self):
+        # #159: at the recorded 32 deg/s the NEMA17 slipped and the base stopped short of the bin
+        for name in ("anorganik", "organik", "b3"):
+            arm, clock, frames, _ = rig()
+            arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": name}, "app")
+            run(arm, clock, 60)
+            arm.on_tags([ab.BIN_TAG_IDS[name]])
+            arm.handle({"cmd": "DROP", "seq": 2}, "app")
+            run(arm, clock, 60)
+            base = [wire(f)[ab.BASE] for f in frames]
+            step = max(abs(b - a) for a, b in zip(base, base[1:]))
+            self.assertLessEqual(step, ab.BASE_SEQ_VMAX * ab.TICK_S + 0.11, name)   # + the wire's 0.1 rounding
+            self.assertGreater(max(base) - min(base), 90, name + " really turned")
+
     def test_drop_needs_the_bin_and_its_tag(self):
         arm, clock, _, _ = rig()
         self.assertEqual(arm.handle({"cmd": "DROP", "seq": 1})[0]["reason"], "not_at_bin")
@@ -237,6 +251,43 @@ class BinsAndDrop(unittest.TestCase):
         self.assertEqual([(o, r["event"], r["servo"]) for o, r in out], [("app", "motion_done", ab.HOME)], "the last step is home")
         grips = [wire(f)[0] for f in frames]
         self.assertIn(180.0, grips, "the release step opens the gripper")
+
+    def test_drop_needs_the_tag_near_its_saved_line(self):
+        # #159 take 3: tag 2 in view but ~30 deg off (the base stopped short) still dropped, into B3
+        arm, clock, _, _ = self.at_bin()
+        _, (tid, norm) = ab.load_sequences(HERE / "bin_sequences.json")["b3"][0][-1][2:4]
+        f = 320 / math.tan(math.radians(ab.CAM_HFOV_DEG) / 2)
+        cx = lambda deg: 320 + f * math.tan(math.radians(ab.saved_offset_deg(norm) + deg))
+        arm.on_tags([{"id": tid, "cx": cx(ab.DROP_TOL_DEG + 1)}], 640)
+        self.assertEqual(arm.handle({"cmd": "DROP", "seq": 2})[0]["reason"], "bin_not_aligned")
+        arm.on_tags([{"id": tid, "cx": cx(ab.DROP_TOL_DEG + 1)}], 640)
+        arm.on_tags([], 640)   # robot test 30 Nov: the tag flickers out of the last search
+        self.assertEqual(arm.handle({"cmd": "DROP", "seq": 3})[0]["reason"], "bin_not_aligned")
+        arm.on_tags([{"id": tid, "cx": cx(ab.DROP_TOL_DEG - 1)}], 640)
+        self.assertEqual(arm.handle({"cmd": "DROP", "seq": 4})[0]["event"], "ack")
+
+    def test_over_a_bin_the_stick_may_pass_the_base_end_until_home(self):
+        # #159: at Anorganik (270) the base stopped short and the student could not turn it further right
+        arm, clock, frames, _ = rig()
+        arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "anorganik"}, "app")
+        run(arm, clock, 60)
+        past = list(arm.cmd)
+        past[ab.BASE] = 290.0
+        self.assertEqual(arm.handle({"cmd": "ARM_POSE", "seq": 2, "path": [past]})[0]["event"], "ack")
+        run(arm, clock, 5)
+        self.assertEqual(arm.cmd[ab.BASE], 290.0)
+        past[ab.BASE] = 301.0
+        self.assertEqual(arm.handle({"cmd": "ARM_POSE", "seq": 3, "path": [past]})[0]["reason"], "out_of_range")
+        past[0] = 180.0   # RELEASE where it is
+        past[ab.BASE] = 290.0
+        self.assertEqual(arm.handle({"cmd": "ARM_POSE", "seq": 4, "path": [past]})[0]["event"], "ack")
+        run(arm, clock, 5)
+        arm.handle({"cmd": "HOME", "seq": 5})
+        run(arm, clock, 30)
+        away = list(ab.HOME)
+        away[ab.BASE] = 271.0
+        self.assertEqual(arm.handle({"cmd": "ARM_POSE", "seq": 6, "path": [away]})[0]["reason"], "out_of_range",
+                         "after HOME the old limit is back")
 
     def test_any_other_move_leaves_the_bin(self):
         arm, clock, _, _ = self.at_bin()
@@ -476,9 +527,10 @@ class SpeedProfile(unittest.TestCase):
         arm, clock, _, _ = rig(sequences=seqs)
         arm.profile = slow                                 # the live (CONFIG) profile
         arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "b3"})
-        self.assertAlmostEqual(arm.leg[3], ab.leg_seconds(ab.HOME, lifted, step))
-        self.assertEqual(arm.leg[5], ab._axes(step))
-        self.assertTrue(all(len(l) == 4 and l[2] is step for l in arm.legs), "planner legs keep the step's profile")
+        played = ab.slow_base(step)                        # #159: the step's profile, base slowed
+        self.assertAlmostEqual(arm.leg[3], ab.leg_seconds(ab.HOME, lifted, played))
+        self.assertEqual(arm.leg[5], ab._axes(played))
+        self.assertTrue(all(len(l) == 4 and l[2] == played for l in arm.legs), "planner legs keep the step's profile")
         self.assertEqual([r["event"] for _, r in run(arm, clock, 60)], ["motion_done"])
         arm.handle({"cmd": "ARM_POSE", "seq": 2, "path": [turned[:5] + [190.0]]})
         self.assertEqual(arm.leg[5], ab._axes(slow), "manual moves use the live profile again")
@@ -506,10 +558,10 @@ class TagCentring(unittest.TestCase):
     """0240 section 5: Arm Base steers a tagged step's live tag back onto its saved line."""
     TAG = (4, 0.1)
 
-    def play(self, slip, sign=1.0, seen=True, seconds=30):
+    def play(self, slip, sign=1.0, seen=True, seconds=30, camera=None, pose=RAISED):
         """One tagged step to RAISED. The hand camera turns with the base: turning it plus moves the tag
         right in the image (sign=-1: a camera that turns the other way, i.e. a wrong AZ_SIGN)."""
-        seqs = {"b3": ([(list(RAISED), 0.2, ab.DEFAULT_PROFILE, self.TAG)], [(list(ab.HOME), 0.0, ab.DEFAULT_PROFILE, None)])}
+        seqs = {"b3": ([(list(pose), 0.2, ab.DEFAULT_PROFILE, self.TAG)], [(list(ab.HOME), 0.0, ab.DEFAULT_PROFILE, None)])}
         arm, clock, _, _ = rig(sequences=seqs)
         arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "b3"}, "app")
         target = ab.saved_offset_deg(self.TAG[1])
@@ -518,7 +570,8 @@ class TagCentring(unittest.TestCase):
         for _ in range(int(seconds / ab.TICK_S)):
             clock.t += ab.TICK_S
             arm.handle({"cmd": "HEARTBEAT"})
-            h = target + sign * (arm.cmd[ab.BASE] - (RAISED[ab.BASE] + slip))
+            d = arm.cmd[ab.BASE] - (pose[ab.BASE] + slip)
+            h = target + (sign * d if camera is None else camera(d))
             arm.on_tags([{"id": 4, "cx": 320 + f * math.tan(math.radians(h))}] if seen else [], 640)
             out += arm.tick()
             if out:
@@ -535,11 +588,30 @@ class TagCentring(unittest.TestCase):
         arm.handle({"cmd": "HOME", "seq": 3})
         self.assertEqual(arm.base_corr, 0.0, "HOME clears the slip correction")
 
-    def test_a_turn_the_wrong_way_is_undone(self):
+    def test_a_turn_the_wrong_way_is_undone_and_it_turns_the_other_way(self):
+        # #159 take 3: a wrong AZ_SIGN turned the base away from the bin and centring gave up (diverged)
         arm, done = self.play(slip=6.0, sign=-1.0)
+        self.assertEqual(done["align"][-1]["note"], "centred")
+        self.assertAlmostEqual(done["base_corr"], 6.0, delta=ab.ALIGN_TOL_DEG)
+        self.assertEqual(arm.az_sign, -ab.AZ_SIGN, "the sign it learned is kept for the next steps")
+
+    def test_centring_may_pass_the_base_end_but_no_further_than_its_limit(self):
+        # #159 robot test 30 Nov: Anorganik (270) seen 26.6 deg short, centring "blocked" at the end
+        bin_pose = [75.0, 90.0, 179.8, 75.9, 76.4]   # Mid-Tank's state point, over the bins
+        end = bin_pose + [270.0]
+        arm, done = self.play(slip=20.0, pose=end, seconds=60)
+        self.assertEqual(done["align"][-1]["note"], "centred")
+        self.assertAlmostEqual(done["servo"][ab.BASE], 290.0, delta=ab.ALIGN_TOL_DEG)
+        arm, done = self.play(slip=-20.0, pose=bin_pose + [-90.0], seconds=60)
+        self.assertAlmostEqual(done["servo"][ab.BASE], -110.0, delta=ab.ALIGN_TOL_DEG)
+        arm, done = self.play(slip=50.0, pose=end, seconds=60)
+        self.assertLessEqual(done["servo"][ab.BASE], 270.0 + ab.ALIGN_MAX_CORR_DEG)
+
+    def test_off_both_ways_is_undone_and_ends_diverged(self):
+        arm, done = self.play(slip=0.0, camera=lambda d: -6.0 - 2 * abs(d))   # every turn pushes the tag off
         self.assertEqual(done["align"][-1]["note"], "diverged")
-        self.assertEqual(arm.base_corr, 0.0)
-        self.assertEqual(done["servo"][ab.BASE], RAISED[ab.BASE])
+        self.assertAlmostEqual(arm.base_corr, 0.0, places=6)
+        self.assertAlmostEqual(done["servo"][ab.BASE], RAISED[ab.BASE], places=6)
 
     def test_no_tag_carries_on_after_the_wait(self):
         arm, done = self.play(slip=6.0, seen=False)
@@ -562,6 +634,19 @@ class TagCentring(unittest.TestCase):
         seqs = ab.load_sequences(HERE / "bin_sequences.json")
         self.assertEqual(seqs["b3"][0][-1][3], (4, -0.0859), "Left-Tank-New Pose 2")
         self.assertIsNone(seqs["b3"][0][0][3], "Pose 1 has no tag")
+
+    def test_b3_turns_15_deg_right_before_the_gripper_opens(self):
+        # owner, 1 Dec 2026: B3 only; the tag check stays at 243, the release happens at 258
+        seqs = ab.load_sequences(HERE / "bin_sequences.json")
+        check, (line_up, open_) = seqs["b3"][0][-1][0], seqs["b3"][1][:2]
+        self.assertEqual(line_up[0][ab.BASE] - check[ab.BASE], 15.0)
+        self.assertEqual(line_up[0][0], check[0], "still holding while it turns")
+        self.assertEqual(line_up[0][2] - check[2], 20.0, "wrist pitch 20 the other way (owner, 1 Dec)")
+        self.assertEqual(ab.to_wire(line_up[0], [0.0] * 6, [False] * 6)[2], 199.75, "past 180 reaches the ESP32")
+        self.assertEqual(open_[0][2], line_up[0][2])
+        self.assertEqual((open_[0][ab.BASE], open_[0][0]), (line_up[0][ab.BASE], 180.0), "opens there")
+        for b in ("organik", "anorganik"):
+            self.assertEqual(seqs[b][1][0][0][ab.BASE], seqs[b][0][-1][0][ab.BASE], b + " unchanged")
 
 
 if __name__ == "__main__":

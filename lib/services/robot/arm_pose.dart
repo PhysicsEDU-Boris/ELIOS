@@ -35,6 +35,9 @@ const armAxes = [
 ];
 
 const _gripper = 0, _yaw = 1, _pitch = 2, _base = 5;
+
+/// How far past the base's ends the student may line up over a bin; the MaixCAM2's ALIGN_MAX_CORR_DEG (#159).
+const armBaseLineUpSlack = 30.0;
 const gripOpenServo = 180.0;
 final ServoPose armHome = [for (final a in armAxes) a.home];
 
@@ -92,6 +95,10 @@ class ArmPose {
 
   /// Speed profile the MaixCAM2 plays manual moves with (Advanced settings, 0240): times [plan].
   ArmProfile profile = defaultArmProfile;
+
+  /// Degrees the base may pass its -90..270 ends (#159): [armBaseLineUpSlack] while a sort waits for the
+  /// student to line the hand up over the bin (the gears slipped and the base stopped short), else 0.
+  double baseSlack = 0;
 
   ServoPose _goal = [...armHome];
   bool _known = true;
@@ -167,7 +174,10 @@ class ArmPose {
   ArmMove plan(ServoPose servoGoal) {
     if (!_known) return const ArmMove.refused(ArmRefusal.unknownPose);
     final g = [
-      for (var i = 0; i < armAxes.length; i++) servoGoal[i].clamp(_servoRange(i).$1, _servoRange(i).$2).toDouble()
+      for (var i = 0; i < armAxes.length; i++)
+        servoGoal[i]
+            .clamp(_servoRange(i).$1 - (i == _base ? baseSlack : 0), _servoRange(i).$2 + (i == _base ? baseSlack : 0))
+            .toDouble()
     ];
     final p = planPath(armToSim(_goal), armToSim(g));
     if (p.path == null) return ArmMove.refused(p.refusal!);
