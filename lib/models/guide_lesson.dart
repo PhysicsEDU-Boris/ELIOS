@@ -122,7 +122,7 @@ class GuideLesson {
         'What makes waste B3, the six hazard characteristics, household B3 and how to store and hand it over safely.',
     pdfUrl: '',
     coverUrl: '',
-    pageCount: 10,
+    pageCount: 9,
     readTimeMinutes: 9,
     order: 1,
     isPublished: true,
