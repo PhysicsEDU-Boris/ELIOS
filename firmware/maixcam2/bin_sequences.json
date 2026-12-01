@@ -1,10 +1,10 @@
 {
-  "_comment": "Owner's bin sequences from robotic_hand_sim's Sequences tab (calibration/hil_sequences.json, 24 Nov 2026, sim fce805d), servo degrees. bins: MOVE_TO_BIN plays the steps up to and including state_point, the camera checks the bin tag there (0233); DROP plays from release to the end. Bins map by their tag ids (BIN_TAG_IDS): b3 tag 4 = Left-Tank-New, anorganik tag 2 = Mid-Tank, organik tag 3 = Right-Tank-New (0240). Each step's motion (speed profile) is kept for 0240 section 3; the bridge ignores it for now.",
+  "_comment": "Owner's bin sequences from robotic_hand_sim's Sequences tab (calibration/hil_sequences.json, 24 Nov 2026, sim fce805d), servo degrees. bins: MOVE_TO_BIN plays the steps up to and including state_point, the camera checks the bin tag there (0233); DROP plays from release to the end. Bins map by their tag ids (BIN_TAG_IDS): b3 tag 4 = Left-Tank-New, anorganik tag 2 = Mid-Tank, organik tag 3 = Right-Tank-New (0240). Each step's motion (speed profile) is kept for 0240 section 3; the bridge ignores it for now. B3 only (owner, 1 Dec 2026): \"Line up\" turns the base 15 deg right (243->258) and the wrist pitch 20 deg the other way (179.75->199.75, past the sim's 180; the bridge's pitch wire cap is 200) with the gripper still closed, then Pose 3 opens it there.",
   "bins": {
     "b3": {
       "sequence": "Left-Tank-New",
       "state_point": "Pose 2",
-      "release": "Pose 3"
+      "release": "Line up"
     },
     "organik": {
       "sequence": "Right-Tank-New",
@@ -132,15 +132,59 @@
           }
         },
         {
+          "name": "Line up",
+          "hold": 0.5,
+          "servo": {
+            "Gripper": 75.0,
+            "Wrist Yaw": 90.0,
+            "Wrist Pitch": 199.75,
+            "Arm B": 75.93,
+            "Arm A": 76.4,
+            "Arm Base": 258.0
+          },
+          "motion": {
+            "Gripper": {
+              "vmax": 72.0,
+              "accel": 0.33,
+              "decel": 0.33
+            },
+            "Wrist Yaw": {
+              "vmax": 36.0,
+              "accel": 0.33,
+              "decel": 0.33
+            },
+            "Wrist Pitch": {
+              "vmax": 36.0,
+              "accel": 0.33,
+              "decel": 0.33
+            },
+            "Arm B": {
+              "vmax": 24.0,
+              "accel": 0.33,
+              "decel": 0.33
+            },
+            "Arm A": {
+              "vmax": 24.0,
+              "accel": 0.33,
+              "decel": 0.33
+            },
+            "Arm Base": {
+              "vmax": 32.0,
+              "accel": 0.72,
+              "decel": 0.18
+            }
+          }
+        },
+        {
           "name": "Pose 3",
           "hold": 0.5,
           "servo": {
             "Gripper": 180.0,
             "Wrist Yaw": 90.0,
-            "Wrist Pitch": 179.75,
+            "Wrist Pitch": 199.75,
             "Arm B": 75.93,
             "Arm A": 76.4,
-            "Arm Base": 243.0
+            "Arm Base": 258.0
           },
           "tag": {
             "time": "2026-11-24T00:34:14",

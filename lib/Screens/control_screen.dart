@@ -1155,6 +1155,8 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
     if (!mounted) return;
     final pending = _binRun!.pending;
     debugPrint('[Sort] bin run ${state.name} bin=${_binRun!.bin?.wire} failure=${_binRun!.failure}');
+    // #159: lining up over the bin, the stick may pass the base's ends (the gears slipped, the base fell short)
+    _arm.baseSlack = state == BinRunState.needsRelease ? armBaseLineUpSlack : 0;
     if (state == BinRunState.done || state == BinRunState.failed) _binRunEndedAt = DateTime.now();
     if (_dropPending.state != pending) _dropPending.state = pending;
     if (state == BinRunState.moving) _arm.markUnknown(); // the saved sequence moves the arm; motion_done says where to
@@ -1282,6 +1284,10 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
 
   /// Sends a planned move, or says why the arm can't go there. True when sent.
   bool _armMove(ArmMove m) {
+    // A sort waiting for the student (0243): any gripper opening (RELEASE on either layout, the slider) is
+    // the release, opened all the way so the item falls (#159: the slider and the phone's RELEASE did not count).
+    final release = _binRun?.state == BinRunState.needsRelease && m.goal != null && m.goal![0] > _arm.goal[0];
+    if (release) m = _arm.open();
     final refusal = m.refusal;
     if (refusal != null) {
       _showArmRefusal(refusal);
@@ -1289,6 +1295,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
     }
     if (!_gate.armPose(m.path!, m.duration)) return false;
     _arm.commit(m, _gate.robot.lastArmSeq);
+    if (release) _binRun!.released(_gate.robot.lastArmSeq);
     if (_esp32Linked == false) {
       _showArmNote(l10n.armEsp32Silent); // sent, but nothing on the cable is listening
       _scheduleStatusRequest(); // clears as soon as the ESP32 is heard
@@ -1311,9 +1318,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
   }
 
   /// RELEASE opens the gripper; when a sort is waiting for the student (0243) this is its drop.
-  void _releaseGripper() {
-    if (_armMove(_arm.open())) _binRun?.released(_gate.robot.lastArmSeq);
-  }
+  void _releaseGripper() => _armMove(_arm.open());
 
   /// The arm's sort over the camera (0243): countdown, in progress, check the hand, then 5 s of success
   /// (a failure keeps its top notification).

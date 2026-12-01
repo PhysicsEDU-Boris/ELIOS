@@ -175,6 +175,16 @@ void main() {
     expect(sent.where((s) => s == 'DROP'), hasLength(2));
   });
 
+  test('a bin tag off its saved line asks the student to line up at once (#159)', () {
+    run.start(Bin.anorganik, holding: true);
+    run.onReply(done());
+    now = now.add(const Duration(seconds: 1));
+    run.tick();
+    run.onReply(RobotReply(ReplyKind.error, seq, reason: 'bin_not_aligned'));
+    expect((run.state, run.failure, run.busy), (BinRunState.needsRelease, 'bin_not_aligned', false));
+    expect(sent.where((s) => s == 'DROP'), hasLength(1), reason: 'looking again would not move the base');
+  });
+
   group('the student releases by hand (owner, 26 Nov; 0243)', () {
     late BinRun r;
     setUp(() {

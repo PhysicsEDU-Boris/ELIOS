@@ -110,3 +110,4 @@ their status changed.
 - [0242](0242-robot-buttons-and-indicators.md) Robot buttons and indicators: Offline needs no GO, STOP goes limp and no longer pauses the scan, no tag search on HOME/PICK UP, LOCKING spinner, top notifications, unlock when the quiz ends
 - [0243](0243-sort-on-done-and-manual-release.md) Sort on Done, sorting bubble on the camera, manual RELEASE after a failed drop (at most 2 sorts in a row)
 - [0244](0244-guide-pdf-restyle.md) Module guide PDFs: 4 per guide (EN/ID x light/dark) chosen by guide language and PDF page style, bundled B3 guide, registry replaces `_indonesianGuides`
+- [0245](0245-base-line-up-before-drop.md) Line up the base by hand before the drop: DROP needs the bin tag near its saved line (8°), centring turns the other way once, any gripper opening is the RELEASE (#159)

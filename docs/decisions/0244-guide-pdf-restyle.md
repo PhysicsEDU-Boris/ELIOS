@@ -43,3 +43,11 @@
 
 The 4 old Indonesian PDF swaps (`_indonesianGuides`) are removed: the registry covers all module guides.
 A guide id missing from the registry still opens its Firestore `pdfUrl` in every language and style.
+
+## Firestore (1 Dec 2026)
+
+`guide_lessons` now points at the new PDFs, so app versions without this change also open them:
+the 4 module guides have `pdfUrl` = English light, `i18n.id.pdfUrl` = Indonesian light, and the new
+`pageCount` / `readTimeMinutes`; `module5_hazardous_b3` was added (published, with `i18n.id` title,
+module title, description and PDF). The bundled B3 lesson stays as a fallback; the Firestore doc wins.
+The old PDFs (`ks5c3ln4`, `zkebg27g`) were not deleted; nothing references them any more.
