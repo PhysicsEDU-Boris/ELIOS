@@ -1,20 +1,20 @@
 # MaixCAM2 firmware (m2c-arm-v3)
 
-1.4.9 (0244 §8, owner 1 Dec): B3 only — `bin_sequences.json` Left-Tank-New gets a "Line up" step (base
+1.4.9 (0245 §8, owner 1 Dec): B3 only — `bin_sequences.json` Left-Tank-New gets a "Line up" step (base
 243→258, wrist pitch 179.75→199.75, gripper still closed; the pitch wire cap is now 200, ESP32 takes 216) before Pose 3 opens the gripper at 258. The tag check stays at Pose 2 (243).
 
-1.4.8 (0244, #159): over a bin (MOVE_TO_BIN done, only ARM_POSE since: `lining_up`) ARM_POSE may also take the
+1.4.8 (0245, #159): over a bin (MOVE_TO_BIN done, only ARM_POSE since: `lining_up`) ARM_POSE may also take the
 base to `base_range_centred()`, so the student can line up past 270 / -90 after a slip. HOME or any
 sequence ends it. The app allows it only while the sort waits for RELEASE (`ArmPose.baseSlack`).
 
-1.4.7 (0244, #159): tag centring may take Arm Base up to `ALIGN_MAX_CORR_DEG` (30°) past its -90..270 ends
+1.4.7 (0245, #159): tag centring may take Arm Base up to `ALIGN_MAX_CORR_DEG` (30°) past its -90..270 ends
 (`base_range_centred`); base wire range -120..300. Needs the ESP32 sketch with `BASE_ANGLE_MIN/MAX` -120/300
 (robotic_hand_sim `feat/base-slow-accel`); an older ESP32 drops those frames. Deployed 30 Nov 2026 (arm_bridge `cf9a7085`) with ESP32 robotic_hand_sim 21f494a.
 
-1.4.6 (0244, #159): the DROP guard measures the bin tag where it was last seen (`tag_at`, within
+1.4.6 (0245, #159): the DROP guard measures the bin tag where it was last seen (`tag_at`, within
 `BIN_TAG_FRESH_S`), not only in the last search; tag 2 flickered and a drop 26.6° off went through (robot test 30 Nov).
 
-1.4.5 (0244, #159): tag centring that makes the error grow undoes the turn and tries the other way once
+1.4.5 (0245, #159): tag centring that makes the error grow undoes the turn and tries the other way once
 (the sign it learns is kept); only a second wrong turn ends `diverged`. DROP also needs the bin's tag within
 `DROP_TOL_DEG` (8°) of the line its state point was saved with, else `error bin_not_aligned` and the app hands
 the base stick + RELEASE to the student. Bin sequences turn the base at most 15°/s (`BASE_SEQ_VMAX`) with
