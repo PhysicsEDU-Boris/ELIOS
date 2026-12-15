@@ -1,5 +1,5 @@
 {
-  "_comment": "Owner's bin sequences from robotic_hand_sim's Sequences tab (calibration/hil_sequences.json, 24 Nov 2026, sim fce805d), servo degrees. bins: MOVE_TO_BIN plays the steps up to and including state_point, the camera checks the bin tag there (0233); DROP plays from release to the end. Bins map by their tag ids (BIN_TAG_IDS): b3 tag 4 = Left-Tank-New, anorganik tag 2 = Mid-Tank, organik tag 3 = Right-Tank-New (0240). Each step's motion (speed profile) is kept for 0240 section 3; the bridge ignores it for now. B3 only (owner, 1 Dec 2026): \"Line up\" turns the base 15 deg right (243->258) and the wrist pitch 20 deg the other way (179.75->199.75, past the sim's 180; the bridge's pitch wire cap is 200) with the gripper still closed, then Pose 3 opens it there. Changed by hand, 16 Dec 2026 (0250), so no longer equal to the sim's file: Left-Tank-New and Mid-Tank raise the arm at home (Pose 1) before the base turns, because the old way passed the tank edge with under 2 mm; Mid-Tank turns straight to the bin and back with the arm up (Pose 2 and 7 removed), and its drop puts tag 2 under the gripper (17 deg left in the picture, base 297, estimated from one screenshot) instead of 16 deg right of centre.",
+  "_comment": "Owner's bin sequences from robotic_hand_sim's Sequences tab (calibration/hil_sequences.json, 24 Nov 2026, sim fce805d), servo degrees. bins: MOVE_TO_BIN plays the steps up to and including state_point, the camera checks the bin tag there (0233); DROP plays from release to the end. Bins map by their tag ids (BIN_TAG_IDS): b3 tag 4 = Left-Tank-New, anorganik tag 2 = Mid-Tank, organik tag 3 = Right-Tank-New (0240). Each step's motion (speed profile) is kept for 0240 section 3; the bridge ignores it for now. B3 only (owner, 1 Dec 2026): \"Line up\" turns the base 15 deg right (243->258) and the wrist pitch 20 deg the other way (179.75->199.75, past the sim's 180; the bridge's pitch wire cap is 200) with the gripper still closed, then Pose 3 opens it there. Changed by hand, 16 Dec 2026 (0250), so no longer equal to the sim's file: Left-Tank-New and Mid-Tank raise the arm at home (Pose 1) before the base turns, because the old way took the fingertips below the tank edge (about 95 mm in the sim's gripper model); Mid-Tank turns straight to the bin and back with the arm up (Pose 2 and 7 removed), and its drop puts tag 2 under the gripper (17 deg left in the picture, base 297, estimated from one screenshot) instead of 16 deg right of centre. Their raise and lowering at home run at half the wrist speed (18 deg/s, about 15 s; owner, 16 Dec).",
   "bins": {
     "b3": {
       "sequence": "Left-Tank-New",
@@ -44,7 +44,7 @@
               "decel": 0.33
             },
             "Wrist Pitch": {
-              "vmax": 36.0,
+              "vmax": 18.0,
               "accel": 0.33,
               "decel": 0.33
             },
@@ -308,7 +308,7 @@
               "decel": 0.33
             },
             "Wrist Pitch": {
-              "vmax": 36.0,
+              "vmax": 18.0,
               "accel": 0.33,
               "decel": 0.33
             },
@@ -357,7 +357,7 @@
               "decel": 0.33
             },
             "Wrist Pitch": {
-              "vmax": 36.0,
+              "vmax": 18.0,
               "accel": 0.33,
               "decel": 0.33
             },
@@ -615,7 +615,7 @@
               "decel": 0.33
             },
             "Wrist Pitch": {
-              "vmax": 36.0,
+              "vmax": 18.0,
               "accel": 0.33,
               "decel": 0.33
             },

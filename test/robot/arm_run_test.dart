@@ -22,7 +22,7 @@ void main() {
   test('a whole sort is recorded on the robot clock, with its three phases in order', () {
     final run = sorted().run!;
     expect(run.points.first.t, 0);
-    expect(run.seconds, closeTo(64, 1));
+    expect(run.seconds, closeTo(79, 1));
     final phases = [for (final p in run.points) p.phase.index];
     expect(phases, [...phases]..sort());
     expect(phases.toSet(), {0, 1, 2});
@@ -31,7 +31,7 @@ void main() {
 
   test('energies: mgh and half m v squared, and nothing once the item is released', () {
     final run = sorted().run!;
-    final at = run.points[run.indexAt(17)];
+    final at = run.points[run.indexAt(25)];
     expect(at.potentialMj, closeTo(0.023 * gravity * at.f.heightM * 1000, 1e-9));
     expect(at.kineticMj, closeTo(0.5 * 0.023 * at.speed * at.speed * 1000, 1e-9));
     expect(at.speed, inInclusiveRange(0.02, 0.1), reason: 'a slow arm, the base turning');

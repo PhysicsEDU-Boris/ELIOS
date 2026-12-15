@@ -363,11 +363,13 @@ void dashboardTests() {
     expect(find.text(l10n.dashReplaying), findsOneWidget);
     final run = track.run!, at = run.points[run.indexAt(10)];
     expect(painter(t).physics.servo[3], closeTo(at.servo[3], 1.5), reason: 'the drawn arm is where it was at 10 s');
-    expect(value(t, 'potential'), '${fmtNum(run.points[run.indexAt(10)].potentialMj, 1)} mJ');
-    expect(value(t, 'torque'), '${fmtNum(at.torqueNm[0], 3)} N·m');
+    // the arm is rising here: the replay may be one report (0.1 s) away from 10 s
+    double shown(String m) => double.parse(value(t, m).split(' ').first);
+    expect(shown('potential'), closeTo(at.potentialMj, 0.6));
+    expect(shown('torque'), closeTo(at.torqueNm[0], 0.01));
     expect(painter(t).physics.massGrams, 23);
 
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < 7; i++) {
       await tap(t, 'replay_next');
     }
     expect(value(t, 'weight'), '0.000 N');

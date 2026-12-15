@@ -170,7 +170,7 @@ class ArmPose(unittest.TestCase):
         run(arm, clock, 30)
         self.assertEqual(wire(frames[-1])[5], 260)
         arm.handle({"cmd": "HOME", "seq": 2}, "app")
-        out = run(arm, clock, 40)
+        out = run(arm, clock, 60)
         self.assertEqual(out[-1][1]["event"], "motion_done")
         self.assertEqual(wire(frames[-1]), ab.HOME)
         for f in frames:
@@ -229,7 +229,7 @@ class BinsAndDrop(unittest.TestCase):
     def at_bin(self):
         arm, clock, frames, logs = rig()
         self.assertEqual(arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "b3"}, "app")[0]["event"], "ack")
-        out = run(arm, clock, 40)
+        out = run(arm, clock, 60)
         self.assertEqual([r["event"] for _, r in out], ["motion_done"])
         move, _ = ab.load_sequences(HERE / "bin_sequences.json")["b3"]
         self.assertEqual(wire(frames[-1]), [round(v, 1) for v in move[-1][0]], "stops at the state point (Pose 2)")
@@ -270,7 +270,7 @@ class BinsAndDrop(unittest.TestCase):
             self.assertGreater(max(base) - min(base), 90, name + " really turned")
 
     def test_every_sequence_passes_well_over_the_tank(self):
-        # 0250: the arm was still rising while the base reached the tank: 0.2 mm left at Anorganik, 1.8 at B3
+        # 0250: the arm was still rising while the base reached the tank: 0.2 mm left at Anorganik, 1.8 at B3 (joints only; the fingertips hang about 40 mm lower)
         for name, (move, drop) in ab.load_sequences(HERE / "bin_sequences.json").items():
             at = ab.to_sim(ab.HOME)
             for goal, *_ in move + drop:
@@ -281,6 +281,18 @@ class BinsAndDrop(unittest.TestCase):
                             if p[1] > 1e-3:
                                 self.assertGreater(p[2] - ab.TANK_Z_MM, 50, (name, goal))
                     at = to
+
+    def test_the_raise_and_the_lowering_at_home_are_slow(self):
+        # owner, 16 Dec: without the base to wait for, the wrist rose at 36 deg/s (20 before); halved
+        for name in ("anorganik", "b3"):
+            arm, clock, frames, _ = rig()
+            arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": name}, "app")
+            run(arm, clock, 60)
+            arm.on_tags([ab.BIN_TAG_IDS[name]])
+            arm.handle({"cmd": "DROP", "seq": 2}, "app")
+            run(arm, clock, 60)
+            pitch = [wire(f)[2] for f in frames]
+            self.assertLessEqual(max(abs(b - a) for a, b in zip(pitch, pitch[1:])), 18 * ab.TICK_S + 0.11, name)
 
     def test_drop_needs_the_bin_and_its_tag(self):
         arm, clock, _, _ = rig()
@@ -294,7 +306,7 @@ class BinsAndDrop(unittest.TestCase):
         self.assertEqual(arm.handle({"cmd": "DROP", "seq": 4})[0]["reason"], "bin_not_confirmed", "stale tag")
         arm.on_tags([4])
         self.assertEqual(arm.handle({"cmd": "DROP", "seq": 5}, "app"), [{"event": "ack", "seq": 5}])
-        out = run(arm, clock, 40)
+        out = run(arm, clock, 60)
         self.assertEqual([(o, r["event"], r["servo"]) for o, r in out], [("app", "motion_done", ab.HOME)], "the last step is home")
         grips = [wire(f)[0] for f in frames]
         self.assertIn(180.0, grips, "the release step opens the gripper")
