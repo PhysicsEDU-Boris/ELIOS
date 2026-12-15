@@ -1,8 +1,12 @@
 // Arm physics (0246): the full-screen view over the phone Control screen.
+import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' show PictureRecorder;
 
 import 'package:elio/theme/elio_tokens.dart';
 import 'package:elio/services/robot/arm_pose.dart';
+import 'package:elio/services/robot/arm_model.dart';
+import 'package:elio/widgets/control/phone/arm_model_painter.dart';
 import 'package:elio/services/robot/arm_physics.dart';
 import 'package:elio/l10n/l10n.dart';
 import 'package:elio/models/control_session.dart';
@@ -23,6 +27,7 @@ void main() {
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
     await loadFonts();
+    ArmModel.loaded = ArmModel(readArmModel(ByteData.sublistView(File('assets/models/arm/arm.bin').readAsBytesSync())));
   });
   setUp(() {
     stubGemma();
@@ -141,6 +146,47 @@ void main() {
         }
       }
     }
+  });
+
+  testWidgets('a drag turns the arm, the button goes to the corner and back to the side', (t) async {
+    await pumpPhone(t, _size, tab: ControlTab.arm, physicsOpen: true, padding: _cutout);
+    ArmSimPainter painter() => t.widget<CustomPaint>(key('arm_sim')).painter! as ArmSimPainter;
+    expect(painter().model, isNotNull);
+    expect(painter().view, armSideView);
+    await t.drag(key('arm_sim'), const Offset(-80, 40));
+    await t.pump();
+    expect(painter().view.turn, greaterThan(20));
+    expect(painter().view.tilt, greaterThan(5));
+    await t.tap(key('physics_view'));
+    await t.pump();
+    expect(painter().view, armSideView);
+    await t.tap(key('physics_view'));
+    await t.pump();
+    expect(painter().view, armCornerView);
+    for (final topic in PhysicsTopic.values) {
+      await t.tap(key('physics_tab_${topic.name}'));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      await shot(t, 'phys3d_${topic.name}');
+    }
+    await t.drag(key('arm_sim'), const Offset(0, -900));
+    await t.pump();
+    expect(painter().view.tilt, 0, reason: 'never from below the floor');
+  });
+
+  test('the 3D arm loads from the app bundle', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final kept = ArmModel.loaded;
+    ArmModel.loaded = null;
+    addTearDown(() => ArmModel.loaded = kept);
+    expect((await ArmModel.load()).parts, hasLength(11));
+  });
+
+  testWidgets('STOP and the view button do not cover each other', (t) async {
+    await pumpPhone(t, const Size(800, 360), tab: ControlTab.arm, physicsOpen: true, armSource: ArmSimSource.moving);
+    final view = t.getRect(key('physics_view'));
+    expect(view.overlaps(t.getRect(key('physics_sim_stop'))), isFalse);
+    expect(view.overlaps(t.getRect(key('mass_source'))), isFalse);
   });
 
   testWidgets('scrolling the explanation moves the tab and the drawing along', (t) async {

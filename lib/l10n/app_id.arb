@@ -2065,6 +2065,8 @@
   "armPhysMotorsBody": "Setiap sendi menahan semua yang ada di depannya: bahu memikul seluruh lengan, pergelangan hanya penjepit dan sampah. Jarum pada gambar menunjukkan berapa bagian dari kemampuan maksimum motor yang terpakai.",
   "armPhysMotorWaste": "dari sampah",
   "armPhysMotorsNote": "Sampahnya ringan, jadi jarum hanya bergerak sedikit saat massanya berubah; beban terbesar adalah berat lengan sendiri. Basis dan yaw hampir nol: gravitasi tidak memutar lengan pada sumbu itu.",
+  "armPhysView3d": "Tampilan 3D (geser untuk memutar)",
+  "armPhysViewSide": "Kembali ke tampilan samping",
   "armPhysTorqueTitle": "Torsi yang dibutuhkan",
   "armPhysTorqueBody": "Torsi adalah ukuran seberapa kuat gaya memutar lengan pada sendi bahu. Besarnya bergantung pada gaya dan jarak mendatar ke bahu.",
   "armPhysLeverRow": "Jarak mendatar  r⊥",

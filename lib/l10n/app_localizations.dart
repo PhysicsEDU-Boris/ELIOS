@@ -12427,6 +12427,18 @@ abstract class AppLocalizations {
   /// **'The waste is light, so the needles move little when it changes; the arm\'s own weight is most of the load. The base and the yaw joint read almost zero: gravity does not turn the arm around their axes.'**
   String get armPhysMotorsNote;
 
+  /// No description provided for @armPhysView3d.
+  ///
+  /// In en, this message translates to:
+  /// **'3D view (drag to turn)'**
+  String get armPhysView3d;
+
+  /// No description provided for @armPhysViewSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the side view'**
+  String get armPhysViewSide;
+
   /// No description provided for @armPhysTorqueTitle.
   ///
   /// In en, this message translates to:

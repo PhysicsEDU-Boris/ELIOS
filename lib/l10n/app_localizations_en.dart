@@ -7213,6 +7213,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'The waste is light, so the needles move little when it changes; the arm\'s own weight is most of the load. The base and the yaw joint read almost zero: gravity does not turn the arm around their axes.';
 
   @override
+  String get armPhysView3d => '3D view (drag to turn)';
+
+  @override
+  String get armPhysViewSide => 'Back to the side view';
+
+  @override
   String get armPhysTorqueTitle => 'Torque needed';
 
   @override

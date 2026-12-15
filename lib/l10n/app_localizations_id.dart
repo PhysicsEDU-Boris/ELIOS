@@ -7117,6 +7117,12 @@ class AppLocalizationsId extends AppLocalizations {
       'Sampahnya ringan, jadi jarum hanya bergerak sedikit saat massanya berubah; beban terbesar adalah berat lengan sendiri. Basis dan yaw hampir nol: gravitasi tidak memutar lengan pada sumbu itu.';
 
   @override
+  String get armPhysView3d => 'Tampilan 3D (geser untuk memutar)';
+
+  @override
+  String get armPhysViewSide => 'Kembali ke tampilan samping';
+
+  @override
   String get armPhysTorqueTitle => 'Torsi yang dibutuhkan';
 
   @override

@@ -2,11 +2,15 @@
 // vectors of the chosen concept, and the PWM illustration.
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n.dart';
+import '../../../services/robot/arm_kinematics.dart' show tankZMm;
 import '../../../services/robot/arm_physics.dart';
+import '../../../services/robot/arm_pose.dart';
 import '../../../theme/elio_tokens.dart';
+import 'arm_model_painter.dart';
 
 enum PhysicsTopic { weight, torque, kinematics, work, pwm }
 
@@ -19,8 +23,12 @@ String armJointName(ArmJoint j) => switch (j) {
 double _rad(double deg) => deg * math.pi / 180;
 
 class ArmSimPainter extends CustomPainter {
-  ArmSimPainter({required this.physics, required this.home, required this.topic, required this.p});
+  ArmSimPainter({required this.physics, required this.home, required this.topic, required this.p, this.model, this.view = armSideView});
   final ArmPhysics physics;
+
+  /// The 3D parts; null until they are read from the app's files.
+  final ArmModel? model;
+  final ArmView view;
 
   /// The arm at HOME, drawn faintly behind it for the work topic.
   final ArmPhysics home;
@@ -38,71 +46,52 @@ class ArmSimPainter extends CustomPainter {
     final line = Paint()
       ..color = p.borderSubtle
       ..strokeWidth = 1;
-    final floorY = size.height - floor;
-    for (var x = 48.0; x < size.width; x += 48) {
-      canvas.drawLine(Offset(x, 0), Offset(x, floorY), line);
+    final floorY = size.height - floor, flat = view.tilt < 1;
+    if (flat) {
+      for (var x = 48.0; x < size.width; x += 48) {
+        canvas.drawLine(Offset(x, 0), Offset(x, floorY), line);
+      }
+      for (var y = floorY - 48; y > 0; y -= 48) {
+        canvas.drawLine(Offset(0, y), Offset(size.width, y), line);
+      }
+      canvas.drawRect(Rect.fromLTRB(0, floorY, size.width, size.height), Paint()..color = p.borderSubtle);
+      canvas.drawLine(Offset(0, floorY), Offset(size.width, floorY), line..color = p.borderStrong);
     }
-    for (var y = floorY - 48; y > 0; y -= 48) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), line);
-    }
-    canvas.drawRect(Rect.fromLTRB(0, floorY, size.width, size.height), Paint()..color = p.borderSubtle);
-    canvas.drawLine(Offset(0, floorY), Offset(size.width, floorY), line..color = p.borderStrong);
 
     // ~340 mm up from the shoulder and forward fits; further out (the gripper adds 150 mm) zooms out.
-    final shoulderY = floorY - _base;
-    final originX = size.width * 0.27;
+    // The size stays while the view turns.
+    final shoulderY = floorY - _base, left = size.width * 0.27;
     final s = physics.points[1], load = physics.load;
     final scale = [
       (shoulderY - 16) / math.max(340, load.z - s.z + 30),
-      (size.width - originX - 20) / math.max(340, load.x - s.x + 30),
-      (originX - 20) / math.max(100, s.x - load.x + 30),
+      (size.width - left - 20) / math.max(340, load.x - s.x + 30),
+      (left - 20) / math.max(100, s.x - load.x + 30),
     ].reduce(math.min);
-    Offset at(PlanePoint q) => Offset(originX + (q.x - s.x) * scale, shoulderY - (q.z - s.z) * scale);
+    final origin = Offset(
+        size.width * (0.5 - 0.23 * math.cos(_rad(view.turn))), shoulderY - math.sin(_rad(view.tilt)) * size.height * 0.22);
+    final cam = ArmCamera(view, scale, origin, [0, -s.x, s.z]);
+    Offset at(PlanePoint q) => cam.at(0, -q.x, q.z);
 
+    /// [px] pixels (in the side view) from [c], at [deg] in the arm's plane.
+    Offset around(PlanePoint c, double deg, double px) =>
+        at((x: c.x + math.cos(_rad(deg)) * px / scale, z: c.z + math.sin(_rad(deg)) * px / scale));
+
+    if (!flat) _ground(canvas, cam);
     if (topic == PhysicsTopic.work) _ghost(canvas, [for (final q in home.points.take(4)) at(q), at(home.load)]);
     final pts = [for (final q in physics.points) at(q)];
     final shoulder = pts[1], elbow = pts[2], wrist = pts[3];
-    // The gripper points on past J5, away from the wrist.
-    final aim = (pts[4] - pts[3]) / math.max((pts[4] - pts[3]).distance, 1e-6);
     final hand = at(load);
-    final jaw = (hand - wrist).distance;
     final centre = at(physics.armCentre);
-
-    final ink = Paint()
-      ..color = p.textSecondary
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(shoulder.dx, floorY - _base / 2), width: 54, height: _base),
-            const Radius.circular(8)),
-        Paint()..color = ink.color);
-    for (final (a, b) in [(shoulder, elbow), (elbow, wrist)]) {
-      canvas.drawLine(a, b, ink..strokeWidth = 24);
-      canvas.drawLine(
-          a,
-          b,
-          Paint()
-            ..color = p.surface
-            ..strokeWidth = 17
-            ..strokeCap = StrokeCap.round);
+    if (model case final model?) {
+      model.paint(canvas, cam, armToSim(physics.servo), physics.servo[0]);
+    } else {
+      _ghost(canvas, [...pts.take(4), hand]);
     }
-    // Wrist and the two fingers, closer together the more the gripper is closed.
-    canvas.drawLine(wrist, wrist + aim * jaw * 0.55, ink..strokeWidth = 11);
-    final side = Offset(-aim.dy, aim.dx);
-    final gap = 5 + 9 * ((physics.servo[0] - 60) / 120).clamp(0.0, 1.0);
-    final palm = wrist + aim * jaw * 0.55;
-    ink.strokeWidth = 4.5;
-    for (final d in [-1.0, 1.0]) {
-      final knuckle = palm + side * (gap * d);
-      canvas
-        ..drawLine(palm, knuckle, ink)
-        ..drawLine(knuckle, knuckle + aim * jaw * 0.5, ink);
-    }
-    final joint = Paint()..color = ElioTokens.answerYellow;
+    final ring = Paint()..color = p.surface, joint = Paint()..color = ElioTokens.answerYellow;
     for (final (c, paint) in [(elbow, joint), (wrist, joint), (shoulder, Paint()..color = p.primary)]) {
       canvas
-        ..drawCircle(c, 10.5, Paint()..color = ink.color)
-        ..drawCircle(c, 7.5, paint);
+        ..drawCircle(c, 7, ring)
+        ..drawCircle(c, 5, paint);
     }
 
     final labels = _Labels(canvas, size, p);
@@ -118,7 +107,7 @@ class ArmSimPainter extends CustomPainter {
       final better = [
         if (topic == PhysicsTopic.torque) ...[
           Rect.fromLTWH(centre.dx - 6, centre.dy - 6, 110, 70),
-          Rect.fromLTWH(math.min(shoulder.dx, hand.dx), shoulder.dy - 3, (hand.dx - shoulder.dx).abs(), 6),
+          Rect.fromPoints(shoulder, at((x: load.x, z: s.z))).inflate(3),
         ],
       ];
       for (final (j, spots) in [
@@ -143,7 +132,7 @@ class ArmSimPainter extends CustomPainter {
           ..add('F = ${fmtNum(physics.weightN, 3)} N', tip + const Offset(14, -16), p.errorText);
       case PhysicsTopic.torque:
         _item(canvas, hand);
-        final foot = Offset(hand.dx, shoulder.dy);
+        final foot = at((x: load.x, z: s.z));
         _dash(canvas, hand, foot, p.textSecondary);
         // The arm's own weight, drawn at its centre of mass.
         _arrow(canvas, centre, centre + const Offset(0, 62), p.secondaryText);
@@ -151,7 +140,7 @@ class ArmSimPainter extends CustomPainter {
         final tip = _force(canvas, hand, floorY);
         _line(canvas, shoulder, hand, p.tertiaryText, 3);
         _line(canvas, shoulder, foot, p.primaryText, 4);
-        _arc(canvas, shoulder, 30, -50, 60, p.secondaryText);
+        _arc(canvas, [for (var d = -10.0; d <= 50; d += 5) around(s, d, 30)], p.secondaryText);
         labels
           ..add('r', (shoulder + hand) / 2 - const Offset(8, 8), p.tertiaryText)
           ..add(l10n.armPhysArmForce(fmtNum(ArmPhysics.armGrams / 1000 * gravity, 2)), centre + const Offset(10, 30), p.secondaryText)
@@ -160,11 +149,11 @@ class ArmSimPainter extends CustomPainter {
           ..add('F = ${fmtNum(physics.weightN, 3)} N', tip + const Offset(14, -16), p.errorText);
       case PhysicsTopic.kinematics:
         _dash(canvas, shoulder, wrist, p.tertiaryText);
-        _dash(canvas, shoulder, shoulder + const Offset(130, 0), p.textSecondary);
-        final along = (elbow - shoulder) / math.max((elbow - shoulder).distance, 1e-6);
-        _dash(canvas, elbow, elbow + along * 52, p.textSecondary);
-        _arc(canvas, shoulder, 38, 0, -physics.alpha, p.primaryText);
-        _arc(canvas, elbow, 34, -physics.alpha, physics.gamma, p.errorText);
+        final e = physics.points[2], a = physics.alpha, g = physics.gamma;
+        _dash(canvas, shoulder, around(s, 0, 130), p.textSecondary);
+        _dash(canvas, elbow, around(e, a, 52), p.textSecondary);
+        _arc(canvas, [for (var i = 0; i <= 24; i++) around(s, a * i / 24, 38)], p.primaryText);
+        _arc(canvas, [for (var i = 0; i <= 24; i++) around(e, a - g * i / 24, 34)], p.errorText);
         final ring = Paint()
           ..color = p.tertiaryText
           ..style = PaintingStyle.stroke
@@ -173,10 +162,9 @@ class ArmSimPainter extends CustomPainter {
         for (final d in const [Offset(1, 0), Offset(-1, 0), Offset(0, 1), Offset(0, -1)]) {
           canvas.drawLine(wrist + d * 12, wrist + d * 22, ring);
         }
-        Offset polar(double deg, double r) => Offset(math.cos(_rad(deg)) * r, -math.sin(_rad(deg)) * r);
         labels
-          ..add('α', shoulder + polar(physics.alpha / 2, 56) - const Offset(8, 9), p.primaryText)
-          ..add('γ', elbow + polar(physics.alpha - physics.gamma / 2, 54) - const Offset(8, 9), p.errorText)
+          ..add('α', around(s, a / 2, 56) - const Offset(8, 9), p.primaryText)
+          ..add('γ', around(e, a - g / 2, 54) - const Offset(8, 9), p.errorText)
           ..add('L₁ ${fmtNum(ArmPhysics.upperMm, 1)}', (shoulder + elbow) / 2 - const Offset(84, 8), p.textSecondary)
           ..add('L₂ ${fmtNum(ArmPhysics.foreMm, 1)}', (elbow + wrist) / 2 + const Offset(10, 14), p.textSecondary)
           ..add('r ${fmtNum(physics.r, 1)}', (shoulder + wrist) / 2 + const Offset(16, 6), p.tertiaryText);
@@ -240,21 +228,50 @@ class ArmSimPainter extends CustomPainter {
     }
   }
 
-  /// [startDeg] and [sweepDeg] as the canvas turns: clockwise from the right.
-  void _arc(Canvas canvas, Offset c, double r, double startDeg, double sweepDeg, Color color) => canvas.drawArc(
-      Rect.fromCircle(center: c, radius: r),
-      _rad(startDeg),
-      _rad(sweepDeg),
-      false,
+  void _arc(Canvas canvas, List<Offset> along, Color color) => canvas.drawPath(
+      Path()..addPolygon(along, false),
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3.5
-        ..strokeCap = StrokeCap.round);
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round);
+
+  /// The sim's floor grid and the box over the tank the arm must not enter. The arm always faces the
+  /// same way on screen, so turning the base turns these.
+  void _ground(Canvas canvas, ArmCamera cam) {
+    final base = -_rad(armToSim(physics.servo)[0]), c = math.cos(base), s = math.sin(base);
+    Offset on(double x, double y, [double z = 0]) => cam.at(c * x - s * y, s * x + c * y, z);
+    final line = Paint()
+      ..color = p.borderMedium
+      ..strokeWidth = 1;
+    for (var i = -350.0; i <= 350; i += 50) {
+      canvas
+        ..drawLine(on(i, -500), on(i, 200), line)
+        ..drawLine(on(-350, i - 150), on(350, i - 150), line);
+    }
+    const corners = [(-350.0, 0.0), (350.0, 0.0), (350.0, 350.0), (-350.0, 350.0)];
+    final low = [for (final (x, y) in corners) on(x, y)], high = [for (final (x, y) in corners) on(x, y, tankZMm)];
+    final edge = Paint()..color = p.error.withValues(alpha: 0.4);
+    for (final side in [low, high]) {
+      canvas.drawPath(Path()..addPolygon(side, true), Paint()..color = p.error.withValues(alpha: 0.06));
+    }
+    for (var i = 0; i < 4; i++) {
+      canvas
+        ..drawLine(low[i], low[(i + 1) % 4], edge)
+        ..drawLine(high[i], high[(i + 1) % 4], edge)
+        ..drawLine(low[i], high[i], edge);
+    }
+  }
 
   @override
   bool shouldRepaint(ArmSimPainter old) =>
-      old.physics != physics || old.topic != topic || old.p != p;
+      !listEquals(old.physics.servo, physics.servo) ||
+      old.physics.massGrams != physics.massGrams ||
+      old.topic != topic ||
+      old.p != p ||
+      old.model != model ||
+      old.view != view;
 }
 
 /// Small pills with a value, kept inside the picture and off the pills drawn before them.

@@ -85,6 +85,7 @@ flutter:
     - assets/illustrations/guides/
     - assets/models/robot-elio.glb
     - assets/models/mobilElios5.glb
+    - assets/models/arm/
     - assets/module/
     - assets/quiz/
     - assets/illustrations/home/

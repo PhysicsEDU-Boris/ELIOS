@@ -57,6 +57,13 @@ the physics of the arm, which the thesis teaches.
    Base and yaw are left out: gravity does not turn the arm about an upright axis or the gripper's own axis.
 10. **PWM** follows the firmware (500 to 2500 µs for 0 to 180°), not the datasheet's 1 to 2 ms (owner).
 
+11. **The drawing is robotic_hand_sim's 3D arm**: its STL parts, colours, joint chain and gripper linkage.
+    `tools/arm_model/make_arm_model.py` (run with the sim's `.venv`) reduces the parts to `assets/models/arm/arm.bin`
+    (196 KB, 14,661 triangles) and writes positions posed by the sim's own code; `arm_model_test.dart` holds the Dart
+    port to them within 0.01 mm. It is drawn with `Canvas.drawVertices`, sorted back to front, so it needs no new
+    package or web view and the vectors use the same camera. It opens from the side, where the vectors read best;
+    a drag turns it and the button switches to a corner view with the sim's floor grid and tank box.
+
 ## Limits
 
 - The drawing is the **commanded** pose; the MG996R servos report no position.
@@ -64,6 +71,10 @@ the physics of the arm, which the thesis teaches.
 - The 236 g print is split by 3D volume (545 cm³); weigh the parts to replace the estimate.
 - Gemini's mass was not compared with a scale.
 - Torque is calculated from the commanded pose, not measured: the servos report neither torque nor position.
+- The sim draws Arm B 10° lower than its own maths (`ARM_B_DRAW_OFFSET`, drawing only). The app leaves that out, so
+  the 3D arm, the angles and the torque agree with each other; Arm B therefore looks 10° different from the sim window.
+- Turning the base turns the floor and the tank box, not the arm, so the side view always shows the arm's plane.
+- Triangles are sorted, not depth tested: where parts nearly touch, a small one may show through.
 - APPROACH has no distance sensor: "close" is a guess from the box and is not tuned on the robot. It does not
   see obstacles.
 - Whether the robot turns on the spot with Spin depends on the Arduino sketch, which is not in this repo.

@@ -13,6 +13,7 @@ import '../../../services/robot/arm_pose.dart';
 import '../../../theme/elio_tokens.dart';
 import '../../learn/learn_ui.dart' show LearnTheme;
 import '../r2_controls.dart' show controlFeedback, withFeedback;
+import 'arm_model_painter.dart';
 import 'arm_sim_painter.dart';
 
 /// What the simulator is showing.
@@ -125,6 +126,7 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
   /// [_mass] comes from Gemini, not set by hand.
   late bool _fromAi = widget.itemMassGrams != null;
   bool _card = false;
+  ArmView _view = armSideView;
   PhysicsTopic _topic = PhysicsTopic.weight;
   final _scroll = ScrollController();
   final _sections = {for (final t in PhysicsTopic.values) t: GlobalKey()};
@@ -132,6 +134,22 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
 
   /// A tab was tapped: its scroll must not pick the sections it passes.
   bool _jumping = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (ArmModel.loaded == null) {
+      ArmModel.load().then((_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  /// Half a degree a pixel: what is near the viewer follows the finger.
+  void _orbit(DragUpdateDetails d) => setState(() => _view = (
+        turn: (_view.turn - d.delta.dx * 0.5 + 180) % 360 - 180,
+        tilt: (_view.tilt + d.delta.dy * 0.5).clamp(0.0, 85.0),
+      ));
 
   @override
   void didUpdateWidget(ArmPhysicsView old) {
@@ -280,9 +298,15 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
               final at = ArmPhysics(servo, massGrams: _mass);
               return Semantics(
                 label: l10n.armPhysSimLabel(fmtNum(at.rx / 10, 1), fmtNum(at.heightM * 100, 1)),
-                child: RepaintBoundary(
-                  child: CustomPaint(
-                      key: const ValueKey('arm_sim'), painter: ArmSimPainter(physics: at, home: _home, topic: _topic, p: p)),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onPanUpdate: _orbit,
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                        key: const ValueKey('arm_sim'),
+                        size: Size.infinite,
+                        painter: ArmSimPainter(physics: at, home: _home, topic: _topic, p: p, model: ArmModel.loaded, view: _view)),
+                  ),
                 ),
               );
             },
@@ -328,6 +352,20 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
         // The open arm card leaves no room for it; the values beside it hold the pulse.
         if (_topic == PhysicsTopic.pwm && !_card) Positioned(right: 10, top: 82, child: _signal(p)),
         if (widget.stop != null && !_card) Positioned(left: 12, bottom: 12, child: widget.stop!),
+        Positioned(
+          left: widget.stop != null && !_card ? 74 : 12,
+          bottom: 9,
+          child: IconButton.filled(
+            key: const ValueKey('physics_view'),
+            tooltip: _view == armSideView ? l10n.armPhysView3d : l10n.armPhysViewSide,
+            iconSize: 20,
+            constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+            padding: EdgeInsets.zero,
+            style: IconButton.styleFrom(backgroundColor: p.surface, side: BorderSide(color: p.borderSubtle)),
+            onPressed: withFeedback(() => setState(() => _view = _view == armSideView ? armCornerView : armSideView)),
+            icon: Icon(_view == armSideView ? Icons.view_in_ar_rounded : Icons.straighten_rounded, color: p.textPrimary),
+          ),
+        ),
         Positioned(
           right: 8,
           bottom: 7,

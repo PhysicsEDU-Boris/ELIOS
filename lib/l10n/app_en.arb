@@ -4058,6 +4058,8 @@
   "armPhysMotorsBody": "Each joint holds up everything beyond it: the shoulder carries the whole arm, the wrist only the gripper and the waste. The needles on the drawing show how much of each motor's most is in use.",
   "armPhysMotorWaste": "from the waste",
   "armPhysMotorsNote": "The waste is light, so the needles move little when it changes; the arm's own weight is most of the load. The base and the yaw joint read almost zero: gravity does not turn the arm around their axes.",
+  "armPhysView3d": "3D view (drag to turn)",
+  "armPhysViewSide": "Back to the side view",
   "armPhysTorqueTitle": "Torque needed",
   "armPhysTorqueBody": "Torque measures how strongly a force turns the arm at the shoulder joint. It depends on the force and on the horizontal distance to the shoulder.",
   "armPhysLeverRow": "Horizontal distance  r⊥",
