@@ -1,6 +1,7 @@
 # 0249: The robot's base turns clockwise; the 3D arm and the tag centring follow
 
-Date: 15 Dec 2026. Status: app part accepted (owner report); firmware part (1.5.1) not installed yet.
+Date: 15 Dec 2026. Status: app part accepted (owner report); firmware part (1.5.1) installed 16 Dec
+(owner), not tested on the arm yet.
 Changes 0240 section 5, 0245 and 0246.
 
 ## Why
@@ -21,7 +22,7 @@ read as the base stopping short: the mirror alone gives -32.6.
 2. Firmware 1.5.1: `saved_offset_deg` swaps left and right, and `AZ_SIGN` is +1. The live flip of #159 stays.
    `bin_sequences.json` is unchanged, so it still matches robotic_hand_sim.
 
-## Risk before installing 1.5.1
+## Risk to test first
 
 The old code turned the base about 27 degrees too far clockwise at Anorganik, and the item landed in the bin.
 The new code goes to the pose that was taught. From the saved tags, that pose is about 13 degrees to the B3
