@@ -112,3 +112,4 @@ their status changed.
 - [0244](0244-guide-pdf-restyle.md) Module guide PDFs: 4 per guide (EN/ID x light/dark) chosen by guide language and PDF page style, bundled B3 guide, registry replaces `_indonesianGuides`
 - [0245](0245-base-line-up-before-drop.md) Line up the base by hand before the drop: DROP needs the bin tag near its saved line (8°), centring turns the other way once, any gripper opening is the RELEASE (#159)
 - [0246](0246-control-tabs-and-arm-physics.md) Control screen tabs (Wheels, Arm), direction and Spin buttons, APPROACH, full-screen arm physics (weight, torque, IK, work, PWM)
+- [0247](0247-live-arm-position-and-dashboard.md) Live arm position from the MaixCAM2 (10 Hz, commanded), physics Dashboard with graphs, energies, LaTeX and replay of the last sort

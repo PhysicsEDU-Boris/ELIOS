@@ -1,6 +1,6 @@
 // Arm physics (0246): the full-screen view over the phone Control screen.
+import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' show PictureRecorder;
 
 import 'package:elio/theme/elio_tokens.dart';
@@ -8,6 +8,8 @@ import 'package:elio/services/robot/arm_pose.dart';
 import 'package:elio/services/robot/arm_model.dart';
 import 'package:elio/widgets/control/phone/arm_model_painter.dart';
 import 'package:elio/services/robot/arm_physics.dart';
+import 'package:elio/services/robot/arm_run.dart';
+import 'package:elio/services/robot/robot_controller.dart' show Bin;
 import 'package:elio/services/robot/robot_settings.dart';
 import 'package:elio/l10n/l10n.dart';
 import 'package:elio/models/control_session.dart';
@@ -16,21 +18,37 @@ import 'package:elio/widgets/control/phone/arm_physics_view.dart';
 import 'package:elio/widgets/control/phone/arm_sim_painter.dart';
 import 'package:elio/widgets/control/phone/phone_control.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../robot/arm_run_test.dart' show b3Reports, sorted;
 import 'phone_harness.dart';
 
 const _pngDir = String.fromEnvironment('R3_PNG');
 const _size = Size(964, 434), _cutout = EdgeInsets.only(left: 46);
 
+/// Equations are boxes without their fonts, and their sizes are wrong.
+Future<void> _loadKatex() async {
+  for (final f in jsonDecode(await rootBundle.loadString('FontManifest.json')) as List) {
+    if (!(f['family'] as String).contains('KaTeX')) continue;
+    final loader = FontLoader(f['family']);
+    for (final a in f['fonts'] as List) {
+      loader.addFont(rootBundle.load(a['asset']));
+    }
+    await loader.load();
+  }
+}
+
 List<String> _pulseRow(WidgetTester t, String id) =>
     [for (final w in t.widgetList<Text>(find.descendant(of: find.byKey(ValueKey('pulse_$id')), matching: find.byType(Text)))) w.data!];
 
 void main() {
+  group('dashboard', dashboardTests);
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
     await loadFonts();
+    await _loadKatex();
     ArmModel.loaded = ArmModel(readArmModel(ByteData.sublistView(File('assets/models/arm/arm.bin').readAsBytesSync())));
   });
   setUp(() {
@@ -281,5 +299,153 @@ void main() {
     expect(find.text(l10n.armPhysSimOnly), findsOneWidget);
     expect(find.text(l10n.armPhysCameraOff), findsOneWidget);
     await shot(t, 'phys_offline');
+  });
+}
+
+/// The Dashboard (0247).
+void dashboardTests() {
+  Finder key(String k) => find.byKey(ValueKey(k));
+  Future<void> shot(WidgetTester t, String name) async {
+    if (_pngDir.isNotEmpty) await savePng(t, _pngDir, name);
+  }
+
+  ArmSimPainter painter(WidgetTester t) => t.widget<CustomPaint>(key('arm_sim')).painter! as ArmSimPainter;
+  String value(WidgetTester t, String m) => t.widget<Text>(key('dash_value_$m')).data!;
+  Future<void> tap(WidgetTester t, String k) async {
+    await t.tap(key(k));
+    await t.pump(const Duration(milliseconds: 50));
+  }
+
+  for (final size in [...phoneSizes, _size]) {
+    for (final dark in [false, true]) {
+      for (final id in [false, true]) {
+        testWidgets('dashboard, every graph and the replay fit $size dark=$dark id=$id', (t) async {
+          debugSetL10n(Locale(id ? 'id' : 'en'));
+          await pumpPhone(t, size,
+              tab: ControlTab.arm, physicsOpen: true, dark: dark, padding: size == _size ? _cutout : EdgeInsets.zero, track: sorted());
+          final tag = '${size.width.toInt()}_${dark ? 'dark' : 'light'}_${id ? 'id' : 'en'}';
+          await tap(t, 'physics_dashboard');
+          await t.pumpAndSettle();
+          expect(t.takeException(), isNull);
+          await shot(t, 'dash_$tag');
+          await tap(t, 'dash_replay');
+          await tap(t, 'replay_play'); // pause
+          for (var i = 0; i < 3; i++) {
+            await tap(t, 'replay_next');
+          }
+          await t.pumpAndSettle();
+          expect(t.takeException(), isNull);
+          for (final k in ['replay_start', 'replay_play', 'replay_close', 'dash_pwm']) {
+            expectOnScreen(t, key(k), size, k);
+          }
+          await shot(t, 'dash_replay_$tag');
+          for (final topic in PhysicsTopic.values) {
+            await tap(t, 'physics_tab_${topic.name}');
+            await t.pumpAndSettle();
+            expect(t.takeException(), isNull, reason: topic.name);
+            expect(key('dash_detail_${topic.name}'), findsOneWidget);
+            await shot(t, 'dash_${topic.name}_$tag');
+          }
+        });
+      }
+    }
+  }
+
+  testWidgets('the replay moves the arm and every number together, then ends at the end', (t) async {
+    final track = sorted();
+    await pumpPhone(t, _size, tab: ControlTab.arm, physicsOpen: true, track: track);
+    await tap(t, 'physics_dashboard');
+    await t.tap(key('dash_replay'));
+    await t.pump();
+    for (var i = 0; i < 100; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text(l10n.dashReplaying), findsOneWidget);
+    final run = track.run!, at = run.points[run.indexAt(10)];
+    expect(painter(t).physics.servo[3], closeTo(at.servo[3], 1.5), reason: 'the drawn arm is where it was at 10 s');
+    expect(value(t, 'potential'), '${fmtNum(run.points[run.indexAt(10)].potentialMj, 1)} mJ');
+    expect(value(t, 'torque'), '${fmtNum(at.torqueNm[0], 3)} N·m');
+    expect(painter(t).physics.massGrams, 23);
+
+    for (var i = 0; i < 4; i++) {
+      await tap(t, 'replay_next');
+    }
+    expect(value(t, 'weight'), '0.000 N');
+    expect(painter(t).physics.massGrams, 0, reason: 'nothing hangs on the gripper after the release');
+    expect(find.text(l10n.dashPhaseHome), findsOneWidget);
+    for (var i = 0; i < 400; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget, reason: 'stopped at the end');
+    await tap(t, 'replay_close');
+    expect(find.text(l10n.dashReplaying), findsNothing);
+  });
+
+  testWidgets('a graph opens in the same panel; a servo is picked in it; Explanation goes to its topic', (t) async {
+    final track = sorted();
+    await pumpPhone(t, _size, tab: ControlTab.arm, physicsOpen: true, track: track);
+    await tap(t, 'physics_dashboard');
+    await tap(t, 'dash_pwm');
+    expect(key('dash_detail_pwm'), findsOneWidget);
+    await t.tapAt(t.getRect(key('dash_chart_pwm')).center);
+    await t.pump();
+    expect(find.text(l10n.dashReplaying), findsOneWidget, reason: 'a tap on the graph shows that moment');
+    await tap(t, 'dash_line_2');
+    expect(find.text(l10n.dashServoTitle(l10n.armPhysPitch)), findsOneWidget);
+    await tap(t, 'dash_mini_weight');
+    expect(key('dash_detail_weight'), findsOneWidget);
+    expect(find.text('23 g'), findsWidgets);
+    await t.ensureVisible(key('dash_mass_more'));
+    await tap(t, 'dash_mass_more');
+    expect(track.run!.massGrams, 28);
+    await tap(t, 'physics_explain');
+    await t.pumpAndSettle();
+    expect(painter(t).topic, PhysicsTopic.weight);
+    expect(key('physics_scroll'), findsOneWidget);
+  });
+
+  testWidgets('the drawn arm follows the robot reports, not the goal of the move', (t) async {
+    final track = ArmTrack();
+    await pumpPhone(t, _size, tab: ControlTab.arm, physicsOpen: true, armSource: ArmSimSource.moving, track: track);
+    const here = [75.0, 90.0, 60.0, 140.0, 80.0, 100.0];
+    track.onMessage({'event': 'arm_pose', 't': 1.0, 'servo': here});
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 150));
+    expect(painter(t).physics.servo, here);
+  });
+
+  testWidgets('a new sort ends the replay and keeps STOP on the dashboard', (t) async {
+    final track = sorted();
+    await pumpPhone(t, _size, tab: ControlTab.arm, physicsOpen: true, armSource: ArmSimSource.moving, track: track);
+    await tap(t, 'physics_dashboard');
+    expect(key('physics_sim_stop'), findsOneWidget);
+    await tap(t, 'dash_replay');
+    expectOnScreen(t, key('physics_sim_stop'), _size, 'STOP beside the replay');
+    track.begin(bin: Bin.b3, massGrams: 10);
+    await t.pump();
+    expect(find.text(l10n.dashReplaying), findsNothing);
+    expect(find.text(l10n.dashWaiting), findsOneWidget);
+    b3Reports().take(150).forEach(track.onMessage);
+    await t.pump();
+    expect(find.text(l10n.dashPhaseBin), findsOneWidget);
+    expect(value(t, 'weight'), '0.098 N');
+    await t.pumpAndSettle();
+    await shot(t, 'dash_live');
+    final rig = key('physics_sim_stop');
+    await t.tap(rig);
+    await t.pump(const Duration(seconds: 1));
+    expect(key('physics_sim_go'), findsOneWidget);
+  });
+
+  testWidgets('without a recording the dashboard says how to get one', (t) async {
+    await pumpPhone(t, _size, tab: ControlTab.arm, physicsOpen: true);
+    await tap(t, 'physics_dashboard');
+    expect(find.text(l10n.dashNoRun), findsOneWidget);
+    expect(value(t, 'weight'), '0.196 N', reason: 'the arm as it stands now');
+    for (final m in ['weight', 'kinetic', 'pwm']) {
+      await tap(t, 'physics_dashboard');
+      await tap(t, 'dash_$m');
+      expect(t.takeException(), isNull);
+    }
   });
 }

@@ -7288,4 +7288,196 @@ class AppLocalizationsId extends AppLocalizations {
   String armPhysSimLabel(String reach, String height) {
     return 'Lengan robot dilihat dari samping. Pergelangan $reach cm di depan bahu dan setinggi $height cm.';
   }
+
+  @override
+  String get dashTitle => 'Dashboard';
+
+  @override
+  String get dashExplain => 'Penjelasan';
+
+  @override
+  String get dashHintAll => 'Semua data dalam grafik';
+
+  @override
+  String get dashHintTap => 'Ketuk grafik untuk detailnya';
+
+  @override
+  String get dashHintBack => 'Ketuk Dashboard untuk kembali';
+
+  @override
+  String get dashTabEnergy => 'Usaha & energi';
+
+  @override
+  String get dashWeight => 'Berat sampah';
+
+  @override
+  String get dashAngles => 'Kinematika';
+
+  @override
+  String get dashPotential => 'Energi potensial';
+
+  @override
+  String get dashKinetic => 'Energi kinetik';
+
+  @override
+  String get dashPwm => 'PWM 6 servo';
+
+  @override
+  String get dashWrist => 'Pergelangan';
+
+  @override
+  String get dashReleased => 'Sudah dilepas';
+
+  @override
+  String dashHeld(String grams) {
+    return '$grams g';
+  }
+
+  @override
+  String get dashPickServo => 'Ketuk untuk memilih servo';
+
+  @override
+  String get dashReleaseMark => 'dilepas';
+
+  @override
+  String get dashNoRun =>
+      'Belum ada rekaman. Pilah satu sampah, lalu grafiknya muncul di sini.';
+
+  @override
+  String get dashWaiting => 'Menunggu posisi lengan dari robot';
+
+  @override
+  String dashSorting(String seconds) {
+    return 'Robot memilah · $seconds detik';
+  }
+
+  @override
+  String dashLastRun(String item, String bin) {
+    return 'Pemilahan terakhir · $item → $bin';
+  }
+
+  @override
+  String dashRunInfo(String seconds, String grams) {
+    return '$seconds detik · $grams g';
+  }
+
+  @override
+  String get dashItem => 'Sampah';
+
+  @override
+  String get dashReplay => 'Putar ulang';
+
+  @override
+  String get dashReplaying => 'Putar ulang · robot tidak mengikuti';
+
+  @override
+  String get dashPhaseBin => 'Menuju bak';
+
+  @override
+  String get dashPhaseRelease => 'Lepas';
+
+  @override
+  String get dashPhaseHome => 'Pulang';
+
+  @override
+  String get dashToStart => 'Ke awal';
+
+  @override
+  String get dashBack5 => 'Mundur 5 detik';
+
+  @override
+  String get dashNext5 => 'Maju 5 detik';
+
+  @override
+  String get dashPlay => 'Putar';
+
+  @override
+  String get dashPause => 'Jeda';
+
+  @override
+  String dashSpeed(String times) {
+    return 'Kecepatan $times×';
+  }
+
+  @override
+  String get dashCloseReplay => 'Tutup';
+
+  @override
+  String get dashTime => 'Waktu';
+
+  @override
+  String get dashForceTitle => 'Gaya berat';
+
+  @override
+  String get dashMass => 'Massa';
+
+  @override
+  String get dashMassAi => 'Massa dari Gemini';
+
+  @override
+  String get dashAfterRelease =>
+      'Setelah dilepas, lengan tidak lagi menahan sampah. Grafik turun ke nol.';
+
+  @override
+  String get dashTorqueTitle => 'Torsi pada saat ini';
+
+  @override
+  String dashOfMost(String percent) {
+    return '$percent% maks.';
+  }
+
+  @override
+  String dashTorqueNote(String stall) {
+    return 'Satu MG996R menahan paling besar $stall N·m pada 6 V. Bahu memakai dua.';
+  }
+
+  @override
+  String get dashIkTitle => 'Kinematika balik';
+
+  @override
+  String get dashEnergyTitle => 'Usaha dan energi sampah';
+
+  @override
+  String get dashHeightRow => 'Tinggi dari kaki basis  h';
+
+  @override
+  String get dashSpeedRow => 'Kecepatan  v';
+
+  @override
+  String dashEnergyRatio(String times) {
+    return 'Robot bergerak pelan. Eₚ sekitar $times kali lebih besar daripada Eₖ.';
+  }
+
+  @override
+  String get dashEnergyStill => 'Sampah sedang diam, jadi Eₖ nol.';
+
+  @override
+  String get dashEnergyReleased =>
+      'Sampah sudah dilepas, jadi lengan tidak lagi memberinya energi.';
+
+  @override
+  String dashServoTitle(String name) {
+    return 'Servo: $name';
+  }
+
+  @override
+  String get dashChangeMass => 'Ubah massa';
+
+  @override
+  String get dashServoAngle => 'Sudut servo';
+
+  @override
+  String get dashServoHolds => 'Torsi yang ditahan';
+
+  @override
+  String get dashServoTwo =>
+      'Bahu memakai 2 servo dengan pulsa yang sama, jadi totalnya 6. Basis memakai motor stepper.';
+
+  @override
+  String get dashCommanded =>
+      'Posisi ini adalah posisi yang diperintahkan ke robot, bukan bacaan sensor.';
+
+  @override
+  String get dashKineticBody =>
+      'Energi kinetik adalah energi gerak. Besarnya naik dengan kuadrat kecepatan, dan nol saat lengan diam.';
 }

@@ -7385,4 +7385,196 @@ class AppLocalizationsEn extends AppLocalizations {
   String armPhysSimLabel(String reach, String height) {
     return 'Robot arm seen from the side. Wrist $reach cm in front of the shoulder and $height cm high.';
   }
+
+  @override
+  String get dashTitle => 'Dashboard';
+
+  @override
+  String get dashExplain => 'Explanation';
+
+  @override
+  String get dashHintAll => 'All the data in graphs';
+
+  @override
+  String get dashHintTap => 'Tap a graph for its details';
+
+  @override
+  String get dashHintBack => 'Tap Dashboard to go back';
+
+  @override
+  String get dashTabEnergy => 'Work & energy';
+
+  @override
+  String get dashWeight => 'Waste weight';
+
+  @override
+  String get dashAngles => 'Kinematics';
+
+  @override
+  String get dashPotential => 'Potential energy';
+
+  @override
+  String get dashKinetic => 'Kinetic energy';
+
+  @override
+  String get dashPwm => 'PWM, 6 servos';
+
+  @override
+  String get dashWrist => 'Wrist';
+
+  @override
+  String get dashReleased => 'Released';
+
+  @override
+  String dashHeld(String grams) {
+    return '$grams g';
+  }
+
+  @override
+  String get dashPickServo => 'Tap to choose a servo';
+
+  @override
+  String get dashReleaseMark => 'released';
+
+  @override
+  String get dashNoRun =>
+      'No recording yet. Sort one item and its graphs appear here.';
+
+  @override
+  String get dashWaiting => 'Waiting for the arm\'s position from the robot';
+
+  @override
+  String dashSorting(String seconds) {
+    return 'Robot sorting · $seconds s';
+  }
+
+  @override
+  String dashLastRun(String item, String bin) {
+    return 'Last sort · $item → $bin';
+  }
+
+  @override
+  String dashRunInfo(String seconds, String grams) {
+    return '$seconds seconds · $grams g';
+  }
+
+  @override
+  String get dashItem => 'Waste';
+
+  @override
+  String get dashReplay => 'Replay';
+
+  @override
+  String get dashReplaying => 'Replay · the robot is not following this';
+
+  @override
+  String get dashPhaseBin => 'To the bin';
+
+  @override
+  String get dashPhaseRelease => 'Release';
+
+  @override
+  String get dashPhaseHome => 'Going home';
+
+  @override
+  String get dashToStart => 'Back to the start';
+
+  @override
+  String get dashBack5 => 'Back 5 seconds';
+
+  @override
+  String get dashNext5 => 'Forward 5 seconds';
+
+  @override
+  String get dashPlay => 'Play';
+
+  @override
+  String get dashPause => 'Pause';
+
+  @override
+  String dashSpeed(String times) {
+    return 'Speed $times×';
+  }
+
+  @override
+  String get dashCloseReplay => 'Close';
+
+  @override
+  String get dashTime => 'Time';
+
+  @override
+  String get dashForceTitle => 'Weight force';
+
+  @override
+  String get dashMass => 'Mass';
+
+  @override
+  String get dashMassAi => 'Mass from Gemini';
+
+  @override
+  String get dashAfterRelease =>
+      'After the release the arm no longer holds the waste, so the graph falls to zero.';
+
+  @override
+  String get dashTorqueTitle => 'Torque at this moment';
+
+  @override
+  String dashOfMost(String percent) {
+    return '$percent% of max.';
+  }
+
+  @override
+  String dashTorqueNote(String stall) {
+    return 'One MG996R holds at most $stall N·m at 6 V. The shoulder has two.';
+  }
+
+  @override
+  String get dashIkTitle => 'Inverse kinematics';
+
+  @override
+  String get dashEnergyTitle => 'Work and energy of the waste';
+
+  @override
+  String get dashHeightRow => 'Height above the base\'s foot  h';
+
+  @override
+  String get dashSpeedRow => 'Speed  v';
+
+  @override
+  String dashEnergyRatio(String times) {
+    return 'The robot moves slowly. Eₚ is about $times times as large as Eₖ.';
+  }
+
+  @override
+  String get dashEnergyStill => 'The waste is not moving now, so Eₖ is zero.';
+
+  @override
+  String get dashEnergyReleased =>
+      'The waste has been released, so the arm no longer gives it energy.';
+
+  @override
+  String dashServoTitle(String name) {
+    return 'Servo: $name';
+  }
+
+  @override
+  String get dashChangeMass => 'Change mass';
+
+  @override
+  String get dashServoAngle => 'Servo angle';
+
+  @override
+  String get dashServoHolds => 'Torque it holds';
+
+  @override
+  String get dashServoTwo =>
+      'The shoulder uses 2 servos with the same pulse, so there are 6 in all. The base is a stepper motor.';
+
+  @override
+  String get dashCommanded =>
+      'The position is the one the robot was told to take, not a sensor reading.';
+
+  @override
+  String get dashKineticBody =>
+      'Kinetic energy is the energy of motion. It grows with the square of the speed and is zero while the arm stands still.';
 }

@@ -412,7 +412,8 @@ class WebSocketService {
       final decoded = jsonDecode(message);
       if (decoded is! Map<String, dynamic>) return;
 
-      if (decoded['seq'] is int && decoded['event'] is String) {
+      // 'arm_pose': the arm's live position while it moves (0247); it answers no command, so no seq.
+      if (decoded['event'] == 'arm_pose' || decoded['seq'] is int && decoded['event'] is String) {
         _robotRepliesController.add(decoded);
         return;
       }

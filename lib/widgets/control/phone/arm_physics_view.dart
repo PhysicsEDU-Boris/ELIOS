@@ -6,14 +6,17 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' show Ticker;
 
 import '../../../l10n/l10n.dart';
 import '../../../services/robot/arm_physics.dart';
 import '../../../services/robot/arm_pose.dart';
+import '../../../services/robot/arm_run.dart';
 import '../../../services/robot/robot_settings.dart';
 import '../../../theme/elio_tokens.dart';
 import '../../learn/learn_ui.dart' show LearnTheme;
 import '../r2_controls.dart' show controlFeedback, withFeedback;
+import 'arm_dashboard.dart';
 import 'arm_model_painter.dart';
 import 'arm_sim_painter.dart';
 
@@ -87,6 +90,7 @@ class ArmPhysicsView extends StatefulWidget {
   const ArmPhysicsView({
     super.key,
     required this.servo,
+    required this.track,
     required this.source,
     required this.frame,
     required this.controls,
@@ -99,6 +103,9 @@ class ArmPhysicsView extends StatefulWidget {
 
   /// The arm's pose, servo degrees (ArmPose.goal).
   final ServoPose servo;
+
+  /// The robot's live position and the last sort's recording (0247).
+  final ArmTrack track;
   final ArmSimSource source;
   final Uint8List? frame;
 
@@ -120,17 +127,84 @@ class ArmPhysicsView extends StatefulWidget {
   State<ArmPhysicsView> createState() => _ArmPhysicsViewState();
 }
 
-class _ArmPhysicsViewState extends State<ArmPhysicsView> {
+class _ArmPhysicsViewState extends State<ArmPhysicsView> with SingleTickerProviderStateMixin {
   static const _slide = Duration(milliseconds: 280);
   static final _home = ArmPhysics(armHome, massGrams: 0);
 
   /// Kept while the pose is the same: a new list would restart the arm's animation on every video frame.
-  late ServoPose _servo = widget.servo;
-  late double _mass = widget.itemMassGrams ?? 20;
+  late ServoPose _servo = _pose;
+  late double _mass = widget.itemMassGrams ?? defaultMassGrams;
 
   /// [_mass] comes from Gemini, not set by hand.
   late bool _fromAi = widget.itemMassGrams != null;
   bool _card = false;
+
+  /// The Dashboard in place of the explanation, and the graph opened in it.
+  bool _dash = false;
+  RunMetric? _metric;
+
+  /// Seconds into the recorded sort while it is played back. The arm follows every frame; the graphs
+  /// and numbers follow the reports, 10 a second ([_shown]).
+  final _at = ValueNotifier<double>(0);
+  bool _replay = false;
+  int _shown = 0;
+  double _speed = 1;
+  Duration _last = Duration.zero;
+  late final Ticker _ticker;
+
+  /// The robot's own report while there is one: the commanded goal is only where the arm will end.
+  bool get _live => widget.source != ArmSimSource.simulation && widget.track.live != null;
+  ServoPose get _pose => _live ? widget.track.live! : widget.servo;
+
+  /// What every number shows.
+  RunPoint get _now {
+    final run = widget.track.run;
+    if (_replay) return run!.points[_shown];
+    if (widget.track.recording && run!.points.isNotEmpty) return run.points.last;
+    // On the Dashboard a finished sort has left the gripper empty.
+    return RunPoint(0, _servo, massGrams: _dash && run != null && !widget.track.recording ? 0 : _mass, speed: widget.track.speed);
+  }
+
+  void _tick(Duration now) {
+    final run = widget.track.run!, step = (now - _last).inMicroseconds / 1e6 * _speed;
+    _last = now;
+    _seek(math.min(run.seconds, _at.value + step));
+    if (_at.value >= run.seconds) setState(_ticker.stop);
+  }
+
+  void _seek(double t) {
+    _at.value = t;
+    final i = widget.track.run!.indexAt(t);
+    if (i != _shown || !_replay) {
+      setState(() {
+        _shown = i;
+        _replay = true;
+      });
+    }
+  }
+
+  void _play() {
+    if (_ticker.isActive) return setState(_ticker.stop);
+    _last = Duration.zero;
+    if (_at.value >= widget.track.run!.seconds) _seek(0);
+    _ticker.start();
+    setState(() {});
+  }
+
+  void _endReplay() {
+    _ticker.stop();
+    _replay = false;
+  }
+
+  void _onTrack() {
+    if (widget.track.recording) _endReplay(); // the robot is sorting: show that
+    setState(_follow);
+  }
+
+  void _follow() {
+    if (!listEquals(_servo, _pose)) _servo = _pose;
+  }
+
   ArmView _view = armSideView;
   PhysicsTopic _topic = PhysicsTopic.weight;
   final _scroll = ScrollController();
@@ -143,6 +217,8 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
   @override
   void initState() {
     super.initState();
+    _ticker = createTicker(_tick);
+    widget.track.addListener(_onTrack);
     if (ArmModel.loaded == null) {
       ArmModel.load().then((_) {
         if (mounted) setState(() {});
@@ -159,7 +235,12 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
   @override
   void didUpdateWidget(ArmPhysicsView old) {
     super.didUpdateWidget(old);
-    if (!listEquals(_servo, widget.servo)) _servo = widget.servo;
+    if (old.track != widget.track) {
+      old.track.removeListener(_onTrack);
+      widget.track.addListener(_onTrack);
+      _endReplay();
+    }
+    _follow();
     if (widget.itemMassGrams != null && (widget.itemMassGrams != old.itemMassGrams || widget.itemName != old.itemName)) {
       _mass = widget.itemMassGrams!;
       _fromAi = true;
@@ -168,6 +249,9 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
 
   @override
   void dispose() {
+    widget.track.removeListener(_onTrack);
+    _ticker.dispose();
+    _at.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -176,6 +260,7 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
 
   Future<void> _open(PhysicsTopic t) async {
     controlFeedback();
+    if (_dash) return setState(() => _metric = RunMetric.of(t));
     setState(() => _topic = t);
     final section = _sections[t]!.currentContext;
     if (section == null) return;
@@ -202,7 +287,7 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
   Widget build(BuildContext context) {
     final p = context.elio;
     final inset = MediaQuery.paddingOf(context);
-    final now = ArmPhysics(_servo, massGrams: _mass);
+    final now = _now, dash = _dash && !_card;
     return Material(
       key: const ValueKey('arm_physics'),
       color: p.background,
@@ -216,9 +301,9 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
             curve: Curves.easeOut,
             padding: EdgeInsets.fromLTRB(_card ? cardWidth + EdgeTab.size.width + 8 : closedLeft, 10, math.max(inset.right, 12), 10),
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Expanded(flex: 51, child: _simulator(p)),
+              Expanded(flex: dash ? 38 : 51, child: _simulator(p)),
               const SizedBox(width: 8),
-              if (_card) SizedBox(width: math.min(144, c.maxWidth * 0.15), child: _values(p, now)) else Expanded(flex: 49, child: _explanation(p, now)),
+              if (_card) SizedBox(width: math.min(144, c.maxWidth * 0.15), child: _values(p, now.f)) else Expanded(flex: dash ? 62 : 49, child: _explanation(p, now)),
             ]),
           ),
           AnimatedPositioned(
@@ -253,7 +338,11 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
                   semantic: _card ? l10n.armPhysHideArm : l10n.armPhysShowArm,
                   right: false,
                   pointsRight: !_card,
-                  onTap: () => setState(() => _card = !_card),
+                  // The arm card moves the real arm: no playback beside it.
+                  onTap: () => setState(() {
+                    _card = !_card;
+                    if (_card) _endReplay();
+                  }),
                 ),
               ),
             ]),
@@ -269,7 +358,9 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
       );
 
   Widget _simulator(ElioPalette p) {
-    final (dot, text) = switch (widget.source) {
+    final dash = _dash && !_card, track = widget.track, now = _now;
+    final topic = dash ? _metric?.topic ?? PhysicsTopic.weight : _topic;
+    final (dot, text) = _replay ? (ElioTokens.answerYellow, l10n.dashReplaying) : switch (widget.source) {
       ArmSimSource.robot => (p.primary, l10n.armPhysFollowing),
       ArmSimSource.moving => (p.primary, l10n.armPhysMoving),
       ArmSimSource.unknown => (p.error, l10n.armPhysUnknown),
@@ -296,31 +387,21 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
       decoration: BoxDecoration(color: p.surfaceRaised, borderRadius: BorderRadius.circular(24), border: Border.all(color: p.borderSubtle)),
       child: Stack(children: [
         Positioned.fill(
-          child: TweenAnimationBuilder<ServoPose>(
-            tween: _PoseTween(end: _servo),
-            duration: _time(const Duration(milliseconds: 250)),
-            builder: (context, servo, _) {
-              final at = ArmPhysics(servo, massGrams: _mass);
-              return Semantics(
-                label: l10n.armPhysSimLabel(fmtNum(at.rx / 10, 1), fmtNum(at.heightM * 100, 1)),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onPanUpdate: _orbit,
-                  child: RepaintBoundary(
-                    child: CustomPaint(
-                        key: const ValueKey('arm_sim'),
-                        size: Size.infinite,
-                        painter: ArmSimPainter(physics: at, home: _home, topic: _topic, p: p, model: ArmModel.loaded, view: _view)),
-                  ),
+          bottom: dash ? 62 : 0, // the bar below covers the rest
+          child: _replay
+              ? ValueListenableBuilder<double>(
+                  valueListenable: _at, builder: (context, t, _) => _arm(p, track.run!.servoAt(t), now.f.massGrams, topic))
+              : TweenAnimationBuilder<ServoPose>(
+                  tween: _PoseTween(end: _servo),
+                  // Reports come every 100 ms: glide from one to the next.
+                  duration: _time(Duration(milliseconds: _live ? 120 : 250)),
+                  builder: (context, servo, _) => _arm(p, servo, now.f.massGrams, topic),
                 ),
-              );
-            },
-          ),
         ),
         Positioned(
           left: 10,
           top: 9,
-          right: 128,
+          right: _replay ? 10 : 128,
           child: Align(
             alignment: Alignment.topLeft,
             child: _pill(
@@ -338,7 +419,7 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
             ),
           ),
         ),
-        Positioned(
+        if (!_replay) Positioned(
           right: 10,
           top: 9,
           width: 112,
@@ -355,11 +436,12 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
           ),
         ),
         // The open arm card leaves no room for it; the values beside it hold the pulse.
-        if (_topic == PhysicsTopic.pwm && !_card) Positioned(right: 10, top: 82, child: _signal(p)),
-        if (widget.stop != null && !_card) Positioned(left: 12, bottom: 12, child: widget.stop!),
+        if (_topic == PhysicsTopic.pwm && !_card && !dash) Positioned(right: 10, top: 82, child: _signal(p)),
+        if (widget.stop != null && !_card && !dash) Positioned(left: 12, bottom: 12, child: widget.stop!),
+        if (dash) Positioned(left: 8, right: 8, bottom: 8, child: _dashBar(p)),
         Positioned(
-          left: widget.stop != null && !_card ? 74 : 12,
-          bottom: 9,
+          left: widget.stop != null && !_card && !dash ? 74 : 12,
+          bottom: dash ? 122 : 9,
           child: IconButton.filled(
             key: const ValueKey('physics_view'),
             tooltip: _view == armSideView ? l10n.armPhysView3d : l10n.armPhysViewSide,
@@ -371,7 +453,7 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
             icon: Icon(_view == armSideView ? Icons.view_in_ar_rounded : Icons.straighten_rounded, color: p.textPrimary),
           ),
         ),
-        Positioned(
+        if (!dash) Positioned(
           right: 8,
           bottom: 7,
           child: _pill(
@@ -397,9 +479,82 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
     );
   }
 
+  Widget _arm(ElioPalette p, ServoPose servo, double grams, PhysicsTopic topic) {
+    final at = ArmPhysics(servo, massGrams: grams);
+    return Semantics(
+      label: l10n.armPhysSimLabel(fmtNum(at.rx / 10, 1), fmtNum(at.heightM * 100, 1)),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onPanUpdate: _orbit,
+        child: RepaintBoundary(
+          child: CustomPaint(
+              key: const ValueKey('arm_sim'),
+              size: Size.infinite,
+              painter: ArmSimPainter(physics: at, home: _home, topic: topic, p: p, model: ArmModel.loaded, view: _view, overBar: _dash && !_card)),
+        ),
+      ),
+    );
+  }
+
+  /// Under the Dashboard's arm: the sort going on, the last one with Replay, or the playback keys.
+  /// STOP is always in it while the robot's arm may move.
+  Widget _dashBar(ElioPalette p) {
+    final track = widget.track, run = track.run;
+    Widget lines(String title, String sub) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title,
+              key: const ValueKey('dash_bar'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: p.textPrimary, fontSize: 13, height: 1.25, fontWeight: FontWeight.w700)),
+          if (sub.isNotEmpty) Text(sub, style: TextStyle(color: p.textSecondary, fontSize: 12, height: 1.35)),
+        ]);
+    final stop = widget.stop;
+    final Widget body;
+    if (_replay) {
+      body = ReplayBar(
+        run: run!,
+        at: run.points[_shown].t,
+        playing: _ticker.isActive,
+        speed: _speed,
+        onSeek: _seek,
+        onPlay: _play,
+        onSpeed: () => setState(() => _speed = _speed == 1 ? 2 : (_speed == 2 ? 0.5 : 1)),
+        onClose: () => setState(_endReplay),
+      );
+    } else if (track.recording) {
+      body = run!.points.isEmpty
+          ? lines(l10n.dashWaiting, '')
+          : lines(runPhaseName(run.points.last.phase), l10n.dashSorting(fmtNum(run.seconds)));
+    } else if (run == null) {
+      body = lines(l10n.dashNoRun, '');
+    } else {
+      body = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+        lines(l10n.dashLastRun(run.item ?? l10n.dashItem, run.bin.label),
+            l10n.dashRunInfo(fmtNum(run.seconds, 1), fmtNum(run.massGrams))),
+        FilledButton.icon(
+          key: const ValueKey('dash_replay'),
+          style: FilledButton.styleFrom(
+              backgroundColor: p.primary, foregroundColor: p.onPrimary, minimumSize: const Size(0, 40), shape: const StadiumBorder(), padding: EdgeInsets.zero),
+          onPressed: withFeedback(() {
+            _seek(0);
+            _play();
+          }),
+          icon: const Icon(Icons.replay_rounded, size: 20),
+          label: Text(l10n.dashReplay, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+        ),
+      ]);
+    }
+    return Container(
+      constraints: const BoxConstraints(minHeight: 72),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(20)),
+      child: Row(children: [Expanded(child: body), if (stop != null) ...[const SizedBox(width: 8), stop]]),
+    );
+  }
+
   /// The five servos, shoulder first, with the angle the ESP32 gets. The base is a stepper: no pulse.
   List<(String, String, double)> get _pulses {
-    final w = widget.settings.wire(_servo);
+    final w = widget.settings.wire(_now.servo);
     return [
       ('shoulder', l10n.armPhysShoulder, w[4]),
       ('elbow', l10n.armPhysElbow, w[3]),
@@ -475,49 +630,58 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
         child: child,
       );
 
-  Widget _explanation(ElioPalette p, ArmPhysics f) {
+  Widget _explanation(ElioPalette p, RunPoint now) {
+    final shown = _dash ? _metric?.topic : _topic;
     final names = {
       PhysicsTopic.weight: l10n.armPhysTabWeight,
       PhysicsTopic.torque: l10n.armPhysTabTorque,
       PhysicsTopic.kinematics: l10n.armPhysTabIk,
-      PhysicsTopic.work: l10n.armPhysTabWork,
+      PhysicsTopic.work: l10n.dashTabEnergy,
       PhysicsTopic.pwm: l10n.armPhysTabPwm,
     };
     return _panelCard(
       p,
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Container(
-                decoration: BoxDecoration(color: p.surfaceRaised, borderRadius: BorderRadius.circular(20)),
-                child: Row(children: [
-                  for (final t in PhysicsTopic.values)
-                    Semantics(
-                      button: true,
-                      selected: t == _topic,
-                      child: GestureDetector(
-                        key: ValueKey('physics_tab_${t.name}'),
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => _open(t),
-                        child: Container(
-                          height: 38,
-                          alignment: Alignment.center,
-                          padding: const EdgeInsets.symmetric(horizontal: 13),
-                          decoration: BoxDecoration(
-                              color: t == _topic ? p.textPrimary : null, borderRadius: BorderRadius.circular(19)),
-                          child: Text(names[t]!,
-                              style: TextStyle(
-                                  color: t == _topic ? p.surface : p.textSecondary, fontSize: 13.5, fontWeight: FontWeight.w700)),
-                        ),
-                      ),
-                    ),
-                ]),
-              ),
+          FilledButton.icon(
+            key: const ValueKey('physics_dashboard'),
+            style: FilledButton.styleFrom(
+              backgroundColor: _dash && _metric == null ? p.textPrimary : p.surface,
+              foregroundColor: _dash && _metric == null ? p.surface : p.textPrimary,
+              side: BorderSide(color: _dash && _metric == null ? p.textPrimary : p.borderStrong),
+              minimumSize: const Size(0, 40),
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
             ),
+            onPressed: withFeedback(() => setState(() {
+                  _dash = true;
+                  _metric = null;
+                })),
+            icon: const Icon(Icons.dashboard_rounded, size: 18),
+            label: Text(l10n.dashTitle, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
           ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(_dash ? (_metric == null ? l10n.dashHintTap : l10n.dashHintBack) : l10n.dashHintAll,
+                maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.textSecondary, fontSize: 12, height: 1.2)),
+          ),
+          if (_dash)
+            OutlinedButton(
+              key: const ValueKey('physics_explain'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: p.textPrimary,
+                side: BorderSide(color: p.borderMedium),
+                minimumSize: const Size(0, 40),
+                shape: const StadiumBorder(),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+              ),
+              onPressed: withFeedback(() {
+                final topic = _metric?.topic;
+                setState(() => _dash = false);
+                if (topic != null) WidgetsBinding.instance.addPostFrameCallback((_) => _open(topic));
+              }),
+              child: Text(l10n.dashExplain, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            ),
           const SizedBox(width: 6),
           IconButton.outlined(
             key: const ValueKey('physics_close'),
@@ -529,7 +693,49 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
           ),
         ]),
         const SizedBox(height: 6),
-        Expanded(
+        FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Container(
+                decoration: BoxDecoration(color: p.surfaceRaised, borderRadius: BorderRadius.circular(20)),
+                child: Row(children: [
+                  for (final t in PhysicsTopic.values)
+                    Semantics(
+                      button: true,
+                      selected: t == shown,
+                      child: GestureDetector(
+                        key: ValueKey('physics_tab_${t.name}'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _open(t),
+                        child: Container(
+                          height: 38,
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 13),
+                          decoration: BoxDecoration(
+                              color: t == shown ? p.textPrimary : null, borderRadius: BorderRadius.circular(19)),
+                          child: Text(names[t]!,
+                              style: TextStyle(
+                                  color: t == shown ? p.surface : p.textSecondary, fontSize: 13.5, fontWeight: FontWeight.w700)),
+                        ),
+                      ),
+                    ),
+                ]),
+              ),
+        ),
+        const SizedBox(height: 6),
+        if (_dash) Expanded(
+          child: ArmDashboard(
+            run: widget.track.run,
+            recording: widget.track.recording,
+            now: now,
+            cursor: _replay || widget.track.recording ? now.t : null,
+            settings: widget.settings,
+            metric: _metric,
+            onOpen: (m) => setState(() => _metric = m),
+            onSeek: widget.track.run == null || widget.track.recording ? null : _seek,
+            onMass: widget.track.run == null || widget.track.recording ? null : widget.track.setMass,
+          ),
+        ) else Expanded(
           key: _panel,
           child: NotificationListener<ScrollNotification>(
             onNotification: _onScroll,
@@ -544,7 +750,7 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
                 key: const ValueKey('physics_scroll'),
                 controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(6, 4, 18, 16),
-                child: _Explanation(f: f, sections: _sections, aiItem: _fromAi ? widget.itemName ?? '' : null, pulses: _pulses, known: widget.source != ArmSimSource.unknown),
+                child: _Explanation(f: now.f, speed: now.speed, sections: _sections, aiItem: _fromAi ? widget.itemName ?? '' : null, pulses: _pulses, known: widget.source != ArmSimSource.unknown),
               ),
             ),
           ),
@@ -563,8 +769,11 @@ class _PoseTween extends Tween<ServoPose> {
 
 /// The five topics, one long page.
 class _Explanation extends StatelessWidget {
-  const _Explanation({required this.f, required this.sections, required this.aiItem, required this.pulses, required this.known});
+  const _Explanation({required this.f, required this.speed, required this.sections, required this.aiItem, required this.pulses, required this.known});
   final ArmPhysics f;
+
+  /// The waste's speed, m/s.
+  final double speed;
 
   /// The item Gemini gave the mass of; null when it was set by hand.
   final String? aiItem;
@@ -580,18 +789,17 @@ class _Explanation extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.elio;
     final force = p.errorText, lever = p.primaryText, target = p.tertiaryText, plain = p.textPrimary;
-    TextSpan s(String text, [Color? c]) => TextSpan(text: text, style: TextStyle(color: c ?? plain));
     const gap = SizedBox(height: 8);
     Text body(String t) => Text(t, style: TextStyle(color: plain, fontSize: 13.5, height: 1.4));
     Widget small(String t) => Padding(
         padding: const EdgeInsets.only(top: 14, bottom: 4),
         child: Text(t, style: TextStyle(color: plain, fontSize: 14, fontWeight: FontWeight.w700)));
-    Widget formula(List<TextSpan> spans) => Container(
+    Widget formula(String tex, String label) => Container(
         margin: const EdgeInsets.symmetric(vertical: 8),
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
         alignment: Alignment.center,
         decoration: BoxDecoration(color: p.surfaceRaised, borderRadius: BorderRadius.circular(14)),
-        child: Text.rich(TextSpan(children: spans), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)));
+        child: Equation(tex, label: label, size: 20, center: true));
     Widget row(String label, String value, [Color? c]) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 2.5),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -646,7 +854,7 @@ class _Explanation extends StatelessWidget {
       );
     }
 
-    Widget step(int n, String title, [List<(String, Color, bool)> lines = const []]) => Padding(
+    Widget step(int n, String title, [List<(String, String, Color, bool)> lines = const []]) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 5),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(
@@ -660,8 +868,11 @@ class _Explanation extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(title, style: TextStyle(color: plain, fontSize: 13.5, height: 1.4, fontWeight: FontWeight.w600)),
-                for (final (text, color, bold) in lines)
-                  Text(text, style: TextStyle(color: color, fontSize: bold ? 14 : 12.5, height: 1.45, fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
+                for (final (tex, label, color, main) in lines)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 5),
+                    child: Equation(texIn(color, tex), label: label, size: main ? 16 : 14),
+                  ),
               ]),
             ),
           ]),
@@ -703,14 +914,14 @@ class _Explanation extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       section(PhysicsTopic.weight, l10n.armPhysWeightTitle, [
         body(l10n.armPhysWeightBody),
-        formula([s('F', force), s(' = '), s('m', target), s(' × g')]),
+        formula('${texIn(force, 'F')} = ${texIn(target, 'm')}\\,g', 'F = m × g'),
         row(l10n.armPhysMassRow, '$mass g = ${fmtNum(f.massKg, 3)} kg', target),
         row(l10n.armPhysGravityRow, '${fmtNum(gravity, 2)} m/s²'),
         result('result_weight', 'F = ${fmtNum(f.weightN, 3)} N', aiItem == null ? l10n.armPhysWeightNote(mass) : l10n.armPhysWeightAi(aiItem!, mass)),
       ]),
       section(PhysicsTopic.torque, l10n.armPhysTorqueTitle, [
         body(l10n.armPhysTorqueBody),
-        formula([s('τ', lever), s(' = '), s('r⊥', lever), s(' × '), s('F', force)]),
+        formula('${texIn(lever, '\\tau')} = ${texIn(lever, 'r_\\perp')} \\times ${texIn(force, 'F')}', 'τ = r⊥ × F'),
         row(l10n.armPhysLeverRow, '${fmtNum(f.leverM * 100, 2)} cm = ${fmtNum(f.leverM, 4)} m', lever),
         row(l10n.armPhysForceRow, '$forceN N', force),
         row(l10n.armPhysTorqueWaste, '${fmtNum(f.wasteTorqueNm, 4)} N·m', lever),
@@ -762,19 +973,48 @@ class _Explanation extends StatelessWidget {
         row(l10n.armPhysIkTarget, '($rx ; $rz) mm', target),
         row(l10n.armPhysIkLinks, '${fmtNum(ArmPhysics.upperMm, 1)} ; ${fmtNum(ArmPhysics.foreMm, 1)} mm'),
         gap,
-        step(1, l10n.armPhysIk1, [('r = √($rx² + $rz²)', dim, false), ('r = ${fmtNum(f.r, 1)} mm', target, true)]),
+        step(1, l10n.armPhysIk1, [
+          ('r = \\sqrt{(${texNum(f.rx, 1)})^2 + (${texNum(f.rz, 1)})^2}', 'r = √($rx² + $rz²)', plain, false),
+          ('r = ${texNum(f.r, 1)}\\,\\mathrm{mm}', 'r = ${fmtNum(f.r, 1)} mm', target, true),
+        ]),
         step(2, l10n.armPhysIk2, [
-          ('cos γ = (r² − L₁² − L₂²) ÷ (2·L₁·L₂) = ${fmtNum(f.cosGamma, 3)}', dim, false),
-          ('γ = $gamma°', force, true),
+          (
+            '\\cos\\gamma = \\dfrac{r^2 - L_1^2 - L_2^2}{2\\,L_1 L_2} = ${texNum(f.cosGamma, 3)}',
+            'cos γ = (r² − L₁² − L₂²) ÷ (2·L₁·L₂) = ${fmtNum(f.cosGamma, 3)}',
+            plain,
+            false
+          ),
+          ('\\gamma = ${texNum(f.gamma, 1)}^\\circ', 'γ = $gamma°', force, true),
         ]),
         step(3, l10n.armPhysIk3, [
-          ('α = atan2($rz ; $rx) + atan2(L₂·sin γ ; L₁ + L₂·cos γ)', dim, false),
-          ('α = ${fmtNum(f.direction, 1)}° + ${fmtNum(f.correction, 1)}° = $alpha°', lever, true),
+          (
+            '\\alpha = \\mathrm{atan2}(z, x) + \\mathrm{atan2}(L_2 \\sin\\gamma,\\; L_1 + L_2 \\cos\\gamma)',
+            'α = atan2($rz ; $rx) + atan2(L₂·sin γ ; L₁ + L₂·cos γ)',
+            plain,
+            false
+          ),
+          (
+            '\\alpha = ${texNum(f.direction, 1)}^\\circ + (${texNum(f.correction, 1)}^\\circ) = ${texNum(f.alpha, 1)}^\\circ',
+            'α = ${fmtNum(f.direction, 1)}° + ${fmtNum(f.correction, 1)}° = $alpha°',
+            lever,
+            true
+          ),
         ]),
         step(4, l10n.armPhysIk4, [
-          ('${l10n.armPhysShoulder} = 90 − ($alpha − $homeA)', dim, false),
-          ('${l10n.armPhysElbow} = 180 − ($homeG − $gamma)', dim, false),
           (
+            '\\text{${l10n.armPhysShoulder}} = 90^\\circ - (${texNum(f.alpha, 1)}^\\circ - ${texNum(ArmPhysics.homeAlpha, 1)}^\\circ)',
+            '${l10n.armPhysShoulder} = 90 − ($alpha − $homeA)',
+            plain,
+            false
+          ),
+          (
+            '\\text{${l10n.armPhysElbow}} = 180^\\circ - (${texNum(ArmPhysics.homeGamma, 1)}^\\circ - ${texNum(f.gamma, 1)}^\\circ)',
+            '${l10n.armPhysElbow} = 180 − ($homeG − $gamma)',
+            plain,
+            false
+          ),
+          (
+            '\\text{${l10n.armPhysShoulder}} = ${texNum(f.shoulderServo, 1)}^\\circ,\\;\\; \\text{${l10n.armPhysElbow}} = ${texNum(f.elbowServo, 1)}^\\circ',
             '${l10n.armPhysShoulder} ${fmtNum(f.shoulderServo, 1)}°  ·  ${l10n.armPhysElbow} ${fmtNum(f.elbowServo, 1)}°',
             plain,
             true
@@ -784,7 +1024,7 @@ class _Explanation extends StatelessWidget {
       ]),
       section(PhysicsTopic.work, l10n.armPhysWorkTitle, [
         body(l10n.armPhysWorkBody),
-        formula([s('W', lever), s(' = '), s('F', force), s(' × '), s('Δh', lever)]),
+        formula('${texIn(lever, 'W')} = ${texIn(force, 'F')} \\times ${texIn(lever, '\\Delta h')}', 'W = F × Δh'),
         row(l10n.armPhysWorkHome, '${fmtNum(ArmPhysics.homeHeightM * 100, 2)} cm'),
         row(l10n.armPhysWorkNow, '${fmtNum(f.heightM * 100, 2)} cm'),
         row(l10n.armPhysWorkLift, '${fmtNum(f.liftM * 100, 2)} cm = ${fmtNum(f.liftM, 4)} m', lever),
@@ -796,6 +1036,11 @@ class _Explanation extends StatelessWidget {
           ('HOME', f.energyHomeJ, '${fmtNum(f.energyHomeJ, 4)} J'),
           (l10n.armPhysNow, f.energyJ, '${fmtNum(f.energyJ, 4)} J'),
         ], ElioTokens.answerYellow),
+        small(l10n.dashKinetic),
+        body(l10n.dashKineticBody),
+        formula('${texIn(force, 'E_k')} = \\tfrac{1}{2}\\,${texIn(target, 'm')}\\,v^2', 'Eₖ = ½ × m × v²'),
+        row(l10n.dashSpeedRow, '${fmtNum(speed, 3)} m/s'),
+        row('Eₖ', '${fmtNum(f.kineticJ(speed) * 1000, 3)} mJ', force),
       ]),
       section(PhysicsTopic.pwm, l10n.armPhysPwmTitle, [
         body(l10n.armPhysPwmBody),
@@ -811,7 +1056,7 @@ class _Explanation extends StatelessWidget {
             Text(l10n.armPhysPwmScale, style: TextStyle(color: dim, fontSize: 12)),
           ]),
         ),
-        formula([s('t', lever), s(' = 500 + ('), s('θ', target), s(' ÷ 180) × 2000')]),
+        formula('${texIn(lever, 't')} = 500 + \\dfrac{${texIn(target, '\\theta')}}{180^\\circ} \\times 2000\\,\\mu\\mathrm{s}', 't = 500 + θ ÷ 180° × 2000 µs'),
         row(l10n.armPhysPwmAngle, '${fmtNum(shoulder, 1)}°', target),
         row(l10n.armPhysPwmWidth, '500 + ${fmtNum(shoulder / 180, 4)} × 2000'),
         row('Duty cycle', '${fmtNum(us / 1000, 3)} ÷ 20 = ${fmtNum(us / pulsePeriodUs * 100, 1)}%'),

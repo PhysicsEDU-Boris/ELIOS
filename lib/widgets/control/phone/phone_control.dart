@@ -10,6 +10,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../models/control_session.dart';
 import '../../../services/robot/arm_pose.dart' show ServoPose;
+import '../../../services/robot/arm_run.dart';
 import '../../../services/robot/robot_settings.dart';
 import '../../../theme/elio_tokens.dart';
 import '../../control_layout.dart' show HomeButton;
@@ -43,6 +44,7 @@ class PhoneControlLayout extends StatelessWidget {
     this.physicsOpen = false,
     required this.onPhysics,
     required this.armPose,
+    required this.track,
     this.itemName,
     this.itemMassGrams,
     this.settings = const RobotSettings(),
@@ -125,6 +127,9 @@ class PhoneControlLayout extends StatelessWidget {
   final bool physicsOpen;
   final ValueChanged<bool> onPhysics;
   final ServoPose armPose;
+
+  /// The arm's live position and the last sort's recording (0247).
+  final ArmTrack track;
 
   /// The locked item and its mass from Gemini.
   final String? itemName;
@@ -298,6 +303,7 @@ class PhoneControlLayout extends StatelessWidget {
   /// STOP while the arm can move with its card closed; GO after a stop.
   Widget _physics(BuildContext context) => ArmPhysicsView(
     servo: armPose,
+    track: track,
     itemName: itemName,
     itemMassGrams: itemMassGrams,
     settings: settings,

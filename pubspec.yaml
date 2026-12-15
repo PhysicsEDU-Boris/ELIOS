@@ -56,6 +56,8 @@ dependencies:
   barcode: ^2.2.9
   flutter_localizations:
     sdk: flutter
+  # LaTeX equations in the arm physics (0247).
+  flutter_math_fork: ^0.7.4
   intl: any
   audioplayers: ^6.8.1
   image_picker: ^1.2.4

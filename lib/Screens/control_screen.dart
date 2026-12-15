@@ -59,6 +59,7 @@ import '../services/frame_source/maix_cam_source.dart';
 import '../services/frame_source/frame_source.dart';
 import '../services/robot/arm_kinematics.dart' show ArmRefusal;
 import '../services/robot/arm_pose.dart';
+import '../services/robot/arm_run.dart';
 import '../services/robot/auto_approach.dart';
 import '../services/robot/arm_tag_switch.dart';
 import '../services/robot/bin_run.dart';
@@ -179,6 +180,9 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
   /// Without a link the physics sliders move this arm only; nothing is sent.
   final _simArm = ArmPose();
 
+  /// Live position and the last sort's recording (0247).
+  final _track = ArmTrack();
+
   /// APPROACH: the wheels drive to the locked item (0246).
   final _approach = AutoApproach();
   Timer? _approachTimer;
@@ -233,6 +237,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
         _fader.cancel();
         _stopApproach();
         _arm.markUnknown(); // the arm holds wherever the STOP caught it
+        _track.halt();
         _r1?.emergencyStop(reason);
         _binRun?.cancel('stopped');
         _gate.status(); // the MaixCAM2 answers with the pose it froze at (0235)
@@ -274,6 +279,8 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
 
     _robotReplies = ws.robotReplies.listen((msg) {
       robot.handleMessage(msg);
+      _track.onMessage(msg);
+      if (msg['event'] == 'arm_pose') return;
       final servo = ArmPose.servoFrom(msg['servo']);
       final reply = RobotReply.fromJson(msg);
       if (reply?.kind == ReplyKind.error && reply!.seq == _arm.movingSeq) {
@@ -282,6 +289,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
       }
       if (ArmPose.poseUnknownFrom(msg)) _arm.markUnknown(); // ESP32 reset: arm keys ask for HOME first (0241)
       if (servo != null && msg['event'] != 'error') {
+        _track.onServo(servo, arrived: reply?.kind == ReplyKind.motionDone);
         if (_arm.onServo(servo, seq: reply?.seq, done: reply?.kind == ReplyKind.motionDone)) _syncArmState();
       }
       if (reply != null) {
@@ -458,6 +466,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
         if (_streamStartedForCurrentConnection) _r1?.linkDown();
         _binRun?.cancel('link_lost');
         _stopApproach();
+        _track.unlink();
         _gate.linkLost(); // STOPPED (link_lost) until "Lanjutkan" (0026)
         _esp32Linked = null; // unknown until the next STATUS
         _arm.movingSeq = null; // that move's reply will not come
@@ -609,6 +618,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
     _robotReplies?.cancel();
     _statusDebounceTimer?.cancel();
     _skeletonTimer?.cancel();
+    _track.dispose();
     _joystick.stop(); // no more ticks; the gate below sends motor 0,0
     HardwareKeyboard.instance.removeHandler(_onKey);
     WidgetsBinding.instance.removeObserver(this);
@@ -1037,6 +1047,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
       physicsOpen: _physicsOpen,
       onPhysics: _openPhysics,
       armPose: arm.goal,
+      track: _track,
       itemName: _weighed == null ? null : ScannedWaste.fromLabel(_weighed!.item!).displayName,
       itemMassGrams: _weighed?.massG,
       settings: ref.watch(robotSettingsProvider),
@@ -1287,6 +1298,19 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
     if (_dropPending.state != pending) _dropPending.state = pending;
     if (state == BinRunState.moving) _arm.markUnknown(); // the saved sequence moves the arm; motion_done says where to
     if (state == BinRunState.moving) _syncArmTags(DateTime.now());
+    switch (state) {
+      case BinRunState.moving:
+        final weighed = _weighed;
+        _track.begin(
+          bin: _binRun!.bin!,
+          massGrams: weighed?.massG ?? defaultMassGrams,
+          item: weighed?.massG == null ? null : ScannedWaste.fromLabel(weighed!.item!).displayName,
+          gripClosed: _arm.gripClosedServo,
+        );
+      case BinRunState.done || BinRunState.failed:
+        _track.end();
+      default:
+    }
     if (state == BinRunState.done) {
       ref.read(robotControlProvider.notifier).resetToHome(); // dropped and back home
       _arm.markHome();
@@ -1468,11 +1492,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
     final run = _binRun;
     final bin = run?.bin;
     if (run == null || bin == null) return null;
-    final name = switch (bin) {
-      Bin.organik => 'Organik',
-      Bin.anorganik => 'Anorganik',
-      Bin.b3 => 'B3',
-    };
+    final name = bin.label;
     final ended = _binRunEndedAt;
     final recent = ended != null && DateTime.now().difference(ended) < const Duration(seconds: 5);
     final (String, SortBubbleKind)? b = switch (run.state) {

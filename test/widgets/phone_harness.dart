@@ -17,6 +17,7 @@ import 'package:elio/widgets/control/phone/arm_physics_view.dart';
 import 'package:elio/widgets/control/phone/phone_control.dart';
 import 'package:elio/widgets/control/phone/phone_guide.dart';
 import 'package:elio/widgets/waste_quiz_popup.dart';
+import 'package:elio/services/robot/arm_run.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -184,6 +185,7 @@ Future<Rig> pumpPhone(
   bool physicsOpen = false,
   ArmSimSource armSource = ArmSimSource.robot,
   (String, double)? weighed,
+  ArmTrack? track,
   RobotSettings settings = const RobotSettings(),
   bool canApproach = true,
   bool approaching = false,
@@ -195,6 +197,7 @@ Future<Rig> pumpPhone(
   addTearDown(tester.view.reset);
   taps.clear();
   final robot = RecordingRobot();
+  final shownTrack = track ?? ArmTrack();
   final gate = MotionGate(
     robot: robot,
     sendServo: (part, v) => robot.sent.add('servo $part=$v'),
@@ -253,6 +256,7 @@ Future<Rig> pumpPhone(
                           physicsOpen: physics,
                           onPhysics: (on) => setState(() => physics = on),
                           armPose: pose2,
+                          track: shownTrack,
                           itemName: weighed?.$1,
                           itemMassGrams: weighed?.$2,
                           settings: settings,

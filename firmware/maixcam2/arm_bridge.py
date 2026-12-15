@@ -28,6 +28,7 @@ import os
 import time
 
 TICK_S = 0.05                 # hil/config.py TICK_MS: one frame per tick (20 Hz)
+REPORT_S = 0.1                # live position to the app while the arm moves (10 Hz, 0247)
 SPEED_MARGIN = 0.8            # hil/config.py: moves timed at 80 % of each axis' limit
 MIN_LEG_S = 0.15
 WATCHDOG_S = 1.0              # 0026: no app message this long -> arm holds
@@ -323,6 +324,7 @@ class ArmBridge:
         self.boot, self.stat = None, None
         self.esp32_at = None          # when the ESP32 last sent a line (BOOT, STAT, anything)
         self.silent_logged = False
+        self.report_at = None         # when the position was last reported in this motion
         self._load_config()
 
     # -- app commands --
@@ -654,6 +656,19 @@ class ArmBridge:
                          "Check ESP32 TX0/RX0 to the MaixCAM2, GND, power, and that no PC holds its USB.".format(
                              "never heard" if age is None else "{:.0f} s".format(age)))
         return out
+
+    def report(self):
+        """(owner, message) with the pose commanded by the last tick while a motion plays, at most every
+        REPORT_S; else None. Commanded, not measured: the servos send no angle back. [t] is this board's
+        clock, so the app can work out speeds without the network's jitter. It has no seq: it is no reply."""
+        if self.motion is None or self.motion[2] == "HOME" and self.leg[4] == UNKNOWN_HOME_S:
+            self.report_at = None     # homing from an unknown pose: where the arm is, nobody knows
+            return None
+        now = self.clock()
+        if self.report_at is not None and now - self.report_at < REPORT_S - TICK_S / 2:
+            return None
+        self.report_at = now
+        return self.motion[0], {"event": "arm_pose", "t": round(now, 3), "servo": [round(v, 3) for v in self.cmd]}
 
     def esp32_age(self):
         """Seconds since the ESP32's last line, or None if it never sent one."""

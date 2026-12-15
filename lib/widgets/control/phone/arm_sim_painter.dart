@@ -23,12 +23,16 @@ String armJointName(ArmJoint j) => switch (j) {
 double _rad(double deg) => deg * math.pi / 180;
 
 class ArmSimPainter extends CustomPainter {
-  ArmSimPainter({required this.physics, required this.home, required this.topic, required this.p, this.model, this.view = armSideView});
+  ArmSimPainter({required this.physics, required this.home, required this.topic, required this.p, this.model, this.view = armSideView, this.overBar = false});
   final ArmPhysics physics;
 
   /// The 3D parts; null until they are read from the app's files.
   final ArmModel? model;
   final ArmView view;
+
+  /// Above the Dashboard's bar: a narrow picture whose floor is covered, beside graphs that already
+  /// give every joint's torque. No dials, and the weight ends above the floor.
+  final bool overBar;
 
   /// The arm at HOME, drawn faintly behind it for the work topic.
   final ArmPhysics home;
@@ -95,8 +99,9 @@ class ArmSimPainter extends CustomPainter {
     }
 
     final labels = _Labels(canvas, size, p);
+    final held = physics.massGrams > 0; // 0: released
     // Every motor's torque on its own dial, next to the joint (advice of a friend of the owner).
-    if (topic == PhysicsTopic.torque || topic == PhysicsTopic.kinematics) {
+    if (!overBar && (topic == PhysicsTopic.torque || topic == PhysicsTopic.kinematics)) {
       final taken = [
         Rect.fromLTWH(size.width - 122, 0, 122, 74), // camera picture
         for (final c in [shoulder, elbow, wrist]) Rect.fromCircle(center: c, radius: 11),
@@ -124,6 +129,8 @@ class ArmSimPainter extends CustomPainter {
       dialsAvoid = taken;
     }
     switch (topic) {
+      case PhysicsTopic.weight when !held:
+        break;
       case PhysicsTopic.weight:
         _item(canvas, hand);
         final tip = _force(canvas, hand, floorY);
@@ -131,20 +138,22 @@ class ArmSimPainter extends CustomPainter {
           ..add('m = ${fmtNum(physics.massGrams)} g', hand + const Offset(22, 8), p.tertiaryText)
           ..add('F = ${fmtNum(physics.weightN, 3)} N', tip + const Offset(14, -16), p.errorText);
       case PhysicsTopic.torque:
-        _item(canvas, hand);
         final foot = at((x: load.x, z: s.z));
-        _dash(canvas, hand, foot, p.textSecondary);
         // The arm's own weight, drawn at its centre of mass.
         _arrow(canvas, centre, centre + const Offset(0, 62), p.secondaryText);
         canvas.drawCircle(centre, 5, Paint()..color = p.secondaryText);
+        _arc(canvas, [for (var d = -10.0; d <= 50; d += 5) around(s, d, 30)], p.secondaryText);
+        labels
+          ..add(l10n.armPhysArmForce(fmtNum(ArmPhysics.armGrams / 1000 * gravity, 2)), centre + const Offset(10, 30), p.secondaryText)
+          ..add('τ', shoulder + const Offset(34, -34), p.secondaryText);
+        if (!held) break;
+        _item(canvas, hand);
+        _dash(canvas, hand, foot, p.textSecondary);
         final tip = _force(canvas, hand, floorY);
         _line(canvas, shoulder, hand, p.tertiaryText, 3);
         _line(canvas, shoulder, foot, p.primaryText, 4);
-        _arc(canvas, [for (var d = -10.0; d <= 50; d += 5) around(s, d, 30)], p.secondaryText);
+        if (!overBar) labels.add('r', (shoulder + hand) / 2 - const Offset(8, 8), p.tertiaryText);
         labels
-          ..add('r', (shoulder + hand) / 2 - const Offset(8, 8), p.tertiaryText)
-          ..add(l10n.armPhysArmForce(fmtNum(ArmPhysics.armGrams / 1000 * gravity, 2)), centre + const Offset(10, 30), p.secondaryText)
-          ..add('τ', shoulder + const Offset(34, -34), p.secondaryText)
           ..add('r⊥ = ${fmtNum(physics.leverM * 100, 1)} cm', shoulder + const Offset(14, 12), p.primaryText)
           ..add('F = ${fmtNum(physics.weightN, 3)} N', tip + const Offset(14, -16), p.errorText);
       case PhysicsTopic.kinematics:
@@ -170,7 +179,7 @@ class ArmSimPainter extends CustomPainter {
           ..add('r ${fmtNum(physics.r, 1)}', (shoulder + wrist) / 2 + const Offset(16, 6), p.tertiaryText);
       case PhysicsTopic.work:
         final from = at(home.load);
-        _item(canvas, hand);
+        if (held) _item(canvas, hand);
         final x = math.min(math.max(hand.dx, from.dx) + 34, size.width - 110);
         _dash(canvas, from, Offset(x + 8, from.dy), p.textSecondary);
         _dash(canvas, hand, Offset(x + 8, hand.dy), p.textSecondary);
@@ -189,7 +198,8 @@ class ArmSimPainter extends CustomPainter {
 
   /// The weight, from the item: longer for a heavier item. Returns the arrow's tip.
   Offset _force(Canvas canvas, Offset from, double floorY) {
-    final tip = Offset(from.dx, math.min(from.dy + (70 + physics.massGrams * 0.5).clamp(70, 190), floorY + 30));
+    final lowest = overBar ? math.max(floorY - 8, from.dy + 26) : floorY + 30;
+    final tip = Offset(from.dx, math.min(from.dy + (70 + physics.massGrams * 0.5).clamp(70, 190), lowest));
     _arrow(canvas, from, tip, p.error);
     return tip;
   }
@@ -271,7 +281,8 @@ class ArmSimPainter extends CustomPainter {
       old.topic != topic ||
       old.p != p ||
       old.model != model ||
-      old.view != view;
+      old.view != view ||
+      old.overBar != overBar;
 }
 
 /// Small pills with a value, kept inside the picture and off the pills drawn before them.

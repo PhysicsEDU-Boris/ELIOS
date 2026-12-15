@@ -110,6 +110,40 @@ class ArmPose(unittest.TestCase):
         self.assertEqual(wire(frames[-1]), RAISED)
         self.assertEqual(len(frames), len({id(f) for f in frames}), "one frame per tick")
 
+    def test_reports_the_live_pose_only_while_it_moves(self):
+        arm, clock, frames, _ = rig()
+        self.assertIsNone(arm.report(), "at rest")
+        arm.handle({"cmd": "ARM_POSE", "seq": 7, "path": [RAISED]}, "app")
+        seen, frames_at = [], []
+        for _ in range(20):           # 1 s
+            clock.t += ab.TICK_S
+            arm.handle({"cmd": "HEARTBEAT"})
+            arm.tick()
+            r = arm.report()
+            if r is not None:
+                seen.append(r)
+                frames_at.append(wire(frames[-1]))
+        self.assertEqual(len(seen), 10, "10 Hz")
+        for (owner, msg), sent in zip(seen, frames_at):
+            self.assertEqual(owner, "app")
+            self.assertNotIn("seq", msg, "not a reply to a command")
+            for a, b in zip(msg["servo"], sent):
+                self.assertAlmostEqual(a, b, delta=0.06, msg="the pose the ESP32 got in that tick")
+        self.assertAlmostEqual(seen[-1][1]["t"] - seen[0][1]["t"], 0.9, delta=0.01)
+        run(arm, clock, 10)
+        self.assertIsNone(arm.report(), "arrived")
+
+    def test_no_report_while_homing_from_an_unknown_pose(self):
+        arm, clock, _, _ = rig()
+        arm.on_line("BOOT 1")
+        arm.handle({"cmd": "HOME", "seq": 1}, "app")
+        run(arm, clock, 1)
+        self.assertIsNone(arm.report())
+        run(arm, clock, 10)
+        arm.handle({"cmd": "ARM_POSE", "seq": 2, "path": [RAISED]}, "app")
+        run(arm, clock, 0.5)
+        self.assertIsNotNone(arm.report(), "known again after HOME")
+
     def test_refuses_bad_paths_without_moving(self):
         arm, clock, frames, _ = rig()
         for path, why in (([[1, 2, 3]], "invalid_path"), ("x", "invalid_path"),

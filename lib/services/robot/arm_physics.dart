@@ -86,6 +86,12 @@ class ArmPhysics {
   late final PlanePoint load = _at(4, _home[3].x + gripMm, _home[3].z);
   static final _homeLoad = ArmPhysics(armHome, massGrams: 0).load;
 
+  /// [load] in the room, metres: the base turns the plane about its upright axis.
+  ({double x, double y, double z}) get loadAt {
+    final base = servo[5] * math.pi / 180, out = load.x / 1000;
+    return (x: out * math.cos(base), y: out * math.sin(base), z: load.z / 1000);
+  }
+
   static List<PlanePoint> _plane(ServoPose s) {
     final joints = armToSim(s)..[0] = 0; // the base only turns the plane
     return [for (final p in jointPoints(joints)) (x: -p[1], z: p[2])];
@@ -168,4 +174,7 @@ class ArmPhysics {
   double get workJ => weightN * liftM;
   double get energyHomeJ => weightN * homeHeightM;
   double get energyJ => weightN * heightM;
+
+  /// Of the waste alone, moving at [speed] m/s.
+  double kineticJ(double speed) => massKg * speed * speed / 2;
 }

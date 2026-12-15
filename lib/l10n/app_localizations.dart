@@ -12720,6 +12720,342 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Robot arm seen from the side. Wrist {reach} cm in front of the shoulder and {height} cm high.'**
   String armPhysSimLabel(String reach, String height);
+
+  /// No description provided for @dashTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard'**
+  String get dashTitle;
+
+  /// No description provided for @dashExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Explanation'**
+  String get dashExplain;
+
+  /// No description provided for @dashHintAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All the data in graphs'**
+  String get dashHintAll;
+
+  /// No description provided for @dashHintTap.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a graph for its details'**
+  String get dashHintTap;
+
+  /// No description provided for @dashHintBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Dashboard to go back'**
+  String get dashHintBack;
+
+  /// No description provided for @dashTabEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Work & energy'**
+  String get dashTabEnergy;
+
+  /// No description provided for @dashWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Waste weight'**
+  String get dashWeight;
+
+  /// No description provided for @dashAngles.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinematics'**
+  String get dashAngles;
+
+  /// No description provided for @dashPotential.
+  ///
+  /// In en, this message translates to:
+  /// **'Potential energy'**
+  String get dashPotential;
+
+  /// No description provided for @dashKinetic.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinetic energy'**
+  String get dashKinetic;
+
+  /// No description provided for @dashPwm.
+  ///
+  /// In en, this message translates to:
+  /// **'PWM, 6 servos'**
+  String get dashPwm;
+
+  /// No description provided for @dashWrist.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrist'**
+  String get dashWrist;
+
+  /// No description provided for @dashReleased.
+  ///
+  /// In en, this message translates to:
+  /// **'Released'**
+  String get dashReleased;
+
+  /// No description provided for @dashHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'{grams} g'**
+  String dashHeld(String grams);
+
+  /// No description provided for @dashPickServo.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to choose a servo'**
+  String get dashPickServo;
+
+  /// No description provided for @dashReleaseMark.
+  ///
+  /// In en, this message translates to:
+  /// **'released'**
+  String get dashReleaseMark;
+
+  /// No description provided for @dashNoRun.
+  ///
+  /// In en, this message translates to:
+  /// **'No recording yet. Sort one item and its graphs appear here.'**
+  String get dashNoRun;
+
+  /// No description provided for @dashWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the arm\'s position from the robot'**
+  String get dashWaiting;
+
+  /// No description provided for @dashSorting.
+  ///
+  /// In en, this message translates to:
+  /// **'Robot sorting · {seconds} s'**
+  String dashSorting(String seconds);
+
+  /// No description provided for @dashLastRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sort · {item} → {bin}'**
+  String dashLastRun(String item, String bin);
+
+  /// No description provided for @dashRunInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} seconds · {grams} g'**
+  String dashRunInfo(String seconds, String grams);
+
+  /// No description provided for @dashItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Waste'**
+  String get dashItem;
+
+  /// No description provided for @dashReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay'**
+  String get dashReplay;
+
+  /// No description provided for @dashReplaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay · the robot is not following this'**
+  String get dashReplaying;
+
+  /// No description provided for @dashPhaseBin.
+  ///
+  /// In en, this message translates to:
+  /// **'To the bin'**
+  String get dashPhaseBin;
+
+  /// No description provided for @dashPhaseRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Release'**
+  String get dashPhaseRelease;
+
+  /// No description provided for @dashPhaseHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Going home'**
+  String get dashPhaseHome;
+
+  /// No description provided for @dashToStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the start'**
+  String get dashToStart;
+
+  /// No description provided for @dashBack5.
+  ///
+  /// In en, this message translates to:
+  /// **'Back 5 seconds'**
+  String get dashBack5;
+
+  /// No description provided for @dashNext5.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward 5 seconds'**
+  String get dashNext5;
+
+  /// No description provided for @dashPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get dashPlay;
+
+  /// No description provided for @dashPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get dashPause;
+
+  /// No description provided for @dashSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed {times}×'**
+  String dashSpeed(String times);
+
+  /// No description provided for @dashCloseReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get dashCloseReplay;
+
+  /// No description provided for @dashTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get dashTime;
+
+  /// No description provided for @dashForceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight force'**
+  String get dashForceTitle;
+
+  /// No description provided for @dashMass.
+  ///
+  /// In en, this message translates to:
+  /// **'Mass'**
+  String get dashMass;
+
+  /// No description provided for @dashMassAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Mass from Gemini'**
+  String get dashMassAi;
+
+  /// No description provided for @dashAfterRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'After the release the arm no longer holds the waste, so the graph falls to zero.'**
+  String get dashAfterRelease;
+
+  /// No description provided for @dashTorqueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Torque at this moment'**
+  String get dashTorqueTitle;
+
+  /// No description provided for @dashOfMost.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of max.'**
+  String dashOfMost(String percent);
+
+  /// No description provided for @dashTorqueNote.
+  ///
+  /// In en, this message translates to:
+  /// **'One MG996R holds at most {stall} N·m at 6 V. The shoulder has two.'**
+  String dashTorqueNote(String stall);
+
+  /// No description provided for @dashIkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Inverse kinematics'**
+  String get dashIkTitle;
+
+  /// No description provided for @dashEnergyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Work and energy of the waste'**
+  String get dashEnergyTitle;
+
+  /// No description provided for @dashHeightRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Height above the base\'s foot  h'**
+  String get dashHeightRow;
+
+  /// No description provided for @dashSpeedRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed  v'**
+  String get dashSpeedRow;
+
+  /// No description provided for @dashEnergyRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'The robot moves slowly. Eₚ is about {times} times as large as Eₖ.'**
+  String dashEnergyRatio(String times);
+
+  /// No description provided for @dashEnergyStill.
+  ///
+  /// In en, this message translates to:
+  /// **'The waste is not moving now, so Eₖ is zero.'**
+  String get dashEnergyStill;
+
+  /// No description provided for @dashEnergyReleased.
+  ///
+  /// In en, this message translates to:
+  /// **'The waste has been released, so the arm no longer gives it energy.'**
+  String get dashEnergyReleased;
+
+  /// No description provided for @dashServoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Servo: {name}'**
+  String dashServoTitle(String name);
+
+  /// No description provided for @dashChangeMass.
+  ///
+  /// In en, this message translates to:
+  /// **'Change mass'**
+  String get dashChangeMass;
+
+  /// No description provided for @dashServoAngle.
+  ///
+  /// In en, this message translates to:
+  /// **'Servo angle'**
+  String get dashServoAngle;
+
+  /// No description provided for @dashServoHolds.
+  ///
+  /// In en, this message translates to:
+  /// **'Torque it holds'**
+  String get dashServoHolds;
+
+  /// No description provided for @dashServoTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'The shoulder uses 2 servos with the same pulse, so there are 6 in all. The base is a stepper motor.'**
+  String get dashServoTwo;
+
+  /// No description provided for @dashCommanded.
+  ///
+  /// In en, this message translates to:
+  /// **'The position is the one the robot was told to take, not a sensor reading.'**
+  String get dashCommanded;
+
+  /// No description provided for @dashKineticBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinetic energy is the energy of motion. It grows with the square of the speed and is zero while the arm stands still.'**
+  String get dashKineticBody;
 }
 
 class _AppLocalizationsDelegate
