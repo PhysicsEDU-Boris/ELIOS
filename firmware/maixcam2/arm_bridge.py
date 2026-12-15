@@ -18,7 +18,7 @@ AprilTag centring (0240 section 5, the sim's _align_done / _slipped): the MaixCA
 camera (rides on Arm A, turns with Arm Base). When a sequence step saved with a tag arrives, Arm
 Base alone steers the live tag back onto its saved vertical line, then the step's hold starts. The
 correction found is kept in base_corr (the open-loop base slipped) and added to every later step
-until HOME or an ESP32 reset.
+HOME included (0248), until STOP or an ESP32 reset.
 
 Every field is always filled: an empty field releases (limps) that servo.
 """
@@ -343,7 +343,7 @@ class ArmBridge:
         return r
 
     def _cmd_status(self, data, owner):
-        return [self._reply("ack", data, at_home=self.known and self._at(HOME),
+        return [self._reply("ack", data, at_home=self.known and self._at(self._home()),
                             servo=self.cmd if self.known else None, esp32_boot=self.boot, esp32_stat=self.stat,
                             trims=self.trims, inverted=self.inverted,
                             profile=self.profile, base_corr=round(self.base_corr, 2), esp32_age_s=self.esp32_age())]
@@ -423,18 +423,18 @@ class ArmBridge:
     def _cmd_home(self, data, owner):
         if self.motion is not None and self.motion[2] not in MANUAL_KINDS:
             return [self._reply("error", data, reason="busy")]
-        self.base_corr = 0.0   # home is the base's reference again (the sim's Zero slip)
+        home = self._home()
         if not self.known:
             # After an ESP32 reset the arm's pose is unknown: home directly; the ESP32 limits the speed.
-            self.cmd = list(HOME)
+            self.cmd = list(home)
             self.known = True
             # ponytail: motion_done after the slowest full travel (Arm B 180 deg at 30 deg/s), not a measured arrival.
-            return [self._reply("ack", data, motion_s=self._start(owner, data, "HOME", [(list(HOME), UNKNOWN_HOME_S)]))]
-        way = plan(to_sim(self.cmd), to_sim(HOME))
+            return [self._reply("ack", data, motion_s=self._start(owner, data, "HOME", [(home, UNKNOWN_HOME_S)]))]
+        way = self._plan(self.cmd, home)
         if way is None:
             return [self._reply("error", data, reason="tank")]
         # motion_s: the app waits that long (+5 s) for motion_done before calling HOME failed (0241)
-        return [self._reply("ack", data, motion_s=self._start(owner, data, "HOME", [(from_sim(w, HOME[0]), 0.0) for w in way]))]
+        return [self._reply("ack", data, motion_s=self._start(owner, data, "HOME", [(w, 0.0) for w in way]))]
 
     def _cmd_move_to_bin(self, data, owner):
         name = data.get("bin")
@@ -469,17 +469,17 @@ class ArmBridge:
             return [self._reply("error", data, reason="pose_unknown")]
         if self.motion is not None and self.motion[2] != "ARM_POSE":
             return [self._reply("error", data, reason="busy")]
-        legs, at = [], to_sim(self.cmd)
+        legs, at = [], self.cmd
         lo, hi = base_range_centred()   # later steps keep the correction, even past the ends
         for goal, hold, prof, tag in steps:   # each step through the planner, as the sim plays a sequence
             goal, prof = list(goal), slow_base(prof)
             goal[BASE] = min(hi, max(lo, goal[BASE] + self.base_corr))   # every later step keeps the slip correction
-            way = plan(at, to_sim(goal))
+            way = self._plan(at, goal)
             if way is None:
                 return [self._reply("error", data, reason="tank")]
             # the planner's extra legs (arm first / base first) move at the step's profile too
-            legs += [(from_sim(w, goal[0]), 0.0, prof, None) for w in way[:-1]] + [(goal, hold, prof, tag)]
-            at = to_sim(goal)
+            legs += [(w, 0.0, prof, None) for w in way[:-1]] + [(goal, hold, prof, tag)]
+            at = goal
         self._start(owner, data, kind, legs)
         self.pending_bin = at_bin
         return [self._reply("ack", data)]
@@ -593,6 +593,27 @@ class ArmBridge:
             return self._align_end(a, "blocked", err)
         a.update(moves=a["moves"] + 1, last_err=err, last_step=new - old, deadline=now + ALIGN_WAIT_S)
         return False
+
+    def _home(self):
+        """HOME with the base's slip correction (0248): the step count is off by it at home too, so going
+        back to a plain 90 turned a correctly returned base away from home after every sort."""
+        home = list(HOME)
+        home[BASE] += self.base_corr
+        return home
+
+    def _plan(self, start, goal):
+        """plan() for servo poses that carry base_corr (0248): the tank stands where the base really points, so
+        it is checked without the correction. With it, a 14 deg slip refused every next sort ("tank")."""
+        true = [list(start), list(goal)]
+        for p in true:
+            p[BASE] -= self.base_corr
+        way = plan(to_sim(true[0]), to_sim(true[1]))
+        if way is None:
+            return None
+        way = [from_sim(w, goal[0]) for w in way]
+        for p in way:
+            p[BASE] += self.base_corr
+        return way
 
     def _at(self, pose):
         return all(abs(a - b) < 0.05 for a, b in zip(self.cmd, pose))

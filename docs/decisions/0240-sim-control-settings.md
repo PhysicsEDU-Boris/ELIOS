@@ -227,7 +227,7 @@ otherwise: step = clamp(GAIN × err, ±MAX_STEP); base_corr = clamp(base_corr + 
 
 - `base_corr` is added to Arm Base on every later step, tagged or not, until a tagged step measures
   it again or the user clears it ("Zero slip"). Keep it across sequences; reset it on ESP32 `BOOT`
-  and on HOME.
+  and on HOME (HOME keeps it since 0248).
 - While a centred step holds, keep watching; if the tag drifts past `RETRIGGER`, centre again.
 - Every corrected goal goes through the tank planner. If the base is at its limit, stop and report.
 - Report to the app in `motion_done` / `STATUS`: `centred`, `err_deg`, `base_corr`.

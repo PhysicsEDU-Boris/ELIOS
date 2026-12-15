@@ -281,6 +281,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
       robot.handleMessage(msg);
       _track.onMessage(msg);
       if (msg['event'] == 'arm_pose') return;
+      _arm.readBaseCorr(msg);
       final servo = ArmPose.servoFrom(msg['servo']);
       final reply = RobotReply.fromJson(msg);
       if (reply?.kind == ReplyKind.error && reply!.seq == _arm.movingSeq) {

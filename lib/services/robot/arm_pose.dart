@@ -100,6 +100,16 @@ class ArmPose {
   /// student to line the hand up over the bin (the gears slipped and the base stopped short), else 0.
   double baseSlack = 0;
 
+  /// Degrees the base's step count is off after a gear slip, measured by the MaixCAM2 at the bin's tag
+  /// (`base_corr` in its STATUS and motion_done). The real home is this far from 90 (0248).
+  double baseCorr = 0;
+
+  void readBaseCorr(Map<String, dynamic> msg) {
+    if (msg['base_corr'] case final num v) baseCorr = v.toDouble();
+  }
+
+  ServoPose get homePose => [...armHome]..[_base] += baseCorr;
+
   ServoPose _goal = [...armHome];
   bool _known = true;
 
@@ -155,7 +165,7 @@ class ArmPose {
           ? [for (final v in raw) (v as num).toDouble()]
           : null;
   void markHome() {
-    _goal = [...armHome];
+    _goal = homePose;
     _known = true;
     movingSeq = null;
   }
@@ -209,7 +219,7 @@ class ArmPose {
   double get gripperWidth =>
       ((gripOpenServo - _goal[_gripper]) / (gripOpenServo - gripClosedServo) * 100).clamp(0, 100).toDouble();
 
-  ArmMove home() => plan(armHome);
+  ArmMove home() => plan(homePose);
 
   /// Wrist yaw / pitch faders (0241): the servo itself across its range, like the sim's Joints tab
   /// sliders. Height and Reach then keep the tool angle these leave.

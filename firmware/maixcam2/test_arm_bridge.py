@@ -619,8 +619,61 @@ class TagCentring(unittest.TestCase):
         self.assertAlmostEqual(done["base_corr"], 6.0, delta=ab.ALIGN_TOL_DEG)
         self.assertAlmostEqual(done["servo"][ab.BASE], RAISED[ab.BASE] + arm.base_corr, places=6)
         self.assertEqual(arm.handle({"cmd": "STATUS", "seq": 2})[0]["base_corr"], round(arm.base_corr, 2))
-        arm.handle({"cmd": "HOME", "seq": 3})
-        self.assertEqual(arm.base_corr, 0.0, "HOME clears the slip correction")
+
+    def sort_home(self, slip):
+        """A sort of a base that slipped, ended as the app ends it: DROP, then HOME."""
+        arm, _ = self.play(slip=slip)
+        corr = arm.base_corr
+        arm.on_tags([4])
+        arm.handle({"cmd": "DROP", "seq": 2}, "app")
+        self.finish(arm)
+        arm.handle({"cmd": "HOME", "seq": 3}, "app")
+        self.finish(arm)
+        return arm, corr
+
+    def finish(self, arm):
+        for _ in range(int(60 / ab.TICK_S)):
+            arm.clock.t += ab.TICK_S
+            arm.handle({"cmd": "HEARTBEAT"})
+            if any(r["event"] == "motion_done" for _, r in arm.tick()):
+                return
+        self.fail("no motion_done")
+
+    def test_home_after_a_sort_keeps_the_correction(self):
+        for slip in (6.0, -6.0):
+            arm, corr = self.sort_home(slip)
+            self.assertAlmostEqual(corr, slip, delta=ab.ALIGN_TOL_DEG)
+            self.assertAlmostEqual(arm.cmd[ab.BASE], ab.HOME[ab.BASE] + corr, places=6, msg="the real home")
+            self.assertEqual(arm.cmd[:ab.BASE], ab.HOME[:ab.BASE])
+            st = arm.handle({"cmd": "STATUS", "seq": 4})[0]
+            self.assertTrue(st["at_home"])
+            self.assertEqual(st["base_corr"], round(corr, 2))
+
+    def test_the_next_sort_starts_from_the_correction_without_adding_it_twice(self):
+        arm, corr = self.sort_home(6.0)
+        arm.handle({"cmd": "MOVE_TO_BIN", "seq": 5, "bin": "b3"}, "app")
+        goal = arm.legs[-1][0] if arm.legs else arm.leg[1]
+        self.assertAlmostEqual(goal[ab.BASE], RAISED[ab.BASE] + corr, places=6)
+
+    def test_no_correction_makes_the_saved_sorts_refuse(self):
+        seqs = ab.load_sequences(HERE / "bin_sequences.json")
+        for name in seqs:
+            for corr in range(-30, 31, 5):
+                arm, clock, _, _ = rig(sequences=seqs)
+                arm.base_corr = float(corr)
+                arm.cmd = arm._home()
+                for cmd in ("MOVE_TO_BIN", "DROP", "HOME"):
+                    arm.on_tags([ab.BIN_TAG_IDS[name]])
+                    r = arm.handle({"cmd": cmd, "seq": 1, "bin": name}, "app")[0]
+                    self.assertEqual(r["event"], "ack", (name, corr, cmd, r))
+                    self.finish(arm)
+                self.assertAlmostEqual(arm.cmd[ab.BASE], ab.HOME[ab.BASE] + corr, places=6)
+
+    def test_an_esp32_reset_clears_the_correction(self):
+        arm, _ = self.sort_home(6.0)
+        arm.on_line("BOOT POWERON")
+        arm.handle({"cmd": "HOME", "seq": 5}, "app")
+        self.assertEqual((arm.base_corr, arm.cmd), (0.0, ab.HOME))
 
     def test_a_turn_the_wrong_way_is_undone_and_it_turns_the_other_way(self):
         # #159 take 3: a wrong AZ_SIGN turned the base away from the bin and centring gave up (diverged)
