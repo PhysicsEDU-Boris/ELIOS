@@ -262,8 +262,10 @@ void main() {
       expect(images.single, orderedEquals(clean), reason: 'the paired clean image, not the preview');
       expect(prompt, contains('tidak ada sampah'));
       expect(prompt, contains('penjepit robot'), reason: 'the arm and gripper in view are not the item (0240)');
-      identify.complete('{"item":"botol plastik","category":"anorganik","box_2d":[0,0,500,500]}');
+      expect(prompt, contains('"mass_g"'), reason: 'the arm physics starts at the estimated mass (0246)');
+      identify.complete('{"item":"botol plastik","category":"anorganik","mass_g":23.4,"box_2d":[0,0,500,500]}');
       final answer = await pending;
+      expect(answer.lock!.result.massG, 23);
       expect(c.read(wasteQuizProvider).phase, WasteQuizPhase.idle, reason: 'LOCK opens no quiz');
       expect(answer.lock!.box, const Rect.fromLTRB(0, 0, .5, .5));
       expect(answer.lock!.photo, orderedEquals(cropToBox((clean, const Rect.fromLTRB(0, 0, .5, .5)))!));
@@ -288,6 +290,15 @@ void main() {
       identify.complete('{"item":"botol plastik","category":"anorganik"}');
       final lock = (await nobox).lock!;
       expect(lock.box, isNull);
+      expect(lock.result.massG, isNull);
+      for (final bad in ['"23 g"', '0', '-5', '90000']) {
+        identify = Completer<String?>();
+        final sent = images.length;
+        final odd = quiz.lockItem(frame);
+        await _until(() => images.length == sent + 1);
+        identify.complete('{"item":"botol plastik","category":"anorganik","mass_g":$bad}');
+        expect((await odd).lock!.result.massG, isNull, reason: bad);
+      }
       expect(lock.photo, orderedEquals(preview));
     });
 

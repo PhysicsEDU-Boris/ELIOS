@@ -81,16 +81,27 @@ void main() {
   testWidgets('changing the mass changes every result that depends on it', (t) async {
     await pumpPhone(t, _size, tab: ControlTab.arm, physicsOpen: true);
     expect(inside('result_weight', 'F = 0.196 N'), findsOneWidget);
-    expect(inside('result_torque', 'τ = 0.0244 N·m'), findsOneWidget);
-    expect(inside('result_work', 'W = 0.0413 J'), findsOneWidget);
+    expect(inside('result_torque', 'τ = 0.352 N·m'), findsOneWidget);
+    expect(inside('result_work', 'W = 0.0153 J'), findsOneWidget);
     expect(inside('result_pwm', 't = 1,349 µs'), findsOneWidget);
     for (var i = 0; i < 4; i++) {
       await t.tap(key('mass_more'));
       await t.pump();
     }
     expect(inside('result_weight', 'F = 0.392 N'), findsOneWidget);
-    expect(inside('result_torque', 'τ = 0.0488 N·m'), findsOneWidget);
+    expect(inside('result_torque', 'τ = 0.390 N·m'), findsOneWidget);
     expect(inside('result_pwm', 't = 1,349 µs'), findsOneWidget, reason: 'the angle does not depend on the mass');
+  });
+
+  testWidgets("the mass starts at Gemini's guess and says so until it is changed by hand", (t) async {
+    await pumpPhone(t, _size, tab: ControlTab.arm, physicsOpen: true, weighed: ('Plastic bottle', 23));
+    expect(find.text('23 g'), findsOneWidget);
+    expect(find.text(l10n.armPhysMassAi), findsOneWidget);
+    expect(inside('result_weight', l10n.armPhysWeightAi('Plastic bottle', '23')), findsOneWidget);
+    await t.tap(key('mass_more'));
+    await t.pump();
+    expect(find.text('28 g'), findsOneWidget);
+    expect(find.text(l10n.armPhysMassAi), findsNothing);
   });
 
   testWidgets('scrolling the explanation moves the tab and the drawing along', (t) async {

@@ -38,19 +38,24 @@ class ArmSimPainter extends CustomPainter {
     canvas.drawRect(Rect.fromLTRB(0, floorY, size.width, size.height), Paint()..color = p.borderSubtle);
     canvas.drawLine(Offset(0, floorY), Offset(size.width, floorY), line..color = p.borderStrong);
 
-    // The whole reach fits, whatever the pose: ~340 mm up from the shoulder and forward.
+    // ~340 mm up from the shoulder and forward fits; further out (the gripper adds 150 mm) zooms out.
     final shoulderY = floorY - _base;
     final originX = size.width * 0.27;
-    final scale = math.min((shoulderY - 16) / 340, (size.width - originX - 20) / 340);
-    final s = physics.points[1];
+    final s = physics.points[1], load = physics.load;
+    final scale = [
+      (shoulderY - 16) / math.max(340, load.z - s.z + 30),
+      (size.width - originX - 20) / math.max(340, load.x - s.x + 30),
+      (originX - 20) / math.max(100, s.x - load.x + 30),
+    ].reduce(math.min);
     Offset at(PlanePoint q) => Offset(originX + (q.x - s.x) * scale, shoulderY - (q.z - s.z) * scale);
 
-    if (topic == PhysicsTopic.work) _ghost(canvas, [for (final q in home.points) at(q)]);
+    if (topic == PhysicsTopic.work) _ghost(canvas, [for (final q in home.points.take(4)) at(q), at(home.load)]);
     final pts = [for (final q in physics.points) at(q)];
     final shoulder = pts[1], elbow = pts[2], wrist = pts[3];
     // The gripper points on past J5, away from the wrist.
     final aim = (pts[4] - pts[3]) / math.max((pts[4] - pts[3]).distance, 1e-6);
-    final hand = wrist + aim * 34;
+    final hand = at(load);
+    final jaw = (hand - wrist).distance;
 
     final ink = Paint()
       ..color = p.textSecondary
@@ -71,16 +76,16 @@ class ArmSimPainter extends CustomPainter {
             ..strokeCap = StrokeCap.round);
     }
     // Wrist and the two fingers, closer together the more the gripper is closed.
-    canvas.drawLine(wrist, wrist + aim * 16, ink..strokeWidth = 11);
+    canvas.drawLine(wrist, wrist + aim * jaw * 0.55, ink..strokeWidth = 11);
     final side = Offset(-aim.dy, aim.dx);
     final gap = 5 + 9 * ((physics.servo[0] - 60) / 120).clamp(0.0, 1.0);
-    final palm = wrist + aim * 18;
+    final palm = wrist + aim * jaw * 0.55;
     ink.strokeWidth = 4.5;
     for (final d in [-1.0, 1.0]) {
       final knuckle = palm + side * (gap * d);
       canvas
         ..drawLine(palm, knuckle, ink)
-        ..drawLine(knuckle, knuckle + aim * 15, ink);
+        ..drawLine(knuckle, knuckle + aim * jaw * 0.5, ink);
     }
     final joint = Paint()..color = ElioTokens.answerYellow;
     for (final (c, paint) in [(elbow, joint), (wrist, joint), (shoulder, Paint()..color = p.primary)]) {
@@ -93,20 +98,25 @@ class ArmSimPainter extends CustomPainter {
     switch (topic) {
       case PhysicsTopic.weight:
         _item(canvas, hand);
-        final tip = _force(canvas, wrist, floorY);
+        final tip = _force(canvas, hand, floorY);
         labels
           ..add('m = ${fmtNum(physics.massGrams)} g', hand + const Offset(22, 8), p.tertiaryText)
           ..add('F = ${fmtNum(physics.weightN, 3)} N', tip + const Offset(14, -16), p.errorText);
       case PhysicsTopic.torque:
         _item(canvas, hand);
-        final foot = Offset(wrist.dx, shoulder.dy);
-        _dash(canvas, wrist, foot, p.textSecondary);
-        final tip = _force(canvas, wrist, floorY);
-        _line(canvas, shoulder, wrist, p.tertiaryText, 3);
+        final foot = Offset(hand.dx, shoulder.dy);
+        _dash(canvas, hand, foot, p.textSecondary);
+        // The arm's own weight, drawn at its centre of mass.
+        final centre = at(physics.armCentre);
+        _arrow(canvas, centre, centre + const Offset(0, 62), p.secondaryText);
+        canvas.drawCircle(centre, 5, Paint()..color = p.secondaryText);
+        final tip = _force(canvas, hand, floorY);
+        _line(canvas, shoulder, hand, p.tertiaryText, 3);
         _line(canvas, shoulder, foot, p.primaryText, 4);
         _arc(canvas, shoulder, 30, -50, 60, p.secondaryText);
         labels
-          ..add('r', (shoulder + wrist) / 2 - const Offset(8, 8), p.tertiaryText)
+          ..add('r', (shoulder + hand) / 2 - const Offset(8, 8), p.tertiaryText)
+          ..add(l10n.armPhysArmForce(fmtNum(ArmPhysics.armGrams / 1000 * gravity, 2)), centre + const Offset(10, 30), p.secondaryText)
           ..add('τ', shoulder + const Offset(34, -34), p.secondaryText)
           ..add('r⊥ = ${fmtNum(physics.leverM * 100, 1)} cm', shoulder + const Offset(14, 12), p.primaryText)
           ..add('F = ${fmtNum(physics.weightN, 3)} N', tip + const Offset(14, -16), p.errorText);
@@ -133,15 +143,15 @@ class ArmSimPainter extends CustomPainter {
           ..add('L₂ ${fmtNum(ArmPhysics.foreMm, 1)}', (elbow + wrist) / 2 + const Offset(10, 14), p.textSecondary)
           ..add('r ${fmtNum(physics.r, 1)}', (shoulder + wrist) / 2 + const Offset(16, 6), p.tertiaryText);
       case PhysicsTopic.work:
-        final from = at(home.points[3]);
+        final from = at(home.load);
         _item(canvas, hand);
-        final x = math.min(math.max(wrist.dx, from.dx) + 46, size.width - 110);
+        final x = math.min(math.max(hand.dx, from.dx) + 34, size.width - 110);
         _dash(canvas, from, Offset(x + 8, from.dy), p.textSecondary);
-        _dash(canvas, wrist, Offset(x + 8, wrist.dy), p.textSecondary);
-        if ((from.dy - wrist.dy).abs() > 6) _arrow(canvas, Offset(x, from.dy), Offset(x, wrist.dy), p.primaryText);
+        _dash(canvas, hand, Offset(x + 8, hand.dy), p.textSecondary);
+        if ((from.dy - hand.dy).abs() > 6) _arrow(canvas, Offset(x, from.dy), Offset(x, hand.dy), p.primaryText);
         labels
           ..add('HOME', from + const Offset(-20, 14), p.textSecondary)
-          ..add('Δh = ${fmtNum(physics.liftM * 100, 1)} cm', Offset(x + 10, (from.dy + wrist.dy) / 2 - 9), p.primaryText);
+          ..add('Δh = ${fmtNum(physics.liftM * 100, 1)} cm', Offset(x + 10, (from.dy + hand.dy) / 2 - 9), p.primaryText);
       case PhysicsTopic.pwm:
         labels.add(l10n.armPhysServoAngle(fmtNum(physics.shoulderServo, 1)), shoulder + const Offset(44, -38), p.primaryText);
     }
@@ -151,10 +161,10 @@ class ArmSimPainter extends CustomPainter {
       RRect.fromRectAndRadius(Rect.fromLTWH(hand.dx - 12, hand.dy - 8, 24, 48), const Radius.circular(8)),
       Paint()..color = ElioTokens.answerBlue.withValues(alpha: 0.75));
 
-  /// The weight, from the wrist: longer for a heavier item. Returns the arrow's tip.
-  Offset _force(Canvas canvas, Offset wrist, double floorY) {
-    final tip = Offset(wrist.dx, math.min(wrist.dy + (70 + physics.massGrams * 0.5).clamp(70, 190), floorY + 30));
-    _arrow(canvas, wrist, tip, p.error);
+  /// The weight, from the item: longer for a heavier item. Returns the arrow's tip.
+  Offset _force(Canvas canvas, Offset from, double floorY) {
+    final tip = Offset(from.dx, math.min(from.dy + (70 + physics.massGrams * 0.5).clamp(70, 190), floorY + 30));
+    _arrow(canvas, from, tip, p.error);
     return tip;
   }
 

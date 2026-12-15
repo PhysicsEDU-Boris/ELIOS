@@ -1,8 +1,8 @@
 /// The physics shown in "Arm physics" (decision 0246), worked out from the arm's commanded pose:
 /// weight, shoulder torque, inverse kinematics, work and servo PWM. Pure Dart.
 ///
-/// Angles are in the arm's own plane: 0 is straight forward, 90 straight up. The load acts at the
-/// wrist (J4, the point the kinematics solve for); the arm's own weight is not included.
+/// Angles are in the arm's own plane: 0 is straight forward, 90 straight up. The kinematics solve
+/// for the wrist (J4); the waste hangs further out, between the fingertips ([load]).
 library;
 
 import 'dart:math' as math;
@@ -21,6 +21,32 @@ double servoPulseUs(double deg) => pulseMinUs + deg / 180 * (pulseMaxUs - pulseM
 /// A point in the arm's plane, mm: [x] forward from the base's centre, [z] up from its foot.
 typedef PlanePoint = ({double x, double z});
 
+/// One MG996R at stall on 4.8 V: 9.4 kgf·cm (Handson Technology datasheet). Two share the shoulder.
+/// ponytail: the supply voltage was never measured; on 6 V it is 11 kgf·cm.
+const servoStallNm = 9.4 * gravity / 100, shoulderStallNm = 2 * servoStallNm;
+
+/// What the shoulder has to hold besides the waste. The shoulder servos sit on the axis and the base
+/// (about 55 g of the 236 g plate) does not move, so neither counts.
+enum ArmPart { upper, camera, fore, servos, gripper }
+
+/// Grams and place of the moving parts (owner, 15 Dec 2026). The place is at HOME in [PlanePoint]
+/// terms, from robotic_hand_sim's parts. [link]: 2 upper arm, 3 forearm, 4 gripper.
+/// ponytail: the 236 g print is split by 3D volume (base 55 / upper 134 / fore 47); weigh the parts
+/// to replace it.
+const _parts = <({ArmPart part, double grams, double x, double z, int link})>[
+  (part: ArmPart.upper, grams: 134, x: 1.4, z: 134.7, link: 2),
+  (part: ArmPart.camera, grams: 100, x: -14.8, z: 120.3, link: 2),
+  (part: ArmPart.servos, grams: 55, x: 42.5, z: 230, link: 2), // elbow
+  (part: ArmPart.fore, grams: 47, x: 42.5, z: 174.4, link: 3),
+  (part: ArmPart.servos, grams: 55, x: 42.5, z: 90, link: 3), // wrist pitch
+  (part: ArmPart.servos, grams: 55, x: 83.5, z: 90, link: 4), // wrist yaw
+  (part: ArmPart.servos, grams: 55, x: 123.5, z: 90, link: 4), // gripper
+  (part: ArmPart.gripper, grams: 72, x: 107.5, z: 90, link: 4),
+];
+
+/// Wrist to the middle of the gripped item: 138 mm with the jaws open, 164 mm closed.
+const gripMm = 150.0;
+
 class ArmPhysics {
   ArmPhysics(this.servo, {required this.massGrams}) : points = _plane(servo);
 
@@ -31,6 +57,23 @@ class ArmPhysics {
   final List<PlanePoint> points;
 
   static final _home = _plane(armHome);
+  static final _homeSim = armToSim(armHome);
+
+  /// Where a point fixed to [link] at HOME (x, z) is now.
+  PlanePoint _at(int link, double x, double z) {
+    final sim = armToSim(servo);
+    var tilt = 0.0;
+    for (var j = 1; j < link; j++) {
+      tilt += sim[j] - _homeSim[j];
+    }
+    final a = tilt * math.pi / 180, from = _home[link - 1], to = points[link - 1];
+    final dx = x - from.x, dz = z - from.z;
+    return (x: to.x + dx * math.cos(a) + dz * math.sin(a), z: to.z - dx * math.sin(a) + dz * math.cos(a));
+  }
+
+  /// The middle of the gripped item.
+  late final PlanePoint load = _at(4, _home[3].x + gripMm, _home[3].z);
+  static final _homeLoad = ArmPhysics(armHome, massGrams: 0).load;
 
   static List<PlanePoint> _plane(ServoPose s) {
     final joints = armToSim(s)..[0] = 0; // the base only turns the plane
@@ -70,13 +113,38 @@ class ArmPhysics {
   double get elbowServo => servo[3];
 
   // Torque about the shoulder
-  double get leverM => rx.abs() / 1000;
-  double get torqueNm => leverM * weightN;
+  double _lever(PlanePoint p) => (p.x - points[1].x) / 1000;
+  double get leverM => _lever(load).abs();
+
+  /// From the waste and from the arm itself; positive turns the arm down towards the front.
+  double get wasteTorqueNm => _lever(load) * weightN;
+  late final armTorqueNm = ArmPart.values.fold(0.0, (sum, p) => sum + partTorqueNm(p));
+  double partTorqueNm(ArmPart part) => _parts
+      .where((p) => p.part == part)
+      .fold(0.0, (sum, p) => sum + p.grams / 1000 * gravity * _lever(_at(p.link, p.x, p.z)));
+  static double partGrams(ArmPart part) =>
+      _parts.where((p) => p.part == part).fold(0.0, (sum, p) => sum + p.grams);
+  static final double armGrams = _parts.fold(0.0, (sum, p) => sum + p.grams);
+
+  /// The point all of the arm's weight can be drawn at.
+  PlanePoint get armCentre {
+    var x = 0.0, z = 0.0;
+    for (final p in _parts) {
+      final at = _at(p.link, p.x, p.z);
+      x += at.x * p.grams;
+      z += at.z * p.grams;
+    }
+    return (x: x / armGrams, z: z / armGrams);
+  }
+
+  /// What the shoulder servos must hold, and its share of what they can at most.
+  double get torqueNm => (wasteTorqueNm + armTorqueNm).abs();
+  double get servoShare => torqueNm / shoulderStallNm;
   double torqueAt(double metres) => metres * weightN;
 
   // Work against gravity since HOME
-  static double get homeHeightM => _home[3].z / 1000;
-  double get heightM => points[3].z / 1000;
+  static double get homeHeightM => _homeLoad.z / 1000;
+  double get heightM => load.z / 1000;
   double get liftM => heightM - homeHeightM;
   double get workJ => weightN * liftM;
   double get energyHomeJ => weightN * homeHeightM;

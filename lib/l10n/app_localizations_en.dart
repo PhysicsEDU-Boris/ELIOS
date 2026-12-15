@@ -7146,6 +7146,56 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get armPhysMassAi => 'Gemini\'s guess';
+
+  @override
+  String armPhysWeightAi(String mass, String item) {
+    return 'Gemini guessed $mass g from the photo of $item. Weigh it for the real value.';
+  }
+
+  @override
+  String get armPhysTorqueWaste => 'Torque from the waste';
+
+  @override
+  String get armPhysTorqueArm => 'Torque from the arm';
+
+  @override
+  String get armPhysArmTitle => 'The arm has weight too';
+
+  @override
+  String armPhysArmBody(String mass) {
+    return 'The shoulder also holds up every moving part, $mass g in all. Each part gets its own distance and its own torque. The printed parts are split by their 3D volume, so this is an estimate. A negative value means the part hangs behind the shoulder and helps to lift.';
+  }
+
+  @override
+  String get armPhysPartUpper => 'Upper arm';
+
+  @override
+  String get armPhysPartFore => 'Forearm';
+
+  @override
+  String get armPhysPartServos => '4 servos';
+
+  @override
+  String get armPhysPartGripper => 'Gripper';
+
+  @override
+  String armPhysArmForce(String force) {
+    return 'Arm $force N';
+  }
+
+  @override
+  String get armPhysServoTitle => 'Are the servos strong enough?';
+
+  @override
+  String get armPhysServoMax => 'At most';
+
+  @override
+  String armPhysServoBody(String one, String pair, String percent) {
+    return 'One MG996R stalls at 9.4 kgf·cm on 4.8 V, which is $one N·m (datasheet). The two shoulder servos together reach $pair N·m. Holding this pose takes $percent% of that. Stall is the point where a servo cannot turn any more, so keep well below it: moving the arm takes more torque than holding it still.';
+  }
+
+  @override
   String get armPhysTorqueTitle => 'Torque needed';
 
   @override
@@ -7160,7 +7210,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get armPhysTorqueNote =>
-      'The least torque that holds the waste. The arm\'s own weight is not included.';
+      'The arm and the waste together. This is what the shoulder must hold to stay still.';
 
   @override
   String get armPhysTorqueWhy => 'Why this much?';
@@ -7175,7 +7225,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get armPhysTorqueFarBody =>
-      'Twice the distance means twice the torque. Lifting the arm straight up does not change the torque, because the horizontal distance stays the same.';
+      'These are for the waste alone. Twice the distance means twice the torque. Lifting the arm straight up does not change the torque, because the horizontal distance stays the same.';
 
   @override
   String get armPhysIkTitle => 'Inverse kinematics';

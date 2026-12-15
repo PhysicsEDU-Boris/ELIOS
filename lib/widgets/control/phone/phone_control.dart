@@ -42,6 +42,8 @@ class PhoneControlLayout extends StatelessWidget {
     this.physicsOpen = false,
     required this.onPhysics,
     required this.armPose,
+    this.itemName,
+    this.itemMassGrams,
     this.armSource = ArmSimSource.robot,
     required this.stopped,
     required this.stopReason,
@@ -121,6 +123,10 @@ class PhoneControlLayout extends StatelessWidget {
   final bool physicsOpen;
   final ValueChanged<bool> onPhysics;
   final ServoPose armPose;
+
+  /// The locked item and Gemini's estimate of its mass.
+  final String? itemName;
+  final double? itemMassGrams;
   final ArmSimSource armSource;
   final bool stopped;
   final String? stopReason;
@@ -287,6 +293,8 @@ class PhoneControlLayout extends StatelessWidget {
   /// STOP while the arm can move with its card closed; GO after a stop.
   Widget _physics(BuildContext context) => ArmPhysicsView(
     servo: armPose,
+    itemName: itemName,
+    itemMassGrams: itemMassGrams,
     source: armSource,
     frame: link == ControlLink.connected ? frame : null,
     stop: link == ControlLink.connected && (stopped || armSource != ArmSimSource.robot)

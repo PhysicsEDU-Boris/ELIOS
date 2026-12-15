@@ -95,6 +95,9 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
   /// LOCK (0181): the AI's answer shown on the video until UNLOCK or the next LOCK.
   LockedItem? _locked;
 
+  /// The last locked item, with Gemini's mass estimate. Kept after the lock clears: the arm carries it then.
+  PhotoIdentification? _weighed;
+
   /// The camera tracker's box for [_locked] (0182), as fractions; null until the first one.
   Rect? _trackBox;
   DateTime? _trackSeenAt;
@@ -1034,6 +1037,8 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
       physicsOpen: _physicsOpen,
       onPhysics: _openPhysics,
       armPose: arm.goal,
+      itemName: _weighed == null ? null : ScannedWaste.fromLabel(_weighed!.item!).displayName,
+      itemMassGrams: _weighed?.massG,
       armSource: !_gate.linkUp
           ? ArmSimSource.simulation
           : _arm.movingSeq != null || _gate.isHoming || (_binRun?.busy ?? false)
@@ -1240,6 +1245,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
     setState(() {
       _locking = false;
       _locked = lock;
+      if (lock != null) _weighed = lock.result;
       _trackBox = null;
       _trackSeenAt = null;
     });

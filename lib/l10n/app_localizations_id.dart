@@ -7050,6 +7050,56 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get armPhysMassAi => 'Perkiraan Gemini';
+
+  @override
+  String armPhysWeightAi(String mass, String item) {
+    return 'Gemini memperkirakan $mass g dari foto $item. Timbang sampahnya untuk nilai sebenarnya.';
+  }
+
+  @override
+  String get armPhysTorqueWaste => 'Torsi dari sampah';
+
+  @override
+  String get armPhysTorqueArm => 'Torsi dari lengan';
+
+  @override
+  String get armPhysArmTitle => 'Lengan juga punya berat';
+
+  @override
+  String armPhysArmBody(String mass) {
+    return 'Bahu juga menahan semua bagian yang bergerak, total $mass g. Setiap bagian punya jarak dan torsinya sendiri. Massa bagian cetak dibagi menurut volume 3D, jadi ini perkiraan. Nilai negatif berarti bagian itu berada di belakang bahu dan membantu mengangkat.';
+  }
+
+  @override
+  String get armPhysPartUpper => 'Lengan atas';
+
+  @override
+  String get armPhysPartFore => 'Lengan bawah';
+
+  @override
+  String get armPhysPartServos => '4 servo';
+
+  @override
+  String get armPhysPartGripper => 'Penjepit';
+
+  @override
+  String armPhysArmForce(String force) {
+    return 'Lengan $force N';
+  }
+
+  @override
+  String get armPhysServoTitle => 'Apakah servonya cukup kuat?';
+
+  @override
+  String get armPhysServoMax => 'Maksimum';
+
+  @override
+  String armPhysServoBody(String one, String pair, String percent) {
+    return 'Satu MG996R macet pada 9,4 kgf·cm dengan tegangan 4,8 V, yaitu $one N·m (lembar data). Dua servo bahu bersama mencapai $pair N·m. Menahan pose ini memakai $percent% dari nilai itu. Macet berarti servo tidak sanggup berputar lagi, jadi pakailah jauh di bawahnya: menggerakkan lengan butuh torsi lebih besar daripada menahannya diam.';
+  }
+
+  @override
   String get armPhysTorqueTitle => 'Torsi yang dibutuhkan';
 
   @override
@@ -7064,7 +7114,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get armPhysTorqueNote =>
-      'Torsi minimum untuk menahan sampah, belum termasuk berat lengan.';
+      'Lengan dan sampah bersama. Inilah yang harus ditahan bahu agar lengan diam.';
 
   @override
   String get armPhysTorqueWhy => 'Mengapa sebesar itu?';
@@ -7079,7 +7129,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get armPhysTorqueFarBody =>
-      'Jarak dua kali lebih jauh berarti torsi dua kali lebih besar. Menaikkan lengan lurus ke atas tidak mengubah torsi, karena jarak mendatarnya tetap.';
+      'Angka ini untuk sampahnya saja. Jarak dua kali lebih jauh berarti torsi dua kali lebih besar. Menaikkan lengan lurus ke atas tidak mengubah torsi, karena jarak mendatarnya tetap.';
 
   @override
   String get armPhysIkTitle => 'Kinematika balik';

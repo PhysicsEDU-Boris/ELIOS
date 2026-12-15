@@ -12313,6 +12313,90 @@ abstract class AppLocalizations {
   /// **'Example for {mass} g of waste. Weigh yours, then change the mass in the simulator.'**
   String armPhysWeightNote(String mass);
 
+  /// No description provided for @armPhysMassAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Gemini\'s guess'**
+  String get armPhysMassAi;
+
+  /// No description provided for @armPhysWeightAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Gemini guessed {mass} g from the photo of {item}. Weigh it for the real value.'**
+  String armPhysWeightAi(String mass, String item);
+
+  /// No description provided for @armPhysTorqueWaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Torque from the waste'**
+  String get armPhysTorqueWaste;
+
+  /// No description provided for @armPhysTorqueArm.
+  ///
+  /// In en, this message translates to:
+  /// **'Torque from the arm'**
+  String get armPhysTorqueArm;
+
+  /// No description provided for @armPhysArmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The arm has weight too'**
+  String get armPhysArmTitle;
+
+  /// No description provided for @armPhysArmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The shoulder also holds up every moving part, {mass} g in all. Each part gets its own distance and its own torque. The printed parts are split by their 3D volume, so this is an estimate. A negative value means the part hangs behind the shoulder and helps to lift.'**
+  String armPhysArmBody(String mass);
+
+  /// No description provided for @armPhysPartUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'Upper arm'**
+  String get armPhysPartUpper;
+
+  /// No description provided for @armPhysPartFore.
+  ///
+  /// In en, this message translates to:
+  /// **'Forearm'**
+  String get armPhysPartFore;
+
+  /// No description provided for @armPhysPartServos.
+  ///
+  /// In en, this message translates to:
+  /// **'4 servos'**
+  String get armPhysPartServos;
+
+  /// No description provided for @armPhysPartGripper.
+  ///
+  /// In en, this message translates to:
+  /// **'Gripper'**
+  String get armPhysPartGripper;
+
+  /// No description provided for @armPhysArmForce.
+  ///
+  /// In en, this message translates to:
+  /// **'Arm {force} N'**
+  String armPhysArmForce(String force);
+
+  /// No description provided for @armPhysServoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Are the servos strong enough?'**
+  String get armPhysServoTitle;
+
+  /// No description provided for @armPhysServoMax.
+  ///
+  /// In en, this message translates to:
+  /// **'At most'**
+  String get armPhysServoMax;
+
+  /// No description provided for @armPhysServoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'One MG996R stalls at 9.4 kgf·cm on 4.8 V, which is {one} N·m (datasheet). The two shoulder servos together reach {pair} N·m. Holding this pose takes {percent}% of that. Stall is the point where a servo cannot turn any more, so keep well below it: moving the arm takes more torque than holding it still.'**
+  String armPhysServoBody(String one, String pair, String percent);
+
   /// No description provided for @armPhysTorqueTitle.
   ///
   /// In en, this message translates to:
@@ -12340,7 +12424,7 @@ abstract class AppLocalizations {
   /// No description provided for @armPhysTorqueNote.
   ///
   /// In en, this message translates to:
-  /// **'The least torque that holds the waste. The arm\'s own weight is not included.'**
+  /// **'The arm and the waste together. This is what the shoulder must hold to stay still.'**
   String get armPhysTorqueNote;
 
   /// No description provided for @armPhysTorqueWhy.
@@ -12364,7 +12448,7 @@ abstract class AppLocalizations {
   /// No description provided for @armPhysTorqueFarBody.
   ///
   /// In en, this message translates to:
-  /// **'Twice the distance means twice the torque. Lifting the arm straight up does not change the torque, because the horizontal distance stays the same.'**
+  /// **'These are for the waste alone. Twice the distance means twice the torque. Lifting the arm straight up does not change the torque, because the horizontal distance stays the same.'**
   String get armPhysTorqueFarBody;
 
   /// No description provided for @armPhysIkTitle.

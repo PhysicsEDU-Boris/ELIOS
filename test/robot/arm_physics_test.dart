@@ -1,5 +1,7 @@
 // Arm physics (0246): the numbers on screen, against values worked out by hand from the recorded
 // pose Left-Tank-New / Pose 2 (bin_sequences.json) and the thesis formulas.
+import 'dart:math' as math;
+
 import 'package:elio/services/robot/arm_physics.dart';
 import 'package:elio/services/robot/arm_pose.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,15 +27,41 @@ void main() {
     expect(p.alpha, closeTo(89.9, 0.1));
   });
 
-  test('torque is the horizontal distance times the weight; turning the base changes nothing', () {
-    expect(p.torqueNm, closeTo(0.0244, 5e-5));
+  // Worked out separately with the law of the lever on each part (decision 0246).
+  test('shoulder torque: the waste at the fingertips plus every moving part of the arm', () {
+    expect(p.leverM, closeTo(0.1946, 1e-4));
+    expect(p.wasteTorqueNm, closeTo(0.0382, 5e-5));
+    expect(p.armTorqueNm, closeTo(0.3130, 5e-4));
+    expect(p.torqueNm, closeTo(p.wasteTorqueNm + p.armTorqueNm, 1e-9));
+    expect(ArmPhysics.armGrams, 573); // 738 g less the two shoulder servos and the 55 g base
     expect(p.torqueAt(0.30), closeTo(0.0589, 5e-5));
-    expect(ArmPhysics([75, 90, 179.75, 75.93, 76.4, 0], massGrams: 20).torqueNm, closeTo(p.torqueNm, 1e-9));
+    final stretched = ArmPhysics([75, 90, 90, 13.71, 140, 90], massGrams: 20);
+    expect(stretched.torqueNm, closeTo(1.2609, 1e-3));
+    final turned = ArmPhysics([75, 90, 179.75, 75.93, 76.4, 0], massGrams: 20);
+    expect(turned.torqueNm, closeTo(p.torqueNm, 1e-9), reason: 'the base does not matter');
+  });
+
+  test('the centre of mass gives the same torque as the parts', () {
+    expect(ArmPhysics.armGrams / 1000 * gravity * (p.armCentre.x - p.points[1].x) / 1000, closeTo(p.armTorqueNm, 1e-9));
+  });
+
+  test('servo limit: 9.4 kgf cm each, and the arm never needs all of it', () {
+    expect(servoStallNm, closeTo(0.922, 5e-4));
+    expect(p.servoShare, closeTo(0.190, 2e-3));
+    var most = 0.0;
+    for (var a = 40.0; a <= 140; a += 5) {
+      for (var b = 0.0; b <= 180; b += 5) {
+        for (var w = 0.0; w <= 180; w += 10) {
+          most = math.max(most, ArmPhysics([75, 90, w, b, a, 90], massGrams: 20).servoShare);
+        }
+      }
+    }
+    expect(most, closeTo(0.71, 0.02));
   });
 
   test('work since HOME, and none at HOME', () {
-    expect(p.liftM, closeTo(0.2108, 2e-4));
-    expect(p.workJ, closeTo(0.0413, 1e-4));
+    expect(p.liftM, closeTo(0.0782, 2e-4));
+    expect(p.workJ, closeTo(0.0153, 1e-4));
     expect(p.workJ, closeTo(p.energyJ - p.energyHomeJ, 1e-9));
     expect(ArmPhysics(armHome, massGrams: 20).workJ, 0);
   });
