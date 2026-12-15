@@ -1,7 +1,7 @@
 # 0249: The robot's base turns clockwise; the 3D arm and the tag centring follow
 
 Date: 15 Dec 2026. Status: app part accepted (owner report); firmware part (1.5.1) installed 16 Dec
-(owner), not tested on the arm yet.
+(owner); robot test below.
 Changes 0240 section 5, 0245 and 0246.
 
 ## Why
@@ -33,3 +33,15 @@ gripper first; the Anorganik drop may have to be taught again, nearer its tag.
 
 - Why the sim's sense differs: motor direction, or the camera used while teaching.
 - Wrist Yaw's direction in the drawing: no recording shows it moving.
+
+## Robot test, 16 Dec 2026 (1.5.1, Anorganik)
+
+- Sorts 1-3: the base slipped and stopped roughly 50° short; neither tag was centred, DROP was refused each time.
+- Sort 4, after the owner tightened the base bolts: tag 4 +24.4°, tag 2 +20.2°, tag 4 on the way back +16.5°, each tag
+  within 0.3° of its line. 1.5.0 gave -20 / +19 / +30. The sign fix holds on the arm.
+- The item still fell into B3. The taught drop (base 270, the end of the range) has tag 2 about 16° right of centre, so
+  the DROP check passes there. 1.5.0 landed in Anorganik because its wrong sign overshot by about 30°.
+- The base still slips (owner heard clicking; the NEMA17 mount may have moved).
+- To do: fix the mount, move B3 and Anorganik about 30° towards home, record both again with the gripper over the
+  opening and the tag well in view, check the new tag signs, then install. Not tested: B3 and Organik with 1.5.1.
+- STOP (limp) keeps the ESP32's step count. After turning the base by hand, power-cycle with the marks lined up.
