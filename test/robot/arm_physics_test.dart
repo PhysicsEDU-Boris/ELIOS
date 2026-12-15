@@ -45,9 +45,9 @@ void main() {
     expect(ArmPhysics.armGrams / 1000 * gravity * (p.armCentre.x - p.points[1].x) / 1000, closeTo(p.armTorqueNm, 1e-9));
   });
 
-  test('servo limit: 9.4 kgf cm each, and the arm never needs all of it', () {
-    expect(servoStallNm, closeTo(0.922, 5e-4));
-    expect(p.servoShare, closeTo(0.190, 2e-3));
+  test('servo limit: 11 kgf cm each at 6 V, and the arm never needs all of it', () {
+    expect(servoStallNm, closeTo(1.079, 5e-4));
+    expect(p.servoShare, closeTo(0.163, 2e-3));
     var most = 0.0;
     for (var a = 40.0; a <= 140; a += 5) {
       for (var b = 0.0; b <= 180; b += 5) {
@@ -56,7 +56,32 @@ void main() {
         }
       }
     }
-    expect(most, closeTo(0.71, 0.02));
+    expect(most, closeTo(0.61, 0.02));
+  });
+
+  // Virtual work: turning only one joint by dθ changes the energy of the arm and waste by τ dθ.
+  test('every motor: its torque is the energy change per radian of that joint alone', () {
+    double energy(List<double> servo) {
+      final q = ArmPhysics(servo, massGrams: 20);
+      return (ArmPhysics.armGrams / 1000 * q.armCentre.z / 1000 + q.massKg * q.load.z / 1000) * gravity;
+    }
+
+    const step = 0.01, pose = <double>[75, 90, 120, 75.93, 76.4, 243];
+    final q = ArmPhysics(pose, massGrams: 20);
+    for (final (joint, servo) in [(ArmJoint.shoulder, 4), (ArmJoint.elbow, 3), (ArmJoint.wrist, 2)]) {
+      final up = [...pose]..[servo] += step, down = [...pose]..[servo] -= step;
+      final slope = (energy(up) - energy(down)) / (2 * step * math.pi / 180);
+      expect(q.jointTorqueNm(joint), closeTo(slope.abs(), 1e-5), reason: joint.name);
+      expect(q.jointTorqueNm(joint), greaterThan(0.05), reason: joint.name);
+    }
+    expect(q.jointTorqueNm(ArmJoint.shoulder), closeTo((q.wasteTorqueNm + q.armTorqueNm).abs(), 1e-12));
+  });
+
+  test('a level gripper: wrist motor holds the gripper, its servos and the waste', () {
+    final home = ArmPhysics(armHome, massGrams: 20);
+    // 55 g x 41 mm + 55 g x 81 mm + 72 g x 65 mm + 20 g x 150 mm
+    expect(home.jointTorqueNm(ArmJoint.wrist), closeTo((2255 + 4455 + 4680 + 3000) * 9.81e-6, 1e-6));
+    expect(home.jointWasteNm(ArmJoint.wrist), closeTo(0.02943, 1e-6));
   });
 
   test('work since HOME, and none at HOME', () {

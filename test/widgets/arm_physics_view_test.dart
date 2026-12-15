@@ -1,4 +1,9 @@
 // Arm physics (0246): the full-screen view over the phone Control screen.
+import 'dart:ui' show PictureRecorder;
+
+import 'package:elio/theme/elio_tokens.dart';
+import 'package:elio/services/robot/arm_pose.dart';
+import 'package:elio/services/robot/arm_physics.dart';
 import 'package:elio/l10n/l10n.dart';
 import 'package:elio/models/control_session.dart';
 import 'package:elio/services/elio_feedback.dart';
@@ -84,16 +89,25 @@ void main() {
     expect(inside('result_torque', 'τ = 0.352 N·m'), findsOneWidget);
     expect(inside('result_work', 'W = 0.0153 J'), findsOneWidget);
     expect(inside('result_pwm', 't = 1,349 µs'), findsOneWidget);
+    String motor(String j) => t
+        .widgetList<Text>(find.descendant(of: key('motor_$j'), matching: find.byType(Text)))
+        .last
+        .data!;
+    final before = {for (final j in ['shoulder', 'elbow', 'wrist']) j: motor(j)};
+    expect(before['shoulder'], startsWith('0.352 N·m'));
     for (var i = 0; i < 4; i++) {
       await t.tap(key('mass_more'));
       await t.pump();
     }
     expect(inside('result_weight', 'F = 0.392 N'), findsOneWidget);
     expect(inside('result_torque', 'τ = 0.390 N·m'), findsOneWidget);
+    for (final j in before.keys) {
+      expect(motor(j), isNot(before[j]), reason: j);
+    }
     expect(inside('result_pwm', 't = 1,349 µs'), findsOneWidget, reason: 'the angle does not depend on the mass');
   });
 
-  testWidgets("the mass starts at Gemini's guess and says so until it is changed by hand", (t) async {
+  testWidgets("the mass starts at Gemini's value and says so until it is changed by hand", (t) async {
     await pumpPhone(t, _size, tab: ControlTab.arm, physicsOpen: true, weighed: ('Plastic bottle', 23));
     expect(find.text('23 g'), findsOneWidget);
     expect(find.text(l10n.armPhysMassAi), findsOneWidget);
@@ -102,6 +116,31 @@ void main() {
     await t.pump();
     expect(find.text('28 g'), findsOneWidget);
     expect(find.text(l10n.armPhysMassAi), findsNothing);
+  });
+
+  test('the torque dials never cover each other, a joint, the waste or the camera, in any pose', () {
+    for (final size in const [Size(371, 338), Size(470, 412)]) {
+      for (final topic in [PhysicsTopic.torque, PhysicsTopic.kinematics]) {
+        for (var a = 40.0; a <= 140; a += 20) {
+          for (var b = 0.0; b <= 180; b += 20) {
+            for (var w = 0.0; w <= 180; w += 45) {
+              final painter = ArmSimPainter(
+                  physics: ArmPhysics([75, 90, w, b, a, 90], massGrams: 20),
+                  home: ArmPhysics(armHome, massGrams: 0),
+                  topic: topic,
+                  p: ElioTokens.light);
+              painter.paint(Canvas(PictureRecorder()), size);
+              expect(painter.dials, hasLength(3));
+              for (final (i, d) in painter.dials.indexed) {
+                final others = [...painter.dialsAvoid, ...painter.dials.skip(i + 1)];
+                expect(others.where(d.overlaps), isEmpty, reason: '$size $topic Arm A $a, Arm B $b, pitch $w, dial $i');
+                expect((Offset.zero & size).contains(d.bottomRight), isTrue);
+              }
+            }
+          }
+        }
+      }
+    }
   });
 
   testWidgets('scrolling the explanation moves the tab and the drawing along', (t) async {

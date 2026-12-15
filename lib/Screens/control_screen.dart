@@ -95,7 +95,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
   /// LOCK (0181): the AI's answer shown on the video until UNLOCK or the next LOCK.
   LockedItem? _locked;
 
-  /// The last locked item, with Gemini's mass estimate. Kept after the lock clears: the arm carries it then.
+  /// The last locked item, with its mass from Gemini. Kept after the lock clears: the arm carries it then.
   PhotoIdentification? _weighed;
 
   /// The camera tracker's box for [_locked] (0182), as fractions; null until the first one.

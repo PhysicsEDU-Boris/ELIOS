@@ -7146,11 +7146,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get armPhysMassAi => 'Gemini\'s guess';
+  String get armPhysMassAi => 'Mass from Gemini';
 
   @override
   String armPhysWeightAi(String mass, String item) {
-    return 'Gemini guessed $mass g from the photo of $item. Weigh it for the real value.';
+    return 'Gemini recognised $item and gave its mass: $mass g.';
   }
 
   @override
@@ -7192,8 +7192,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String armPhysServoBody(String one, String pair, String percent) {
-    return 'One MG996R stalls at 9.4 kgf·cm on 4.8 V, which is $one N·m (datasheet). The two shoulder servos together reach $pair N·m. Holding this pose takes $percent% of that. Stall is the point where a servo cannot turn any more, so keep well below it: moving the arm takes more torque than holding it still.';
+    return 'One MG996R stalls at 11 kgf·cm on 6 V, which is $one N·m (datasheet). The two shoulder servos together reach $pair N·m. Holding this pose takes $percent% of that. Stall is the point where a servo cannot turn any more, so keep well below it: moving the arm takes more torque than holding it still.';
   }
+
+  @override
+  String get armPhysWrist => 'Wrist';
+
+  @override
+  String get armPhysMotorsTitle => 'Torque of every motor';
+
+  @override
+  String get armPhysMotorsBody =>
+      'Each joint holds up everything beyond it: the shoulder carries the whole arm, the wrist only the gripper and the waste. The needles on the drawing show how much of each motor\'s most is in use.';
+
+  @override
+  String get armPhysMotorWaste => 'from the waste';
+
+  @override
+  String get armPhysMotorsNote =>
+      'The waste is light, so the needles move little when it changes; the arm\'s own weight is most of the load. The base and the yaw joint read almost zero: gravity does not turn the arm around their axes.';
 
   @override
   String get armPhysTorqueTitle => 'Torque needed';

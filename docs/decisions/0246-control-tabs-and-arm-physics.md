@@ -24,14 +24,15 @@ the physics of the arm, which the thesis teaches.
    any push of the sticks cancels it.
 4. **Arm physics** (green tab on the Arm tab): the arm from the side in its commanded pose beside one
    scrolling explanation: weight, torque, inverse kinematics, work, PWM, each with the numbers of that pose
-   (`ArmPhysics`, link lengths and servo zero points from `arm_kinematics.dart`). The waste mass starts at
-   Gemini's estimate (see 6) and can be set by hand. The arm card hides behind a tab on the left; STOP shows on
+   (`ArmPhysics`, link lengths and servo zero points from `arm_kinematics.dart`). The waste mass comes
+   from Gemini (see 6) and can be set by hand. The arm card hides behind a tab on the left; STOP shows on
    the simulator whenever the arm moves or its pose is unknown.
 5. **Offline** the sliders move a separate `ArmPose` with the same limits ("Simulation only"); nothing is sent
    and the robot's sliders keep their values.
 
-6. **Waste mass from Gemini**: the robot identify prompt also asks for `mass_g`. Only 1 to 2000 g is accepted;
-   otherwise 20 g is used. The card says "Gemini's guess" until − / + is pressed. App prompt only, no backend change.
+6. **Waste mass from Gemini**: the robot identify prompt also asks for `mass_g`, the average mass of an item of
+   that kind and size. The app uses it as the item's mass and names Gemini as the source (owner's decision).
+   Only 1 to 2000 g is accepted; otherwise 20 g. − / + overrides it. App prompt only, no backend change.
 7. **Shoulder torque** = waste + the arm's moving parts, each mass × g × its horizontal distance from the shoulder:
 
    | Part | Mass | Moves with |
@@ -47,16 +48,22 @@ the physics of the arm, which the thesis teaches.
    Total 573 g. The base (about 55 g of the 236 g plate) and the two shoulder servos (on the axis) do not count.
    Masses: owner, 15 Dec 2026. Positions: `robotic_hand_sim` parts (`hil/scene.py`, `gripper_kinematics.py`).
    The waste sits 150 mm past the wrist (138 mm jaws open, 164 mm closed).
-8. **Servo limit**: MG996R stall torque 9.4 kgf·cm at 4.8 V (Handson Technology datasheet; 11 at 6 V) = 0.922 N·m
-   each, 1.84 N·m for the two shoulder servos. At Pose 2 with 20 g: 0.352 N·m, 19 %. Worst pose: about 71 %.
+8. **Servo limit**: the servos run on 6 V (owner, 15 Dec 2026), so MG996R stall torque is 11 kgf·cm (Handson
+   Technology datasheet) = 1.079 N·m each, 2.158 N·m for the two shoulder servos. At Pose 2 with 20 g:
+   0.352 N·m, 16 %. Worst pose: about 61 %.
+9. **Torque of every motor** (advice of a friend of the owner): shoulder, elbow and wrist each get a dial with a
+   needle on the Torque and Kinematics drawings (full scale = that joint's stall torque) and a row with the
+   waste's part to 0.0001 N·m, because light waste barely moves a needle. A joint holds every part beyond it.
+   Base and yaw are left out: gravity does not turn the arm about an upright axis or the gripper's own axis.
+10. **PWM** follows the firmware (500 to 2500 µs for 0 to 180°), not the datasheet's 1 to 2 ms (owner).
 
 ## Limits
 
 - The drawing is the **commanded** pose; the MG996R servos report no position.
 - Torque is for holding still. Acceleration, friction and screws / cables are not included.
 - The 236 g print is split by 3D volume (545 cm³); weigh the parts to replace the estimate.
-- The servo supply voltage was never measured, so the lower datasheet value is used.
-- Gemini's mass is a guess from a photo and was not compared with a scale.
+- Gemini's mass was not compared with a scale.
+- Torque is calculated from the commanded pose, not measured: the servos report neither torque nor position.
 - APPROACH has no distance sensor: "close" is a guess from the box and is not tuned on the robot. It does not
   see obstacles.
 - Whether the robot turns on the spot with Spin depends on the Arduino sketch, which is not in this repo.

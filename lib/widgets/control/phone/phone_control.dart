@@ -124,7 +124,7 @@ class PhoneControlLayout extends StatelessWidget {
   final ValueChanged<bool> onPhysics;
   final ServoPose armPose;
 
-  /// The locked item and Gemini's estimate of its mass.
+  /// The locked item and its mass from Gemini.
   final String? itemName;
   final double? itemMassGrams;
   final ArmSimSource armSource;

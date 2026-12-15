@@ -7050,11 +7050,11 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get armPhysMassAi => 'Perkiraan Gemini';
+  String get armPhysMassAi => 'Massa dari Gemini';
 
   @override
   String armPhysWeightAi(String mass, String item) {
-    return 'Gemini memperkirakan $mass g dari foto $item. Timbang sampahnya untuk nilai sebenarnya.';
+    return 'Gemini mengenali $item dan memberi massanya: $mass g.';
   }
 
   @override
@@ -7096,8 +7096,25 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String armPhysServoBody(String one, String pair, String percent) {
-    return 'Satu MG996R macet pada 9,4 kgf·cm dengan tegangan 4,8 V, yaitu $one N·m (lembar data). Dua servo bahu bersama mencapai $pair N·m. Menahan pose ini memakai $percent% dari nilai itu. Macet berarti servo tidak sanggup berputar lagi, jadi pakailah jauh di bawahnya: menggerakkan lengan butuh torsi lebih besar daripada menahannya diam.';
+    return 'Satu MG996R macet pada 11 kgf·cm dengan tegangan 6 V, yaitu $one N·m (lembar data). Dua servo bahu bersama mencapai $pair N·m. Menahan pose ini memakai $percent% dari nilai itu. Macet berarti servo tidak sanggup berputar lagi, jadi pakailah jauh di bawahnya: menggerakkan lengan butuh torsi lebih besar daripada menahannya diam.';
   }
+
+  @override
+  String get armPhysWrist => 'Pergelangan';
+
+  @override
+  String get armPhysMotorsTitle => 'Torsi setiap motor';
+
+  @override
+  String get armPhysMotorsBody =>
+      'Setiap sendi menahan semua yang ada di depannya: bahu memikul seluruh lengan, pergelangan hanya penjepit dan sampah. Jarum pada gambar menunjukkan berapa bagian dari kemampuan maksimum motor yang terpakai.';
+
+  @override
+  String get armPhysMotorWaste => 'dari sampah';
+
+  @override
+  String get armPhysMotorsNote =>
+      'Sampahnya ringan, jadi jarum hanya bergerak sedikit saat massanya berubah; beban terbesar adalah berat lengan sendiri. Basis dan yaw hampir nol: gravitasi tidak memutar lengan pada sumbu itu.';
 
   @override
   String get armPhysTorqueTitle => 'Torsi yang dibutuhkan';

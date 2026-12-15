@@ -12316,13 +12316,13 @@ abstract class AppLocalizations {
   /// No description provided for @armPhysMassAi.
   ///
   /// In en, this message translates to:
-  /// **'Gemini\'s guess'**
+  /// **'Mass from Gemini'**
   String get armPhysMassAi;
 
   /// No description provided for @armPhysWeightAi.
   ///
   /// In en, this message translates to:
-  /// **'Gemini guessed {mass} g from the photo of {item}. Weigh it for the real value.'**
+  /// **'Gemini recognised {item} and gave its mass: {mass} g.'**
   String armPhysWeightAi(String mass, String item);
 
   /// No description provided for @armPhysTorqueWaste.
@@ -12394,8 +12394,38 @@ abstract class AppLocalizations {
   /// No description provided for @armPhysServoBody.
   ///
   /// In en, this message translates to:
-  /// **'One MG996R stalls at 9.4 kgf·cm on 4.8 V, which is {one} N·m (datasheet). The two shoulder servos together reach {pair} N·m. Holding this pose takes {percent}% of that. Stall is the point where a servo cannot turn any more, so keep well below it: moving the arm takes more torque than holding it still.'**
+  /// **'One MG996R stalls at 11 kgf·cm on 6 V, which is {one} N·m (datasheet). The two shoulder servos together reach {pair} N·m. Holding this pose takes {percent}% of that. Stall is the point where a servo cannot turn any more, so keep well below it: moving the arm takes more torque than holding it still.'**
   String armPhysServoBody(String one, String pair, String percent);
+
+  /// No description provided for @armPhysWrist.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrist'**
+  String get armPhysWrist;
+
+  /// No description provided for @armPhysMotorsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Torque of every motor'**
+  String get armPhysMotorsTitle;
+
+  /// No description provided for @armPhysMotorsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Each joint holds up everything beyond it: the shoulder carries the whole arm, the wrist only the gripper and the waste. The needles on the drawing show how much of each motor\'s most is in use.'**
+  String get armPhysMotorsBody;
+
+  /// No description provided for @armPhysMotorWaste.
+  ///
+  /// In en, this message translates to:
+  /// **'from the waste'**
+  String get armPhysMotorWaste;
+
+  /// No description provided for @armPhysMotorsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The waste is light, so the needles move little when it changes; the arm\'s own weight is most of the load. The base and the yaw joint read almost zero: gravity does not turn the arm around their axes.'**
+  String get armPhysMotorsNote;
 
   /// No description provided for @armPhysTorqueTitle.
   ///

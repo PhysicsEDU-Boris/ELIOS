@@ -10,6 +10,12 @@ import '../../../theme/elio_tokens.dart';
 
 enum PhysicsTopic { weight, torque, kinematics, work, pwm }
 
+String armJointName(ArmJoint j) => switch (j) {
+      ArmJoint.shoulder => l10n.armPhysShoulder,
+      ArmJoint.elbow => l10n.armPhysElbow,
+      ArmJoint.wrist => l10n.armPhysWrist,
+    };
+
 double _rad(double deg) => deg * math.pi / 180;
 
 class ArmSimPainter extends CustomPainter {
@@ -22,6 +28,10 @@ class ArmSimPainter extends CustomPainter {
   final ElioPalette p;
 
   static const floor = 58.0, _base = 34.0;
+
+  /// Where the last paint put the dials, and what they had to keep clear of.
+  @visibleForTesting
+  List<Rect> dials = const [], dialsAvoid = const [];
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -56,6 +66,7 @@ class ArmSimPainter extends CustomPainter {
     final aim = (pts[4] - pts[3]) / math.max((pts[4] - pts[3]).distance, 1e-6);
     final hand = at(load);
     final jaw = (hand - wrist).distance;
+    final centre = at(physics.armCentre);
 
     final ink = Paint()
       ..color = p.textSecondary
@@ -95,6 +106,34 @@ class ArmSimPainter extends CustomPainter {
     }
 
     final labels = _Labels(canvas, size, p);
+    // Every motor's torque on its own dial, next to the joint (advice of a friend of the owner).
+    if (topic == PhysicsTopic.torque || topic == PhysicsTopic.kinematics) {
+      final taken = [
+        Rect.fromLTWH(size.width - 122, 0, 122, 74), // camera picture
+        for (final c in [shoulder, elbow, wrist]) Rect.fromCircle(center: c, radius: 11),
+        // The waste with its arrow and label.
+        if (topic == PhysicsTopic.torque) Rect.fromLTWH(hand.dx - 14, hand.dy - 12, 100, 112),
+      ];
+      // The arm's weight and the lever: kept clear where there is room.
+      final better = [
+        if (topic == PhysicsTopic.torque) ...[
+          Rect.fromLTWH(centre.dx - 6, centre.dy - 6, 110, 70),
+          Rect.fromLTWH(math.min(shoulder.dx, hand.dx), shoulder.dy - 3, (hand.dx - shoulder.dx).abs(), 6),
+        ],
+      ];
+      for (final (j, spots) in [
+        (ArmJoint.shoulder, [shoulder + const Offset(-104, -62)]),
+        (ArmJoint.elbow, [elbow + const Offset(-108, -44), elbow + const Offset(-42, -76)]),
+        (
+          ArmJoint.wrist,
+          [for (final o in const [Offset(28, -72), Offset(34, 9), Offset(-96, -56), Offset(-42, -80), Offset(28, 56)]) wrist + o]
+        ),
+      ]) {
+        labels.dial(armJointName(j), '${fmtNum(physics.jointTorqueNm(j), 3)} N·m', physics.jointShare(j), spots, taken, better);
+      }
+      dials = labels.dials;
+      dialsAvoid = taken;
+    }
     switch (topic) {
       case PhysicsTopic.weight:
         _item(canvas, hand);
@@ -107,7 +146,6 @@ class ArmSimPainter extends CustomPainter {
         final foot = Offset(hand.dx, shoulder.dy);
         _dash(canvas, hand, foot, p.textSecondary);
         // The arm's own weight, drawn at its centre of mass.
-        final centre = at(physics.armCentre);
         _arrow(canvas, centre, centre + const Offset(0, 62), p.secondaryText);
         canvas.drawCircle(centre, 5, Paint()..color = p.secondaryText);
         final tip = _force(canvas, hand, floorY);
@@ -226,6 +264,58 @@ class _Labels {
   final Size size;
   final ElioPalette p;
   final _used = <Rect>[];
+  final dials = <Rect>[];
+
+  /// A half-round gauge with a needle: empty on the left, the servo's most on the right. Drawn at the
+  /// first of [spots] that is clear of [taken], [better] and the dials before it, else at the nearest
+  /// free place; without one, [better] may be covered.
+  void dial(String name, String value, double share, List<Offset> spots, List<Rect> taken, List<Rect> better) {
+    const w = 84.0, h = 58.0, r = 20.0;
+    final right = size.width - w - 4, bottom = math.max(44.0, size.height - ArmSimPainter.floor - h);
+    Rect place(Offset at) => Rect.fromLTWH(at.dx.clamp(4.0, right), at.dy.clamp(44.0, bottom), w, h);
+    final places = [
+      for (var y = 44.0; y <= bottom; y += 8)
+        for (var x = 4.0; x <= right; x += 8) place(Offset(x, y)),
+    ]..sort((a, b) => (a.topLeft - spots.first).distance.compareTo((b.topLeft - spots.first).distance));
+    final tries = [...spots.map(place), ...places];
+    Rect? clearOf(List<Rect> no) => tries.where((r) => !no.any(r.overlaps)).firstOrNull;
+    final rect = clearOf([...taken, ...dials, ...better]) ?? clearOf([...taken, ...dials]) ?? tries.first;
+    dials.add(rect);
+    _used.add(rect);
+    canvas
+      ..drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(12)), Paint()..color = p.surface)
+      ..drawRRect(
+          RRect.fromRectAndRadius(rect, const Radius.circular(12)),
+          Paint()
+            ..color = p.borderMedium
+            ..style = PaintingStyle.stroke);
+    final c = Offset(rect.center.dx, rect.top + 26), turn = math.pi * share.clamp(0.0, 1.0);
+    final arc = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5;
+    final full = Rect.fromCircle(center: c, radius: r);
+    final color = share < 0.5 ? p.primary : (share < 0.8 ? ElioTokens.answerYellow : p.error);
+    canvas
+      ..drawArc(full, math.pi, math.pi, false, arc..color = p.borderMedium)
+      ..drawArc(full, math.pi, turn, false, arc..color = color)
+      ..drawLine(
+          c,
+          c - Offset(math.cos(turn), math.sin(turn)) * (r - 1),
+          Paint()
+            ..color = p.textPrimary
+            ..strokeWidth = 2.5
+            ..strokeCap = StrokeCap.round)
+      ..drawCircle(c, 3, Paint()..color = p.textPrimary);
+    for (final (text, y, size, ink) in [(name, 29.0, 10.0, p.textSecondary), (value, 40.0, 12.5, p.textPrimary)]) {
+      final t = TextPainter(
+        text: TextSpan(text: text, style: ElioTokens.bodySmall.copyWith(color: ink, fontSize: size, fontWeight: FontWeight.w700, height: 1.2)),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout(maxWidth: w - 6);
+      t.paint(canvas, Offset(rect.center.dx - t.width / 2, rect.top + y));
+      t.dispose();
+    }
+  }
 
   void add(String text, Offset at, Color color) {
     final t = TextPainter(

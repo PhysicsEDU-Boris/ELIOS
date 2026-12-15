@@ -21,9 +21,20 @@ double servoPulseUs(double deg) => pulseMinUs + deg / 180 * (pulseMaxUs - pulseM
 /// A point in the arm's plane, mm: [x] forward from the base's centre, [z] up from its foot.
 typedef PlanePoint = ({double x, double z});
 
-/// One MG996R at stall on 4.8 V: 9.4 kgf·cm (Handson Technology datasheet). Two share the shoulder.
-/// ponytail: the supply voltage was never measured; on 6 V it is 11 kgf·cm.
-const servoStallNm = 9.4 * gravity / 100, shoulderStallNm = 2 * servoStallNm;
+/// One MG996R at stall on the robot's 6 V: 11 kgf·cm (Handson Technology datasheet).
+const servoStallNm = 11 * gravity / 100;
+
+/// The joints gravity loads. Each holds up every part from its [link] outwards. The base turns about
+/// an upright axis and the yaw axis runs through the gripper's middle, so gravity turns neither.
+enum ArmJoint {
+  shoulder(link: 2, servos: 2),
+  elbow(link: 3, servos: 1),
+  wrist(link: 4, servos: 1);
+
+  const ArmJoint({required this.link, required this.servos});
+  final int link, servos;
+  double get stallNm => servos * servoStallNm;
+}
 
 /// What the shoulder has to hold besides the waste. The shoulder servos sit on the axis and the base
 /// (about 55 g of the 236 g plate) does not move, so neither counts.
@@ -113,7 +124,7 @@ class ArmPhysics {
   double get elbowServo => servo[3];
 
   // Torque about the shoulder
-  double _lever(PlanePoint p) => (p.x - points[1].x) / 1000;
+  double _lever(PlanePoint p, [ArmJoint about = ArmJoint.shoulder]) => (p.x - points[about.link - 1].x) / 1000;
   double get leverM => _lever(load).abs();
 
   /// From the waste and from the arm itself; positive turns the arm down towards the front.
@@ -138,8 +149,16 @@ class ArmPhysics {
   }
 
   /// What the shoulder servos must hold, and its share of what they can at most.
-  double get torqueNm => (wasteTorqueNm + armTorqueNm).abs();
-  double get servoShare => torqueNm / shoulderStallNm;
+  double get torqueNm => jointTorqueNm(ArmJoint.shoulder);
+  double get servoShare => jointShare(ArmJoint.shoulder);
+
+  /// The same for any joint, from the waste and the parts beyond it.
+  double jointTorqueNm(ArmJoint j) => _parts
+      .where((p) => p.link >= j.link)
+      .fold(_lever(load, j) * weightN, (sum, p) => sum + p.grams / 1000 * gravity * _lever(_at(p.link, p.x, p.z), j))
+      .abs();
+  double jointWasteNm(ArmJoint j) => _lever(load, j).abs() * weightN;
+  double jointShare(ArmJoint j) => jointTorqueNm(j) / j.stallNm;
   double torqueAt(double metres) => metres * weightN;
 
   // Work against gravity since HOME

@@ -99,7 +99,7 @@ class ArmPhysicsView extends StatefulWidget {
   final ArmSimSource source;
   final Uint8List? frame;
 
-  /// The locked item with Gemini's estimate of its mass; null without one.
+  /// The locked item with its mass from Gemini; null without one.
   final String? itemName;
   final double? itemMassGrams;
 
@@ -122,8 +122,8 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
   late ServoPose _servo = widget.servo;
   late double _mass = widget.itemMassGrams ?? 20;
 
-  /// [_mass] is Gemini's estimate, not set by hand.
-  late bool _estimated = widget.itemMassGrams != null;
+  /// [_mass] comes from Gemini, not set by hand.
+  late bool _fromAi = widget.itemMassGrams != null;
   bool _card = false;
   PhysicsTopic _topic = PhysicsTopic.weight;
   final _scroll = ScrollController();
@@ -139,7 +139,7 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
     if (!listEquals(_servo, widget.servo)) _servo = widget.servo;
     if (widget.itemMassGrams != null && (widget.itemMassGrams != old.itemMassGrams || widget.itemName != old.itemName)) {
       _mass = widget.itemMassGrams!;
-      _estimated = true;
+      _fromAi = true;
     }
   }
 
@@ -262,7 +262,7 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
         padding: EdgeInsets.zero,
         onPressed: next == _mass ? null : withFeedback(() => setState(() {
                   _mass = next;
-                  _estimated = false;
+                  _fromAi = false;
                 })),
         icon: Icon(icon, color: p.textPrimary),
       );
@@ -334,7 +334,7 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
           child: _pill(
             p,
             Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(_estimated ? l10n.armPhysMassAi : l10n.armPhysMass,
+              Text(_fromAi ? l10n.armPhysMassAi : l10n.armPhysMass,
                   key: const ValueKey('mass_source'), style: TextStyle(color: p.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
               const SizedBox(width: 6),
               step('mass_less', Icons.remove_rounded, l10n.armPhysMassLess, -5),
@@ -487,7 +487,7 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
                 key: const ValueKey('physics_scroll'),
                 controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(6, 4, 18, 16),
-                child: _Explanation(f: f, sections: _sections, estimatedItem: _estimated ? widget.itemName ?? '' : null),
+                child: _Explanation(f: f, sections: _sections, aiItem: _fromAi ? widget.itemName ?? '' : null),
               ),
             ),
           ),
@@ -506,11 +506,11 @@ class _PoseTween extends Tween<ServoPose> {
 
 /// The five topics, one long page.
 class _Explanation extends StatelessWidget {
-  const _Explanation({required this.f, required this.sections, required this.estimatedItem});
+  const _Explanation({required this.f, required this.sections, required this.aiItem});
   final ArmPhysics f;
 
-  /// The item Gemini guessed the mass of; null when it was set by hand.
-  final String? estimatedItem;
+  /// The item Gemini gave the mass of; null when it was set by hand.
+  final String? aiItem;
   final Map<PhysicsTopic, GlobalKey> sections;
 
   @override
@@ -642,7 +642,7 @@ class _Explanation extends StatelessWidget {
         formula([s('F', force), s(' = '), s('m', target), s(' × g')]),
         row(l10n.armPhysMassRow, '$mass g = ${fmtNum(f.massKg, 3)} kg', target),
         row(l10n.armPhysGravityRow, '${fmtNum(gravity, 2)} m/s²'),
-        result('result_weight', 'F = ${fmtNum(f.weightN, 3)} N', estimatedItem == null ? l10n.armPhysWeightNote(mass) : l10n.armPhysWeightAi(estimatedItem!, mass)),
+        result('result_weight', 'F = ${fmtNum(f.weightN, 3)} N', aiItem == null ? l10n.armPhysWeightNote(mass) : l10n.armPhysWeightAi(aiItem!, mass)),
       ]),
       section(PhysicsTopic.torque, l10n.armPhysTorqueTitle, [
         body(l10n.armPhysTorqueBody),
@@ -668,13 +668,26 @@ class _Explanation extends StatelessWidget {
         small(l10n.armPhysServoTitle),
         bars([
           (l10n.armPhysNow, f.torqueNm, '${fmtNum(f.torqueNm, 2)} N·m'),
-          (l10n.armPhysServoMax, shoulderStallNm, '${fmtNum(shoulderStallNm, 2)} N·m'),
+          (l10n.armPhysServoMax, ArmJoint.shoulder.stallNm, '${fmtNum(ArmJoint.shoulder.stallNm, 2)} N·m'),
         ], ElioTokens.answerYellow),
         Text(
-          l10n.armPhysServoBody(fmtNum(servoStallNm, 2), fmtNum(shoulderStallNm, 2), fmtNum(f.servoShare * 100)),
+          l10n.armPhysServoBody(fmtNum(servoStallNm, 2), fmtNum(ArmJoint.shoulder.stallNm, 2), fmtNum(f.servoShare * 100)),
           key: const ValueKey('servo_share'),
           style: TextStyle(color: plain, fontSize: 13.5, height: 1.4),
         ),
+        small(l10n.armPhysMotorsTitle),
+        body(l10n.armPhysMotorsBody),
+        gap,
+        for (final j in ArmJoint.values) ...[
+          KeyedSubtree(
+            key: ValueKey('motor_${j.name}'),
+            child: row('${armJointName(j)}  (${j.servos} servo)',
+                '${fmtNum(f.jointTorqueNm(j), 3)} N·m  ·  ${fmtNum(f.jointShare(j) * 100, 1)}%'),
+          ),
+          row('    ${l10n.armPhysMotorWaste}', '${fmtNum(f.jointWasteNm(j), 4)} N·m', lever),
+        ],
+        gap,
+        body(l10n.armPhysMotorsNote),
         small(l10n.armPhysTorqueFar),
         bars([for (final cm in const [10, 20, 30]) ('$cm cm', f.torqueAt(cm / 100), '${fmtNum(f.torqueAt(cm / 100), 4)} N·m')], p.primary),
         body(l10n.armPhysTorqueFarBody),

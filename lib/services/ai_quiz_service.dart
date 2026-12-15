@@ -128,7 +128,7 @@ class PhotoIdentification {
   /// [item] in the other app language (bilingual reply, decision 0185).
   final String? itemAlt;
 
-  /// Gemini's estimate of the item's mass in grams (robot scans only, 0246).
+  /// The item's mass in grams from Gemini (robot scans only, 0246).
   final double? massG;
 
   const PhotoIdentification({
@@ -887,7 +887,7 @@ OUTPUT
         '${wholeFrame || robot ? 'Jika tidak ada sampah atau tidak jelas tulis "tidak jelas". ' : 'Jika tidak jelas tulis "tidak jelas". '}'
         'Balas HANYA JSON {"id": {...}, "en": {...}}; tiap sisi: {"item": "nama singkat", "material": "bahan", '
         '"category": "organik"|"anorganik"|"B3"|"residu", '
-        '${robot ? '"mass_g": perkiraan massa benda itu dalam gram (angka saja), ' : ''}'
+        '${robot ? '"mass_g": massa rata-rata benda jenis dan ukuran itu dalam gram (angka saja), ' : ''}'
         '"box_2d": [ymin, xmin, ymax, xmax]} dengan box_2d kotak rapat benda itu, skala 0-1000. '
         'Nilai category dan box_2d sama di kedua sisi; category selalu salah satu kata Indonesia itu.';
     final identifyClock = Stopwatch()..start();
