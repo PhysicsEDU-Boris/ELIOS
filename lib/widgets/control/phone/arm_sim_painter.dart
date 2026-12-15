@@ -22,6 +22,13 @@ String armJointName(ArmJoint j) => switch (j) {
 
 double _rad(double deg) => deg * math.pi / 180;
 
+/// A floor point (forward is -y, the arm's left +x) as the arm sees it. The robot's base turns clockwise
+/// from above as its angle goes up, the other way than in robotic_hand_sim (0249).
+(double, double) floorFromArm(List<double> servo, double x, double y) {
+  final turn = _rad(armToSim(servo)[0]), c = math.cos(turn), s = math.sin(turn);
+  return (c * x - s * y, s * x + c * y);
+}
+
 class ArmSimPainter extends CustomPainter {
   ArmSimPainter({required this.physics, required this.home, required this.topic, required this.p, this.model, this.view = armSideView, this.overBar = false});
   final ArmPhysics physics;
@@ -250,8 +257,11 @@ class ArmSimPainter extends CustomPainter {
   /// The sim's floor grid and the box over the tank the arm must not enter. The arm always faces the
   /// same way on screen, so turning the base turns these.
   void _ground(Canvas canvas, ArmCamera cam) {
-    final base = -_rad(armToSim(physics.servo)[0]), c = math.cos(base), s = math.sin(base);
-    Offset on(double x, double y, [double z = 0]) => cam.at(c * x - s * y, s * x + c * y, z);
+    Offset on(double x, double y, [double z = 0]) {
+      final (ax, ay) = floorFromArm(physics.servo, x, y);
+      return cam.at(ax, ay, z);
+    }
+
     final line = Paint()
       ..color = p.borderMedium
       ..strokeWidth = 1;

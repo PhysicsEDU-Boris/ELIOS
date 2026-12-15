@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:elio/services/robot/arm_model.dart';
 import 'package:elio/services/robot/arm_physics.dart';
 import 'package:elio/services/robot/arm_pose.dart';
+import 'package:elio/widgets/control/phone/arm_sim_painter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // The order make_arm_model.py writes the parts in.
@@ -15,6 +16,13 @@ void main() {
   final golden = jsonDecode(File('test/fixtures/arm_model_golden.json').readAsStringSync()) as Map<String, dynamic>;
   final parts = readArmModel(ByteData.sublistView(File('assets/models/arm/arm.bin').readAsBytesSync()));
   List<double> vec(Object? v) => [for (final n in v! as List) (n as num).toDouble()];
+
+  test('0249: base up turns the arm clockwise, so what was ahead is then on its left', () {
+    // Robot video 15 Dec: base 90 -> 249, the room slides to the left in the hand camera.
+    final (x, y) = floorFromArm([75, 90, 90, 180, 90, 120], 0, -100);
+    expect(x, closeTo(50, .1)); // left is +x
+    expect(y, closeTo(-86.6, .1));
+  });
 
   test('every part of the sim, with both jaws', () {
     expect(parts, hasLength(_names.length));

@@ -10,6 +10,7 @@ hashes updated after the history rewrite on 2026-10-08. The old-to-new map is
 kept outside the repo.
 
 ## [Unreleased]
+- The 3D arm turns the same way as the real one (0249): the robot's base turns clockwise, the drawing showed it the other way round. Camera firmware 1.5.1 (not installed yet) fixes the same mix-up when the arm lines up with a bin's tag.
 - LOCK and SCAN (the quiz) now sit in the bar under the camera on both the Wheels and Arm tabs (0246), so a sort can be started from either one; Connect moved into the same bar on Wheels. In Indonesian the unlock key now reads BUKA, so it is not confused with LEPAS (release).
 - The arm returns to its real home after a base slip (0248): HOME keeps the correction measured at the bin's tag instead of turning back to a plain 90 degrees. Needs camera firmware 1.5.0.
 - Physics Dashboard (0247): "Arm physics" has a Dashboard button that shows weight, torque, kinematics, potential energy, kinetic energy and PWM of a sort as graphs at once. Tap a graph for its equations and values, or tap a moment on it. "Replay" plays the last sort back with the arm, graphs and numbers in step; the real robot does not move. The drawn arm now follows the position the robot reports 10 times a second while it moves (needs camera firmware 1.5.0). Equations are typeset with LaTeX.

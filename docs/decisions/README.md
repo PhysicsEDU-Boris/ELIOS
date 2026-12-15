@@ -114,3 +114,4 @@ their status changed.
 - [0246](0246-control-tabs-and-arm-physics.md) Control screen tabs (Wheels, Arm), direction and Spin buttons, APPROACH, full-screen arm physics (weight, torque, IK, work, PWM)
 - [0247](0247-live-arm-position-and-dashboard.md) Live arm position from the MaixCAM2 (10 Hz, commanded), physics Dashboard with graphs, energies, LaTeX and replay of the last sort
 - [0248](0248-home-keeps-the-base-correction.md) HOME keeps the base slip correction measured at the bin tag (robot and app); the tank check of sorts uses the real base angle
+- [0249](0249-base-turns-clockwise.md) The robot's base turns clockwise: the 3D arm follows, and tag centring swaps left and right of the saved lines (firmware 1.5.1)

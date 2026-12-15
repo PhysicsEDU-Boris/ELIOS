@@ -592,9 +592,9 @@ class TagCentring(unittest.TestCase):
     """0240 section 5: Arm Base steers a tagged step's live tag back onto its saved line."""
     TAG = (4, 0.1)
 
-    def play(self, slip, sign=1.0, seen=True, seconds=30, camera=None, pose=RAISED):
-        """One tagged step to RAISED. The hand camera turns with the base: turning it plus moves the tag
-        right in the image (sign=-1: a camera that turns the other way, i.e. a wrong AZ_SIGN)."""
+    def play(self, slip, sign=-1.0, seen=True, seconds=30, camera=None, pose=RAISED):
+        """One tagged step to RAISED. The hand camera turns with the base: turning it plus (clockwise) moves
+        the tag left in the image (sign=1: a camera that turns the other way, i.e. a wrong AZ_SIGN)."""
         seqs = {"b3": ([(list(pose), 0.2, ab.DEFAULT_PROFILE, self.TAG)], [(list(ab.HOME), 0.0, ab.DEFAULT_PROFILE, None)])}
         arm, clock, _, _ = rig(sequences=seqs)
         arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "b3"}, "app")
@@ -677,7 +677,7 @@ class TagCentring(unittest.TestCase):
 
     def test_a_turn_the_wrong_way_is_undone_and_it_turns_the_other_way(self):
         # #159 take 3: a wrong AZ_SIGN turned the base away from the bin and centring gave up (diverged)
-        arm, done = self.play(slip=6.0, sign=-1.0)
+        arm, done = self.play(slip=6.0, sign=1.0)
         self.assertEqual(done["align"][-1]["note"], "centred")
         self.assertAlmostEqual(done["base_corr"], 6.0, delta=ab.ALIGN_TOL_DEG)
         self.assertEqual(arm.az_sign, -ab.AZ_SIGN, "the sign it learned is kept for the next steps")
@@ -693,6 +693,42 @@ class TagCentring(unittest.TestCase):
         self.assertAlmostEqual(done["servo"][ab.BASE], -110.0, delta=ab.ALIGN_TOL_DEG)
         arm, done = self.play(slip=50.0, pose=end, seconds=60)
         self.assertLessEqual(done["servo"][ab.BASE], 270.0 + ab.ALIGN_MAX_CORR_DEG)
+
+    def test_every_tag_of_a_sort_finds_the_same_slip(self):
+        # 0249, robot sort 15 Dec: the saved lines were read mirrored, so one Anorganik sort "found" a slip of
+        # -20.1, +18.7 and +30 deg. The base turns clockwise: the room moves left in the picture as it goes up.
+        for slip in (-10.0, 0.0, 8.0):
+            seqs = ab.load_sequences(HERE / "bin_sequences.json")
+            saved = {}   # tag -> [(base it was saved at, saved angle in the sim's sense)]
+            for goal, _, _, tag in seqs["anorganik"][0] + seqs["anorganik"][1]:
+                if tag is not None:
+                    at = math.degrees(math.atan(tag[1] * math.tan(math.radians(ab.CAM_HFOV_DEG) / 2)))
+                    saved.setdefault(tag[0], []).append((goal[ab.BASE], at))
+            arm, clock, _, logs = rig(sequences=seqs)
+            f = 320 / math.tan(math.radians(ab.CAM_HFOV_DEG) / 2)
+            found = []
+            for cmd in ("MOVE_TO_BIN", "DROP"):
+                r = arm.handle({"cmd": cmd, "seq": 1, "bin": "anorganik"}, "app")[0]
+                self.assertEqual(r["event"], "ack", (slip, r))
+                out = []
+                while not out:
+                    clock.t += ab.TICK_S
+                    arm.handle({"cmd": "HEARTBEAT"})
+                    base, seen = arm.cmd[ab.BASE] - slip, []
+                    for tid, views in saved.items():
+                        b0, a0 = min(views, key=lambda v: abs(v[0] - base))
+                        h = -(a0 + 1.22 * (base - b0))   # 1.22: how far a tag moves per base degree, from the saved poses
+                        if abs(h) < ab.CAM_HFOV_DEG / 2:
+                            seen.append({"id": tid, "cx": 320 + f * math.tan(math.radians(h))})
+                    arm.on_tags(seen, 640)
+                    out = arm.tick()
+                self.assertEqual(out[0][1]["event"], "motion_done", out)
+                arm.on_tags(seen, 640)   # the app looks at the bin once more before DROP
+                found += [(a["tag"], a["note"], a["base_corr"]) for a in out[0][1]["align"]]
+            self.assertEqual({n for _, n, _ in found}, {"centred"}, found)
+            for tag, _, corr in found:
+                self.assertAlmostEqual(corr, slip, delta=1.5, msg=str(found))
+            self.assertEqual(arm.az_sign, ab.AZ_SIGN, "no turn went the wrong way")
 
     def test_off_both_ways_is_undone_and_ends_diverged(self):
         arm, done = self.play(slip=0.0, camera=lambda d: -6.0 - 2 * abs(d))   # every turn pushes the tag off

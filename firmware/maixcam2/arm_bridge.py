@@ -65,7 +65,7 @@ BASE = 5                      # Arm Base in AXES
 
 # Tag centring, robotic_hand_sim arm-hil-toolkit-2.py fce805d (0240 section 5).
 CAM_HFOV_DEG = 81.1           # robotic_hand_sim calibration/camera_model.json (958b185): 2*atan(644 / fx 752.9)
-AZ_SIGN = -1.0                # tag left of its line -> Arm Base plus (flipped live when it turns the wrong way, #159)
+AZ_SIGN = 1.0                 # tag right of its line -> Arm Base plus: it turns clockwise from above (0249); flipped live if wrong (#159)
 TAG_MAX_AGE_S = 1.0           # detection at most this old
 TAG_SETTLE_S = 0.4            # ...and taken this long after the arm stopped
 ALIGN_TOL_DEG = 1.0
@@ -257,8 +257,9 @@ def h_angle(u, w):
 
 
 def saved_offset_deg(norm):
-    """A step's saved tag offset_norm as an angle with today's CAM_HFOV_DEG (the sim's saved_offset_deg)."""
-    return math.degrees(math.atan(norm * math.tan(math.radians(CAM_HFOV_DEG) / 2.0)))
+    """A step's saved tag offset_norm as an angle in the live picture. The sequences were saved in the sim's
+    sense, where the base turns the other way than on the robot, so left and right swap (0249)."""
+    return -math.degrees(math.atan(norm * math.tan(math.radians(CAM_HFOV_DEG) / 2.0)))
 
 
 def _step_tag(s):
