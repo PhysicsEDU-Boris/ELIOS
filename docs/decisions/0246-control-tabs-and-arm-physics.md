@@ -64,8 +64,15 @@ the physics of the arm, which the thesis teaches.
     package or web view and the vectors use the same camera. It opens from the side, where the vectors read best;
     a drag turns it and the button switches to a corner view with the sim's floor grid and tank box.
 
+12. **PWM shows every servo's pulse** (shoulder, elbow, pitch, yaw, gripper), also beside the sliders when the arm card
+    is open. The angle is the one the ESP32 gets: `RobotSettings.wire` repeats the MaixCAM2's `to_wire` (trim, invert,
+    clamp) and is tested against its output. Display only: the app still sends the untrimmed pose. The base is a
+    stepper and has no pulse.
+
 ## Limits
 
+- The pulses are worked out from the last pose sent, not measured. STOP releases the servos (no pulse at all), so the
+  section says so until HOME. The trim is the one saved on this phone; robotic_hand_sim keeps its own.
 - The drawing is the **commanded** pose; the MG996R servos report no position.
 - Torque is for holding still. Acceleration, friction and screws / cables are not included.
 - The 236 g print is split by 3D volume (545 cm³); weigh the parts to replace the estimate.

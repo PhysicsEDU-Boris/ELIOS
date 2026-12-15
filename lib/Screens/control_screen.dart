@@ -1039,6 +1039,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
       armPose: arm.goal,
       itemName: _weighed == null ? null : ScannedWaste.fromLabel(_weighed!.item!).displayName,
       itemMassGrams: _weighed?.massG,
+      settings: ref.watch(robotSettingsProvider),
       armSource: !_gate.linkUp
           ? ArmSimSource.simulation
           : _arm.movingSeq != null || _gate.isHoming || (_binRun?.busy ?? false)

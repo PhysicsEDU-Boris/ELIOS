@@ -8,6 +8,7 @@ import 'package:elio/services/robot/arm_pose.dart';
 import 'package:elio/services/robot/arm_model.dart';
 import 'package:elio/widgets/control/phone/arm_model_painter.dart';
 import 'package:elio/services/robot/arm_physics.dart';
+import 'package:elio/services/robot/robot_settings.dart';
 import 'package:elio/l10n/l10n.dart';
 import 'package:elio/models/control_session.dart';
 import 'package:elio/services/elio_feedback.dart';
@@ -22,6 +23,9 @@ import 'phone_harness.dart';
 
 const _pngDir = String.fromEnvironment('R3_PNG');
 const _size = Size(964, 434), _cutout = EdgeInsets.only(left: 46);
+
+List<String> _pulseRow(WidgetTester t, String id) =>
+    [for (final w in t.widgetList<Text>(find.descendant(of: find.byKey(ValueKey('pulse_$id')), matching: find.byType(Text)))) w.data!];
 
 void main() {
   setUpAll(() async {
@@ -110,6 +114,36 @@ void main() {
       expect(motor(j), isNot(before[j]), reason: j);
     }
     expect(inside('result_pwm', 't = 1,349 µs'), findsOneWidget, reason: 'the angle does not depend on the mass');
+  });
+
+  testWidgets('PWM shows all five servos, with the calibration in the pulse', (t) async {
+    List<String> row(String id) => _pulseRow(t, id);
+    await pumpPhone(t, _size, tab: ControlTab.arm, physicsOpen: true);
+    expect(row('shoulder'), ['Shoulder', '76.4°', '1,349 µs']);
+    expect(row('elbow'), ['Elbow', '75.9°', '1,344 µs']);
+    expect(row('pitch'), ['Wrist pitch', '179.8°', '2,497 µs']);
+    expect(row('yaw'), ['Wrist yaw', '90.0°', '1,500 µs']);
+    expect(row('gripper'), ['Gripper', '75.0°', '1,333 µs']);
+
+    await t.tap(key('physics_tab_pwm'));
+    await t.pumpAndSettle();
+    await t.ensureVisible(key('pulse_gripper'));
+    await t.pumpAndSettle();
+    await shot(t, 'pwm_rows');
+    await t.tap(key('physics_arm_tab'));
+    await t.pumpAndSettle();
+    expect(inside('physics_values', '1,344 µs'), findsOneWidget, reason: 'the pulses stay beside the sliders');
+    await shot(t, 'pwm_card');
+  });
+
+  testWidgets('the pulses follow the trim, and after STOP say they may be off', (t) async {
+    List<String> row(String id) => _pulseRow(t, id);
+    await pumpPhone(t, const Size(800, 360),
+        tab: ControlTab.arm, physicsOpen: true, armSource: ArmSimSource.unknown, settings: const RobotSettings(trims: [0, 0, 15, 0, 0]));
+    expect(row('elbow'), ['Elbow', '90.9°', '1,510 µs'], reason: 'Arm B +15');
+    expect(row('shoulder'), ['Shoulder', '76.4°', '1,349 µs']);
+    expect(find.text(l10n.armPhysPwmUnknown), findsOneWidget, reason: 'after STOP there may be no pulse');
+    expect(t.takeException(), isNull);
   });
 
   testWidgets("the mass starts at Gemini's value and says so until it is changed by hand", (t) async {

@@ -405,13 +405,17 @@ class ServoPulsePainter extends CustomPainter {
 
 /// The real signal at its true scale: a pulse every 20 ms.
 class PulseTrainPainter extends CustomPainter {
-  PulseTrainPainter({required this.duty, required this.color});
-  final double duty;
+  PulseTrainPainter({required this.duty, required this.color}) : periods = 2.15;
+
+  /// Only the start of one pulse, at [ServoPulsePainter]'s scale: the widths can be told apart.
+  PulseTrainPainter.zoomed({required double us, required this.color})
+      : duty = us / ServoPulsePainter.scaleUs,
+        periods = 1;
+  final double duty, periods;
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    const periods = 2.15;
     final period = size.width / periods, low = size.height - 2, path = Path()..moveTo(0, low);
     for (var i = 0; i < 3; i++) {
       final x = 4 + i * period;
@@ -431,5 +435,5 @@ class PulseTrainPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(PulseTrainPainter old) => old.duty != duty || old.color != color;
+  bool shouldRepaint(PulseTrainPainter old) => old.duty != duty || old.periods != periods || old.color != color;
 }

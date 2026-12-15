@@ -12643,6 +12643,36 @@ abstract class AppLocalizations {
   /// **'A bigger angle means a wider pulse.'**
   String get armPhysPwmNote;
 
+  /// No description provided for @armPhysPitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrist pitch'**
+  String get armPhysPitch;
+
+  /// No description provided for @armPhysYaw.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrist yaw'**
+  String get armPhysYaw;
+
+  /// No description provided for @armPhysPwmAll.
+  ///
+  /// In en, this message translates to:
+  /// **'The pulse of every servo'**
+  String get armPhysPwmAll;
+
+  /// No description provided for @armPhysPwmAllBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Move a slider and watch that servo\'s pulse change. The angles include the calibration from Advanced settings. The base has no pulse here: its stepper motor counts steps.'**
+  String get armPhysPwmAllBody;
+
+  /// No description provided for @armPhysPwmUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'These are the pulses of the last pose sent. After STOP the servos get no pulse at all until HOME.'**
+  String get armPhysPwmUnknown;
+
   /// No description provided for @armPhysPwmSteps.
   ///
   /// In en, this message translates to:

@@ -165,6 +165,17 @@ class RobotSettings {
     return 180 - (180 - closed) * width.clamp(0, 100) / 100;
   }
 
+  /// The angles the ESP32 gets for [servo] (F0..F5), as the MaixCAM2's to_wire works them out: trim,
+  /// then invert, then clamp. For showing the pulses only; the app always sends [servo] itself.
+  List<double> wire(List<double> servo) => [
+    for (var i = 0; i < servo.length; i++)
+      () {
+        final v = servo[i] + (i == 0 ? 0 : trims[5 - i]);
+        final w = (i == 0 ? gripInverted : inverted[5 - i]) ? 180 - v : v;
+        return switch (i) { 5 => w.clamp(-120.0, 300.0), 2 => w.clamp(-15.0, 200.0), _ => w.clamp(-15.0, 195.0) };
+      }(),
+  ];
+
   @override
   bool operator ==(Object other) =>
       other is RobotSettings && jsonEncode(toMap()) == jsonEncode(other.toMap()) && teacherPin == other.teacherPin;

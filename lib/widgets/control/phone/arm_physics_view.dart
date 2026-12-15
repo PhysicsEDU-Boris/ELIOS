@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../../../l10n/l10n.dart';
 import '../../../services/robot/arm_physics.dart';
 import '../../../services/robot/arm_pose.dart';
+import '../../../services/robot/robot_settings.dart';
 import '../../../theme/elio_tokens.dart';
 import '../../learn/learn_ui.dart' show LearnTheme;
 import '../r2_controls.dart' show controlFeedback, withFeedback;
@@ -91,6 +92,7 @@ class ArmPhysicsView extends StatefulWidget {
     required this.controls,
     this.itemName,
     this.itemMassGrams,
+    this.settings = const RobotSettings(),
     required this.stop,
     required this.onClose,
   });
@@ -103,6 +105,9 @@ class ArmPhysicsView extends StatefulWidget {
   /// The locked item with its mass from Gemini; null without one.
   final String? itemName;
   final double? itemMassGrams;
+
+  /// The servos' trim and invert: the pulses follow the angle the ESP32 really gets.
+  final RobotSettings settings;
 
   /// The arm card's content: status, sliders, base, STOP and keys.
   final Widget controls;
@@ -392,8 +397,20 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
     );
   }
 
+  /// The five servos, shoulder first, with the angle the ESP32 gets. The base is a stepper: no pulse.
+  List<(String, String, double)> get _pulses {
+    final w = widget.settings.wire(_servo);
+    return [
+      ('shoulder', l10n.armPhysShoulder, w[4]),
+      ('elbow', l10n.armPhysElbow, w[3]),
+      ('pitch', l10n.armPhysPitch, w[2]),
+      ('yaw', l10n.armPhysYaw, w[1]),
+      ('gripper', l10n.ctlGripper, w[0]),
+    ];
+  }
+
   Widget _signal(ElioPalette p) {
-    final f = ArmPhysics(_servo, massGrams: _mass);
+    final us = servoPulseUs(_pulses.first.$3);
     return Container(
       width: 150,
       padding: const EdgeInsets.fromLTRB(10, 7, 10, 8),
@@ -401,9 +418,9 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(l10n.armPhysSignal, style: TextStyle(color: p.textSecondary, fontSize: 11.5)),
         const SizedBox(height: 6),
-        SizedBox(width: double.infinity, height: 24, child: CustomPaint(painter: PulseTrainPainter(duty: f.duty, color: p.primary))),
+        SizedBox(width: double.infinity, height: 24, child: CustomPaint(painter: PulseTrainPainter(duty: us / pulsePeriodUs, color: p.primary))),
         const SizedBox(height: 5),
-        Text(l10n.armPhysEvery(fmtNum(f.pulseUs / 1000, 2)),
+        Text(l10n.armPhysEvery(fmtNum(us / 1000, 2)),
             style: TextStyle(color: p.primaryText, fontSize: 12, fontWeight: FontWeight.w700)),
       ]),
     );
@@ -421,14 +438,16 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final (label, value, color) in [
+                  for (final (label, value, color) in _topic == PhysicsTopic.pwm ? [
+                    for (final (_, name, deg) in _pulses) ('$name ${fmtNum(deg, 1)}°', '${fmtNum(servoPulseUs(deg))} µs', p.primaryText),
+                  ] : [
                     (l10n.armPhysForceRow, '${fmtNum(f.weightN, 3)} N', p.errorText),
                     (l10n.armPhysLever, '${fmtNum(f.leverM * 100, 1)} cm', p.primaryText),
                     ('${l10n.armPhysTabTorque} τ', '${fmtNum(f.torqueNm, 3)} N·m', p.primaryText),
                     (l10n.armPhysShoulder, '${fmtNum(f.shoulderServo, 1)}°', p.tertiaryText),
                     (l10n.armPhysElbow, '${fmtNum(f.elbowServo, 1)}°', p.tertiaryText),
                     ('${l10n.armPhysTabWork} W', '${fmtNum(f.workJ, 4)} J', p.textPrimary),
-                    (l10n.armPhysPulse, '${fmtNum(f.pulseUs)} µs', p.textPrimary),
+                    (l10n.armPhysPulse, '${fmtNum(servoPulseUs(_pulses.first.$3))} µs', p.textPrimary),
                   ])
                     MergeSemantics(
                       child: Padding(
@@ -525,7 +544,7 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> {
                 key: const ValueKey('physics_scroll'),
                 controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(6, 4, 18, 16),
-                child: _Explanation(f: f, sections: _sections, aiItem: _fromAi ? widget.itemName ?? '' : null),
+                child: _Explanation(f: f, sections: _sections, aiItem: _fromAi ? widget.itemName ?? '' : null, pulses: _pulses, known: widget.source != ArmSimSource.unknown),
               ),
             ),
           ),
@@ -544,11 +563,17 @@ class _PoseTween extends Tween<ServoPose> {
 
 /// The five topics, one long page.
 class _Explanation extends StatelessWidget {
-  const _Explanation({required this.f, required this.sections, required this.aiItem});
+  const _Explanation({required this.f, required this.sections, required this.aiItem, required this.pulses, required this.known});
   final ArmPhysics f;
 
   /// The item Gemini gave the mass of; null when it was set by hand.
   final String? aiItem;
+
+  /// Key, name and angle of each servo, shoulder first.
+  final List<(String, String, double)> pulses;
+
+  /// False after STOP until HOME: the servos may be released, with no pulse at all.
+  final bool known;
   final Map<PhysicsTopic, GlobalKey> sections;
 
   @override
@@ -656,6 +681,7 @@ class _Explanation extends StatelessWidget {
     final homeA = fmtNum(ArmPhysics.homeAlpha, 1), homeG = fmtNum(ArmPhysics.homeGamma, 1);
     final alpha = fmtNum(f.alpha, 1), gamma = fmtNum(f.gamma, 1);
     final lift = f.liftM.abs() < 0.0005 ? 0 : f.liftM.sign;
+    final shoulder = pulses.first.$3, us = servoPulseUs(shoulder);
     Widget pulse(double deg, Color c) => SizedBox(
           height: 48,
           child: Stack(children: [
@@ -779,17 +805,42 @@ class _Explanation extends StatelessWidget {
           decoration: BoxDecoration(color: p.surfaceRaised, borderRadius: BorderRadius.circular(14)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             pulse(0, plain),
-            pulse(f.shoulderServo, p.primaryText),
+            pulse(shoulder, p.primaryText),
             pulse(180, plain),
             const SizedBox(height: 4),
             Text(l10n.armPhysPwmScale, style: TextStyle(color: dim, fontSize: 12)),
           ]),
         ),
         formula([s('t', lever), s(' = 500 + ('), s('θ', target), s(' ÷ 180) × 2000')]),
-        row(l10n.armPhysPwmAngle, '${fmtNum(f.shoulderServo, 1)}°', target),
-        row(l10n.armPhysPwmWidth, '500 + ${fmtNum(f.shoulderServo / 180, 4)} × 2000'),
-        row('Duty cycle', '${fmtNum(f.pulseUs / 1000, 3)} ÷ 20 = ${fmtNum(f.duty * 100, 1)}%'),
-        result('result_pwm', 't = ${fmtNum(f.pulseUs)} µs', l10n.armPhysPwmNote),
+        row(l10n.armPhysPwmAngle, '${fmtNum(shoulder, 1)}°', target),
+        row(l10n.armPhysPwmWidth, '500 + ${fmtNum(shoulder / 180, 4)} × 2000'),
+        row('Duty cycle', '${fmtNum(us / 1000, 3)} ÷ 20 = ${fmtNum(us / pulsePeriodUs * 100, 1)}%'),
+        result('result_pwm', 't = ${fmtNum(us)} µs', l10n.armPhysPwmNote),
+        small(l10n.armPhysPwmAll),
+        body(known ? l10n.armPhysPwmAllBody : l10n.armPhysPwmUnknown),
+        for (final (id, name, deg) in pulses)
+          MergeSemantics(
+            child: Padding(
+              key: ValueKey('pulse_$id'),
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(children: [
+                Expanded(flex: 3, child: Text(name, style: TextStyle(color: dim, fontSize: 13))),
+                Expanded(
+                  flex: 3,
+                  child: SizedBox(height: 20, child: CustomPaint(painter: PulseTrainPainter.zoomed(us: servoPulseUs(deg), color: p.primary))),
+                ),
+                SizedBox(
+                  width: 62,
+                  child: Text('${fmtNum(deg, 1)}°', textAlign: TextAlign.right, style: TextStyle(color: target, fontSize: 13)),
+                ),
+                SizedBox(
+                  width: 74,
+                  child: Text('${fmtNum(servoPulseUs(deg))} µs',
+                      textAlign: TextAlign.right, style: TextStyle(color: plain, fontSize: 13, fontWeight: FontWeight.w700)),
+                ),
+              ]),
+            ),
+          ),
         small(l10n.armPhysPwmSteps),
         step(1, l10n.armPhysPwm1),
         step(2, l10n.armPhysPwm2),

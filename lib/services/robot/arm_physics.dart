@@ -168,8 +168,4 @@ class ArmPhysics {
   double get workJ => weightN * liftM;
   double get energyHomeJ => weightN * homeHeightM;
   double get energyJ => weightN * heightM;
-
-  // PWM
-  double get pulseUs => servoPulseUs(shoulderServo);
-  double get duty => pulseUs / pulsePeriodUs;
 }

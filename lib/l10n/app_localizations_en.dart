@@ -7337,6 +7337,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get armPhysPwmNote => 'A bigger angle means a wider pulse.';
 
   @override
+  String get armPhysPitch => 'Wrist pitch';
+
+  @override
+  String get armPhysYaw => 'Wrist yaw';
+
+  @override
+  String get armPhysPwmAll => 'The pulse of every servo';
+
+  @override
+  String get armPhysPwmAllBody =>
+      'Move a slider and watch that servo\'s pulse change. The angles include the calibration from Advanced settings. The base has no pulse here: its stepper motor counts steps.';
+
+  @override
+  String get armPhysPwmUnknown =>
+      'These are the pulses of the last pose sent. After STOP the servos get no pulse at all until HOME.';
+
+  @override
   String get armPhysPwmSteps => 'How it works, step by step';
 
   @override

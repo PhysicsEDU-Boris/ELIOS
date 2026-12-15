@@ -94,8 +94,7 @@ void main() {
   test('PWM: 500 us at 0, 2500 us at 180', () {
     expect(servoPulseUs(0), 500);
     expect(servoPulseUs(180), 2500);
-    expect(p.pulseUs, closeTo(1349, 0.5));
-    expect(p.duty, closeTo(0.0674, 1e-4));
+    expect(servoPulseUs(p.shoulderServo), closeTo(1349, 0.5));
   });
 
   test('the formulas shown to students give the same angles in every pose the arm can take', () {

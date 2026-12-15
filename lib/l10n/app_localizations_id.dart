@@ -7240,6 +7240,23 @@ class AppLocalizationsId extends AppLocalizations {
   String get armPhysPwmNote => 'Sudut lebih besar berarti pulsa lebih lebar.';
 
   @override
+  String get armPhysPitch => 'Pitch';
+
+  @override
+  String get armPhysYaw => 'Yaw';
+
+  @override
+  String get armPhysPwmAll => 'Pulsa tiap servo';
+
+  @override
+  String get armPhysPwmAllBody =>
+      'Geser slider, lalu lihat pulsa servonya berubah. Sudut sudah termasuk kalibrasi dari Pengaturan lanjutan. Basis tidak ada di sini karena motor steppernya menghitung langkah.';
+
+  @override
+  String get armPhysPwmUnknown =>
+      'Ini pulsa untuk posisi terakhir yang dikirim. Setelah STOP, servo tidak menerima pulsa sama sekali sampai HOME.';
+
+  @override
   String get armPhysPwmSteps => 'Urutan kerjanya';
 
   @override

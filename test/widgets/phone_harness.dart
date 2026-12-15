@@ -10,6 +10,7 @@ import 'package:elio/providers/robot_provider.dart';
 import 'package:elio/providers/waste_quiz_provider.dart';
 import 'package:elio/services/robot/joystick_controller.dart';
 import 'package:elio/services/robot/motion_gate.dart';
+import 'package:elio/services/robot/robot_settings.dart';
 import 'package:elio/theme/elio_dark_theme.dart';
 import 'package:elio/theme/elio_light_theme.dart';
 import 'package:elio/widgets/control/phone/arm_physics_view.dart';
@@ -183,6 +184,7 @@ Future<Rig> pumpPhone(
   bool physicsOpen = false,
   ArmSimSource armSource = ArmSimSource.robot,
   (String, double)? weighed,
+  RobotSettings settings = const RobotSettings(),
   bool canApproach = true,
   bool approaching = false,
   EdgeInsets padding = EdgeInsets.zero,
@@ -253,6 +255,7 @@ Future<Rig> pumpPhone(
                           armPose: pose2,
                           itemName: weighed?.$1,
                           itemMassGrams: weighed?.$2,
+                          settings: settings,
                           armSource: link == ControlLink.connected ? armSource : ArmSimSource.simulation,
                           esp32Linked: esp32Linked,
                           stopped: gate.stopped,

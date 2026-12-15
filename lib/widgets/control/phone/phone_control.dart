@@ -10,6 +10,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../models/control_session.dart';
 import '../../../services/robot/arm_pose.dart' show ServoPose;
+import '../../../services/robot/robot_settings.dart';
 import '../../../theme/elio_tokens.dart';
 import '../../control_layout.dart' show HomeButton;
 import '../../elio_top_bar.dart' show ElioAvatar;
@@ -44,6 +45,7 @@ class PhoneControlLayout extends StatelessWidget {
     required this.armPose,
     this.itemName,
     this.itemMassGrams,
+    this.settings = const RobotSettings(),
     this.armSource = ArmSimSource.robot,
     required this.stopped,
     required this.stopReason,
@@ -127,6 +129,9 @@ class PhoneControlLayout extends StatelessWidget {
   /// The locked item and its mass from Gemini.
   final String? itemName;
   final double? itemMassGrams;
+
+  /// The servos' trim and invert, for the pulses in "Arm physics".
+  final RobotSettings settings;
   final ArmSimSource armSource;
   final bool stopped;
   final String? stopReason;
@@ -295,6 +300,7 @@ class PhoneControlLayout extends StatelessWidget {
     servo: armPose,
     itemName: itemName,
     itemMassGrams: itemMassGrams,
+    settings: settings,
     source: armSource,
     frame: link == ControlLink.connected ? frame : null,
     stop: link == ControlLink.connected && (stopped || armSource != ArmSimSource.robot)
