@@ -86,3 +86,9 @@ the physics of the arm, which the thesis teaches.
   see obstacles.
 - Whether the robot turns on the spot with Spin depends on the Arduino sketch, which is not in this repo.
 - Left out (need new parts): distance radar, headlight, camera tilt, horn.
+
+## Update, 15 Dec: LOCK and SCAN on both tabs
+
+The owner could not start a sort from the Arm tab: LOCK and SCAN were only in the right card of Wheels. Both keys are
+now in the bar under the camera on both tabs, and that card is gone (Connect is in the bar on Wheels). On phones under
+860 dp wide the bar uses smaller gaps so the keys stay at least 34 dp wide.

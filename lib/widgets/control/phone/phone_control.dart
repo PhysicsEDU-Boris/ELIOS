@@ -253,8 +253,6 @@ class PhoneControlLayout extends StatelessWidget {
                                   SizedBox(width: 232, child: _driveCard(context)),
                                   const SizedBox(width: 10),
                                   Expanded(child: _centre(context)),
-                                  const SizedBox(width: 10),
-                                  SizedBox(width: 120, child: _scanCard(context)),
                                 ]
                               : [
                                   SizedBox(width: 150, child: _liftCard(context)),
@@ -423,8 +421,6 @@ class PhoneControlLayout extends StatelessWidget {
         ],
       ),
     ),
-    const SizedBox(width: 10),
-    const SizedBox(width: 120, child: PhoneCard(child: _SkeletonBlocks())),
   ];
 
   static const _barPadding = EdgeInsets.symmetric(horizontal: 14, vertical: 7);
@@ -587,52 +583,50 @@ class PhoneControlLayout extends StatelessWidget {
     );
   }
 
-  /// SCAN, LOCK and power, at the right thumb.
-  Widget _scanCard(BuildContext context) {
+  Widget _powerKey(double size) {
     final on = link == ControlLink.connected;
-    final size = MediaQuery.sizeOf(context).height < 400 ? 42.0 : 50.0;
-    final powerLabel = on ? l10n.cfgOnline : (link == ControlLink.waiting ? l10n.ctlConnecting : l10n.ctlOffline);
-    return PhoneCard(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TransportKey(
-            key: const ValueKey('phone_scan'),
-            icon: Icons.quiz_outlined,
-            label: l10n.ctlScan,
-            primary: true,
-            size: size,
-            onTap: onScan,
-          ),
-          TransportKey(
-            key: const ValueKey('phone_lock'),
-            icon: locked ? Icons.center_focus_weak : Icons.center_focus_strong,
-            label: locking ? l10n.ctlLocking : (locked ? l10n.ctlUnlock : l10n.ctlLock),
-            busy: locking,
-            size: size,
-            onTap: onLock,
-          ),
-          Tooltip(
-            message: on || link == ControlLink.waiting ? l10n.ctlDisconnectRobot : l10n.ctlConnectRobot,
-            child: TransportKey(
-              key: const ValueKey('robot_power'),
-              icon: Icons.power_settings_new_rounded,
-              label: powerLabel,
-              primary: on,
-              size: size,
-              onTap: onPower,
-            ),
-          ),
-        ],
+    return Tooltip(
+      message: on || link == ControlLink.waiting ? l10n.ctlDisconnectRobot : l10n.ctlConnectRobot,
+      child: TransportKey(
+        key: const ValueKey('robot_power'),
+        icon: Icons.power_settings_new_rounded,
+        label: on ? l10n.cfgOnline : (link == ControlLink.waiting ? l10n.ctlConnecting : l10n.ctlOffline),
+        primary: on,
+        size: size,
+        onTap: onPower,
       ),
     );
   }
+
+  /// LOCK then SCAN: what starts a sort, on both tabs. A fixed width, so the other keys keep their
+  /// place when LOCK reads LOCKING or UNLOCK.
+  List<Widget> _scanKeys(double size) => [
+    SizedBox(
+      width: size + 8,
+      child: TransportKey(
+        key: const ValueKey('phone_lock'),
+        icon: locked ? Icons.center_focus_weak : Icons.center_focus_strong,
+        label: locking ? l10n.ctlLocking : (locked ? l10n.ctlUnlock : l10n.ctlLock),
+        busy: locking,
+        size: size,
+        onTap: onLock,
+      ),
+    ),
+    TransportKey(
+      key: const ValueKey('phone_scan'),
+      icon: Icons.quiz_outlined,
+      label: l10n.ctlScan,
+      primary: true,
+      size: size,
+      onTap: onScan,
+    ),
+  ];
 
   /// The camera with its switches on top, and the tab's keys with STOP below it.
   Widget _centre(BuildContext context) {
     final p = context.elio;
     final live = link == ControlLink.connected && frame != null;
+    final narrow = MediaQuery.sizeOf(context).width < 860; // seven keys on the Arm tab
     return Column(
       children: [
         Expanded(
@@ -686,39 +680,53 @@ class PhoneControlLayout extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        PhoneCard(padding: _barPadding, child: _bottomBar(context)),
+        PhoneCard(
+          padding: _barPadding.copyWith(left: narrow ? 8 : null, right: narrow ? 8 : null),
+          child: _bottomBar(context),
+        ),
       ],
     );
   }
 
   /// SETTINGS first and STOP last, in the same place on both tabs.
   Widget _bottomBar(BuildContext context) {
-    final size = MediaQuery.sizeOf(context).height < 400 ? 38.0 : 46.0;
+    final screen = MediaQuery.sizeOf(context);
+    final size = screen.height < 400 ? 38.0 : 46.0;
+    final gap = SizedBox(width: screen.width < 860 ? 4 : 12);
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         _settingsKey(size),
-        if (tab == ControlTab.wheels)
-          TransportKey(
-            key: const ValueKey('phone_approach'),
-            icon: approaching ? Icons.close_rounded : Icons.vertical_align_top_rounded,
-            label: l10n.ctlApproach,
-            primary: onApproach != null,
-            busy: approaching,
-            size: size,
-            onTap: onApproach,
-          )
-        else
-          KeyedSubtree(
-            key: actionKey,
-            child: _fade(
-              Row(
-                children: [
-                  for (final (i, k) in _armKeys(size).indexed) ...[if (i > 0) const SizedBox(width: 18), k],
-                ],
-              ),
+        gap,
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              children: [
+                if (tab == ControlTab.wheels) ...[
+                  _powerKey(size),
+                  gap,
+                  TransportKey(
+                    key: const ValueKey('phone_approach'),
+                    icon: approaching ? Icons.close_rounded : Icons.vertical_align_top_rounded,
+                    label: l10n.ctlApproach,
+                    primary: onApproach != null,
+                    busy: approaching,
+                    size: size,
+                    onTap: onApproach,
+                  ),
+                ] else
+                  KeyedSubtree(
+                    key: actionKey,
+                    child: _fade(
+                      Row(children: [for (final (i, k) in _armKeys(size).indexed) ...[if (i > 0) gap, k]]),
+                    ),
+                  ),
+                for (final k in _scanKeys(size)) ...[gap, k],
+              ],
             ),
           ),
+        ),
+        gap,
         _mainStop(),
       ],
     );

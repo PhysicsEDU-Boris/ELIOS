@@ -1226,7 +1226,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get ctlArm => 'LENGAN';
 
   @override
-  String get ctlUnlock => 'LEPAS KUNCI';
+  String get ctlUnlock => 'BUKA';
 
   @override
   String get ctlLock => 'KUNCI';

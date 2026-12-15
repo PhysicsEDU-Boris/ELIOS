@@ -75,6 +75,42 @@ void main() {
   }
 
   for (final size in phoneSizes) {
+    for (final tab in ControlTab.values) {
+      for (final lang in ['id', 'en']) {
+        testWidgets('LOCK and SCAN sit under the video and start a sort: ${tab.name} $lang $size', (t) async {
+          debugSetL10n(Locale(lang));
+          addTearDown(() => debugSetL10n(const Locale('en')));
+          Offset? free;
+          for (final state in ['free', 'locking', 'locked']) {
+            await t.pumpWidget(const SizedBox()); // a fresh screen per state
+            await pumpPhone(t, size, tab: tab, locking: state == 'locking', locked: state == 'locked');
+            expect(t.takeException(), isNull);
+            final video = t.getRect(find.byKey(const ValueKey('phone_video')));
+            for (final k in ['phone_lock', 'phone_scan']) {
+              final f = find.byKey(ValueKey(k));
+              expectOnScreen(t, f, size, k);
+              expectTappable(t, f, k);
+              final r = t.getRect(f);
+              expect(r.top, greaterThan(video.bottom));
+              expect(r.left >= video.left && r.right <= video.right, isTrue, reason: '$k is under the video');
+              expect(r.width, greaterThan(34), reason: '$k is big enough for a thumb');
+            }
+            // the keys stay under the thumb while LOCK works
+            free ??= t.getCenter(find.byKey(const ValueKey('phone_scan')));
+            expect(t.getCenter(find.byKey(const ValueKey('phone_scan'))), free);
+            if (_pngDir.isNotEmpty) {
+              await savePng(t, _pngDir, 'bar_${tab.name}_${state}_${lang}_${size.width.toInt()}');
+            }
+          }
+          await t.tap(find.byKey(const ValueKey('phone_lock')));
+          await t.tap(find.byKey(const ValueKey('phone_scan')));
+          expect((taps['lock'], taps['scan']), (1, 1));
+        });
+      }
+    }
+  }
+
+  for (final size in phoneSizes) {
     for (final dark in [false, true]) {
       final tag =
           '${size.width.toInt()}x${size.height.toInt()} ${dark ? 'dark' : 'light'}';
