@@ -10,6 +10,7 @@ hashes updated after the history rewrite on 2026-10-08. The old-to-new map is
 kept outside the repo.
 
 ## [Unreleased]
+- Safer sorting moves (0250, camera firmware 1.5.2, not on the robot yet): for Anorganik and B3 the arm now rises at home before the base turns, so it passes well above the bins. At Anorganik the gripper lines up with the bin's own tag, where it used to open on the B3 side. After the arm's power is switched off and on, the robot asks for HOME instead of using an old correction.
 - The 3D arm turns the same way as the real one (0249): the robot's base turns clockwise, the drawing showed it the other way round. Camera firmware 1.5.1 fixes the same mix-up when the arm lines up with a bin's tag.
 - LOCK and SCAN (the quiz) now sit in the bar under the camera on both the Wheels and Arm tabs (0246), so a sort can be started from either one; Connect moved into the same bar on Wheels. In Indonesian the unlock key now reads BUKA, so it is not confused with LEPAS (release).
 - The arm returns to its real home after a base slip (0248): HOME keeps the correction measured at the bin's tag instead of turning back to a plain 90 degrees. Needs camera firmware 1.5.0.

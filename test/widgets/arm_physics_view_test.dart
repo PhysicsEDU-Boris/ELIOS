@@ -367,7 +367,7 @@ void dashboardTests() {
     expect(value(t, 'torque'), '${fmtNum(at.torqueNm[0], 3)} N·m');
     expect(painter(t).physics.massGrams, 23);
 
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 5; i++) {
       await tap(t, 'replay_next');
     }
     expect(value(t, 'weight'), '0.000 N');

@@ -269,6 +269,19 @@ class BinsAndDrop(unittest.TestCase):
             self.assertLessEqual(step, ab.BASE_SEQ_VMAX * ab.TICK_S + 0.11, name)   # + the wire's 0.1 rounding
             self.assertGreater(max(base) - min(base), 90, name + " really turned")
 
+    def test_every_sequence_passes_well_over_the_tank(self):
+        # 0250: the arm was still rising while the base reached the tank: 0.2 mm left at Anorganik, 1.8 at B3
+        for name, (move, drop) in ab.load_sequences(HERE / "bin_sequences.json").items():
+            at = ab.to_sim(ab.HOME)
+            for goal, *_ in move + drop:
+                for to in ab.plan(at, ab.to_sim(goal)):
+                    for k in range(201):
+                        pts = ab.joint_points([a + (b - a) * k / 200 for a, b in zip(at, to)])
+                        for p in pts[2:]:
+                            if p[1] > 1e-3:
+                                self.assertGreater(p[2] - ab.TANK_Z_MM, 50, (name, goal))
+                    at = to
+
     def test_drop_needs_the_bin_and_its_tag(self):
         arm, clock, _, _ = rig()
         self.assertEqual(arm.handle({"cmd": "DROP", "seq": 1})[0]["reason"], "not_at_bin")
@@ -669,6 +682,39 @@ class TagCentring(unittest.TestCase):
                     self.finish(arm)
                 self.assertAlmostEqual(arm.cmd[ab.BASE], ab.HOME[ab.BASE] + corr, places=6)
 
+    def test_an_esp32_restart_without_its_boot_line_is_noticed(self):
+        # 0250, robot test 16 Dec: the arm's power was cycled, no BOOT line came, the old +16.5 deg stayed
+        arm, _ = self.sort_home(6.0)
+        stat = "STAT rx={} bad=0 i2c=0 fix=0 reinit=0 spike=0 out=-,-,-,-,-,-"
+        arm.on_line(stat.format(500))
+        arm.on_line(stat.format(520))
+        self.assertTrue(arm.known, "a rising count is no restart")
+        frames = []
+        arm.write = frames.append
+        run(arm, arm.clock, ab.ESP32_SILENT_S + 1)
+        n = len(frames)
+        run(arm, arm.clock, 5)
+        self.assertEqual(len(frames), n, "nothing sent to an arm that may be off")
+        arm.on_line(stat.format(0))
+        run(arm, arm.clock, 1)
+        self.assertEqual(len(frames), n, "no jump to the old pose on power-up")
+        self.assertEqual(arm.handle({"cmd": "MOVE_TO_BIN", "seq": 5, "bin": "b3"})[0]["reason"], "pose_unknown")
+        arm.handle({"cmd": "HOME", "seq": 6}, "app")
+        self.assertEqual((arm.base_corr, arm.cmd), (0.0, ab.HOME))
+
+    def test_an_esp32_that_was_only_quiet_keeps_the_pose(self):
+        arm, corr = self.sort_home(6.0)
+        stat = "STAT rx={} bad=0 i2c=0 fix=0 reinit=0 spike=0 out=-,-,-,-,-,-"
+        arm.on_line(stat.format(500))
+        frames = []
+        arm.write = frames.append
+        run(arm, arm.clock, ab.ESP32_SILENT_S + 1)
+        n = len(frames)
+        arm.on_line(stat.format(500))
+        run(arm, arm.clock, 1)
+        self.assertGreater(len(frames), n, "streams again")
+        self.assertEqual((arm.known, arm.base_corr), (True, corr))
+
     def test_an_esp32_reset_clears_the_correction(self):
         arm, _ = self.sort_home(6.0)
         arm.on_line("BOOT POWERON")
@@ -697,7 +743,7 @@ class TagCentring(unittest.TestCase):
     def test_every_tag_of_a_sort_finds_the_same_slip(self):
         # 0249, robot sort 15 Dec: the saved lines were read mirrored, so one Anorganik sort "found" a slip of
         # -20.1, +18.7 and +30 deg. The base turns clockwise: the room moves left in the picture as it goes up.
-        for slip in (-10.0, 0.0, 8.0):
+        for slip in (-10.0, 0.0, 2.0):   # Anorganik has 3 deg left to its end stop (0250)
             seqs = ab.load_sequences(HERE / "bin_sequences.json")
             saved = {}   # tag -> [(base it was saved at, saved angle in the sim's sense)]
             for goal, _, _, tag in seqs["anorganik"][0] + seqs["anorganik"][1]:
@@ -729,6 +775,33 @@ class TagCentring(unittest.TestCase):
             for tag, _, corr in found:
                 self.assertAlmostEqual(corr, slip, delta=1.5, msg=str(found))
             self.assertEqual(arm.az_sign, ab.AZ_SIGN, "no turn went the wrong way")
+
+    def anorganik(self, slip):
+        """MOVE_TO_BIN Anorganik with a base [slip] deg short; tag 2 is under the gripper at a true base of 297."""
+        arm, clock, _, _ = rig()
+        arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "anorganik"}, "app")
+        f, out = 320 / math.tan(math.radians(ab.CAM_HFOV_DEG) / 2), []
+        while not out:
+            clock.t += ab.TICK_S
+            arm.handle({"cmd": "HEARTBEAT"})
+            h = -17.0 - (arm.cmd[ab.BASE] - slip - 297.0)
+            seen = [{"id": 2, "cx": 320 + f * math.tan(math.radians(h))}] if abs(h) < 40 else []
+            arm.on_tags(seen, 640)
+            out = arm.tick()
+        arm.on_tags(seen, 640)   # the app looks at the bin once more before DROP
+        return arm, h
+
+    def test_anorganik_drops_with_its_tag_under_the_gripper(self):
+        # 0250, robot sort 16 Dec 01:14: it opened with tag 2 16 deg right of centre, the gripper over B3's tag
+        arm, h = self.anorganik(0.0)
+        self.assertAlmostEqual(h, -17.0, delta=ab.ALIGN_TOL_DEG)
+        self.assertEqual(arm.handle({"cmd": "DROP", "seq": 2}, "app")[0]["event"], "ack")
+
+    def test_a_base_that_cannot_reach_anorganik_goes_as_far_as_it_can_and_refuses(self):
+        arm, _ = self.anorganik(17.0)   # the slip of that sort
+        self.assertAlmostEqual(arm.cmd[ab.BASE], 300.0, places=6)
+        self.assertAlmostEqual(arm.base_corr, 3.0, places=6)
+        self.assertEqual(arm.handle({"cmd": "DROP", "seq": 2}, "app")[0]["reason"], "bin_not_aligned")
 
     def test_off_both_ways_is_undone_and_ends_diverged(self):
         arm, done = self.play(slip=0.0, camera=lambda d: -6.0 - 2 * abs(d))   # every turn pushes the tag off

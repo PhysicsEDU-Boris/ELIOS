@@ -24,6 +24,7 @@ Every field is always filled: an empty field releases (limps) that servo.
 """
 import json
 import math
+import re
 import os
 import time
 
@@ -324,6 +325,7 @@ class ArmBridge:
         self.started = clock()
         self.boot, self.stat = None, None
         self.esp32_at = None          # when the ESP32 last sent a line (BOOT, STAT, anything)
+        self.esp32_rx = None          # frames it had received at its last STAT (0250)
         self.silent_logged = False
         self.report_at = None         # when the position was last reported in this motion
         self._load_config()
@@ -587,6 +589,9 @@ class ArmBridge:
             return self._align_end(a, "max_moves", err)
         step = max(-ALIGN_MAX_STEP_DEG, min(ALIGN_MAX_STEP_DEG, ALIGN_GAIN * err))
         new = max(-ALIGN_MAX_CORR_DEG, min(ALIGN_MAX_CORR_DEG, self.base_corr + step))
+        lo, hi = base_range_centred()   # 0250: near an end, turn as far as it goes instead of not at all
+        bases = [g[BASE] for g in [self.leg[1]] + [l[0] for l in self.legs]]
+        new = max(self.base_corr + min(0.0, lo - min(bases)), min(self.base_corr + max(0.0, hi - max(bases)), new))
         if abs(new - self.base_corr) < 0.05:
             return self._align_end(a, "corr_limit", err)
         old = self.base_corr
@@ -670,8 +675,11 @@ class ArmBridge:
                             extra["paused_s"] = round(self.paused_s, 2)
                         out.append((owner, self._reply("motion_done", data, servo=self.cmd, **extra)))
         if self.streaming:
-            self.write(make_frame(to_wire(self.cmd, self.trims, self.inverted)))
+            # 0250: an arm at rest whose ESP32 went quiet gets no frames: it may be off, and on power-up the old
+            # pose would turn the base at full speed before its first STAT tells of the restart.
             age = self.esp32_age()
+            if self.motion is not None or age is None or age <= ESP32_SILENT_S:
+                self.write(make_frame(to_wire(self.cmd, self.trims, self.inverted)))
             if (age is None or age > ESP32_SILENT_S) and not self.silent_logged and now - self.started > ESP32_SILENT_S:
                 self.silent_logged = True
                 self.log("[Arm] ESP32 silent on its UART ({}): arm frames go out, nothing comes back. "
@@ -718,16 +726,26 @@ class ArmBridge:
         if line:
             self.esp32_at, self.silent_logged = self.clock(), False
         if line.startswith("BOOT"):
-            # The ESP32 restarted: its servos are released until the next frame and the arm may have
-            # dropped. Stop streaming; only HOME moves it again.
-            self.log("[Arm] ESP32 " + line + ": arm pose unknown, HOME first")
-            self.boot = line[5:]
-            self._freeze()
-            self.streaming = False
-            self.known = False
-            self.base_corr = 0.0
+            self._esp32_restarted(line)
+            self.boot, self.esp32_rx = line[5:], None
         elif line.startswith("STAT"):
             self.stat = line[5:]
+            rx = re.match(r"rx=(\d+)", self.stat)
+            if rx:
+                # 0250: rx counts frames since power-up, so a lower one is a restart whose BOOT line was lost
+                rx, last = int(rx.group(1)), self.esp32_rx
+                self.esp32_rx = rx
+                if last is not None and rx < last:
+                    self._esp32_restarted("restarted (rx {} -> {})".format(last, rx))
+
+    def _esp32_restarted(self, why):
+        """Its servos are released until the next frame, the arm may have dropped and the base's step count is
+        back at home. Stop streaming; only HOME moves it again."""
+        self.log("[Arm] ESP32 " + why + ": arm pose unknown, HOME first")
+        self._freeze()
+        self.streaming = False
+        self.known = False
+        self.base_corr = 0.0
 
     def client_gone(self):
         """The app disconnected: the arm holds where it is (0023)."""

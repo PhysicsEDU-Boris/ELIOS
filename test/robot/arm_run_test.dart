@@ -22,7 +22,7 @@ void main() {
   test('a whole sort is recorded on the robot clock, with its three phases in order', () {
     final run = sorted().run!;
     expect(run.points.first.t, 0);
-    expect(run.seconds, closeTo(57, 1));
+    expect(run.seconds, closeTo(64, 1));
     final phases = [for (final p in run.points) p.phase.index];
     expect(phases, [...phases]..sort());
     expect(phases.toSet(), {0, 1, 2});
