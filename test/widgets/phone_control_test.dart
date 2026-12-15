@@ -6,7 +6,8 @@ import 'package:elio/models/control_session.dart';
 import 'package:elio/l10n/l10n.dart';
 import 'package:elio/providers/waste_quiz_provider.dart';
 import 'package:elio/widgets/waste_quiz_popup.dart' show EliosAiBadge;
-import 'package:elio/widgets/control/r2_controls.dart' show ControlFader, ControlStatusChip;
+import 'package:elio/widgets/control/phone/phone_control.dart';
+import 'package:elio/widgets/control/r2_controls.dart' show ControlFader;
 import 'package:elio/widgets/control/sort_bubble.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -44,7 +45,7 @@ void main() {
     for (final linked in [null, true, false]) {
       testWidgets('ARM card ESP32 chip (0240) linked=$linked $size', (t) async {
         final chip = find.byKey(const ValueKey('esp32_chip'));
-        await pumpPhone(t, size, esp32Linked: linked);
+        await pumpPhone(t, size, esp32Linked: linked, tab: ControlTab.arm);
         expect(t.takeException(), isNull);
         if (linked == null) {
           expect(chip, findsNothing, reason: 'unknown (older firmware): no chip');
@@ -62,7 +63,7 @@ void main() {
       testWidgets('Indonesian arm captions fit $size dark=$dark', (t) async {
         debugSetL10n(const Locale('id'));
         addTearDown(() => debugSetL10n(const Locale('en')));
-        await pumpPhone(t, size, dark: dark);
+        await pumpPhone(t, size, dark: dark, tab: ControlTab.arm);
         expect(t.takeException(), isNull);
         for (final label in [l10n.ctlHeight, l10n.ctlReach, l10n.ctlYaw, l10n.ctlPitch]) {
           final paragraph = t.renderObject<RenderParagraph>(find.text(label));
@@ -82,10 +83,23 @@ void main() {
         await pumpPhone(t, size, dark: dark);
         expect(t.takeException(), isNull);
         expectStopReachable(t, size);
-        expect(find.text('Robot Control'), findsOneWidget);
         expect(find.text('Resume driving'), findsNothing);
         expect(find.text('Continue'), findsNothing);
         await shot(t, 'driving', size, dark);
+      });
+
+      testWidgets('arm tab $tag', (t) async {
+        await pumpPhone(t, size, dark: dark, tab: ControlTab.arm, esp32Linked: true);
+        expect(t.takeException(), isNull);
+        expectStopReachable(t, size);
+        expectOnScreen(t, find.byKey(const ValueKey('physics_tab')), size, 'physics tab');
+        await shot(t, 'arm', size, dark);
+      });
+
+      testWidgets('direction buttons $tag', (t) async {
+        await pumpPhone(t, size, dark: dark, dpad: true, approaching: true);
+        expect(t.takeException(), isNull);
+        await shot(t, 'dpad', size, dark);
       });
 
       testWidgets('offline $tag', (t) async {
@@ -163,8 +177,16 @@ void main() {
           expect(
             find.byKey(const ValueKey('guide_stop')),
             findsOneWidget,
-          ); // STOP reachable under the guide
+          );
+          if (step < 4) {
+            await t.tap(find.byKey(const ValueKey('guide_stop')));
+            expect(taps['stop'], 1, reason: 'the card must not cover STOP');
+            await t.pump();
+            final card = t.getRect(find.byKey(ValueKey('guide_step_${step + 1}')));
+            expect(card.bottom, lessThanOrEqualTo(size.height));
+          }
           await shot(t, 'guide${step + 1}', size, dark);
+          await t.pump(const Duration(seconds: 1)); // STOP's repeats
         });
       }
     }
@@ -208,13 +230,16 @@ void main() {
     testWidgets('offline: controls press and send zero commands', (t) async {
       final rig = await pumpPhone(t, size, link: ControlLink.disconnected);
       await t.tap(find.byKey(const ValueKey('toggle_Voice')));
-      await t.tap(find.text('PICK UP'));
-      await t.tap(find.text('RELEASE'));
-      await t.drag(find.byKey(const ValueKey('base_knob')), const Offset(60, 0));
       await t.drag(
         find.byKey(const ValueKey('joystick_knob')),
         const Offset(0, -60),
       );
+      await t.tap(find.byKey(const ValueKey('spin_left')));
+      await t.tap(find.byKey(const ValueKey('tab_arm')));
+      await t.pump();
+      await t.tap(find.text('PICK UP'));
+      await t.tap(find.text('RELEASE'));
+      await t.drag(find.byKey(const ValueKey('base_knob')), const Offset(60, 0));
       await t.pump();
       expect(rig.robot.sent, isEmpty);
     });
@@ -243,7 +268,7 @@ void main() {
     );
 
     testWidgets(
-      'top bar: no Resume button and no ELIOS badge beside Robot Control',
+      'top bar: no Resume button and no ELIOS badge',
       (t) async {
         await pumpPhone(t, size, stopped: true);
         expect(find.textContaining('Resume'), findsNothing);
@@ -267,7 +292,7 @@ void main() {
     });
 
     testWidgets('0229: BASIS joystick turns the base while held, stops on release', (t) async {
-      final rig = await pumpPhone(t, size);
+      final rig = await pumpPhone(t, size, tab: ControlTab.arm);
       final g = await t.startGesture(t.getCenter(find.byKey(const ValueKey('base_knob'))));
       await g.moveBy(const Offset(40, 0));
       await t.pump(const Duration(milliseconds: 500));
@@ -292,38 +317,105 @@ void main() {
       expectOnScreen(t, find.byKey(const ValueKey('base_knob')), size, 'BASIS knob');
     });
 
-    testWidgets('0241: YAW and PITCH faders sit beside HEIGHT and REACH, on screen, and report drags', (t) async {
-      await pumpPhone(t, size);
+    testWidgets('0241, 0246: every arm fader is on screen and reports drags; the gripper is on the right', (t) async {
+      await pumpPhone(t, size, tab: ControlTab.arm);
       expect(t.takeException(), isNull);
-      for (final k in ['arm_yaw', 'arm_pitch']) {
-        expectOnScreen(t, find.byKey(ValueKey(k)), size, k);
-        await t.drag(find.descendant(of: find.byKey(ValueKey(k)), matching: find.byType(ControlFader)), const Offset(0, -30));
+      for (final (label, drag, key) in [
+        (l10n.ctlHeight, const Offset(0, -30), 'height'),
+        (l10n.ctlPitch, const Offset(0, -30), 'pitch'),
+        (l10n.ctlReach, const Offset(30, 0), 'reach'),
+        (l10n.ctlYaw, const Offset(30, 0), 'yaw'),
+        (l10n.ctlGripper, const Offset(30, 0), 'gripper'),
+      ]) {
+        final fader = find.byWidgetPredicate((w) => w is ControlFader && w.semanticLabel == label);
+        expectOnScreen(t, fader, size, label);
+        await t.drag(fader, drag);
         await t.pump();
+        expect(taps[key], greaterThanOrEqualTo(1), reason: key);
       }
-      expect(taps['yaw'], greaterThanOrEqualTo(1));
-      expect(taps['pitch'], greaterThanOrEqualTo(1));
-      final reach = t.getTopRight(find.text(l10n.ctlReach)).dx;
-      expect(t.getTopLeft(find.text(l10n.ctlYaw)).dx, greaterThan(reach), reason: 'to the right of REACH');
+      final video = t.getRect(find.byKey(const ValueKey('phone_video')));
+      expect(t.getTopLeft(find.text(l10n.ctlGripperCaps)).dx, greaterThan(video.right));
+      expect(t.getTopRight(find.text(l10n.ctlHeight)).dx, lessThan(video.left));
     });
 
-    testWidgets('0232: Advanced sits beside Guide, on screen, and taps through', (t) async {
+    testWidgets('0246: settings and STOP sit under the video, in the same place on both tabs', (t) async {
       await pumpPhone(t, size);
-      final adv = find.byKey(const ValueKey('phone_advanced'));
-      expectOnScreen(t, adv, size, 'Advanced');
-      expect(t.getTopLeft(adv).dx, greaterThan(t.getTopRight(find.byKey(const ValueKey('phone_guide'))).dx));
-      await t.tap(adv);
+      final video = t.getRect(find.byKey(const ValueKey('phone_video')));
+      final places = <Offset>[];
+      for (final tab in ['tab_wheels', 'tab_arm']) {
+        await t.tap(find.byKey(ValueKey(tab)));
+        await t.pump();
+        for (final k in ['phone_advanced', 'phone_stop']) {
+          expectOnScreen(t, find.byKey(ValueKey(k)), size, '$k on $tab');
+          places.add(t.getCenter(find.byKey(ValueKey(k))));
+          expect(places.last.dy, greaterThan(video.bottom));
+        }
+      }
+      expect(places[2].dy, places[0].dy);
+      expect(places[3].dy, places[1].dy);
+      await t.tap(find.byKey(const ValueKey('phone_advanced')));
       expect(taps['advanced'], 1);
     });
 
-    testWidgets('0229: keycaps sit in the drive card; no gears or card status chips', (t) async {
+    testWidgets('0246: the switcher swaps wheel and arm controls', (t) async {
       await pumpPhone(t, size);
-      expect(find.byKey(const ValueKey('gear_100')), findsNothing);
-      expect(find.byType(ControlStatusChip), findsNothing);
+      expect(find.byKey(const ValueKey('joystick_knob')), findsOneWidget);
+      expect(find.byKey(const ValueKey('base_knob')), findsNothing);
       for (final k in ['phone_lock', 'phone_scan', 'robot_power']) {
         expectOnScreen(t, find.byKey(ValueKey(k)), size, k);
       }
       await t.tap(find.byKey(const ValueKey('robot_power')));
       expect(taps['power'], 1);
+      await t.tap(find.byKey(const ValueKey('tab_arm')));
+      await t.pump();
+      expect(find.byKey(const ValueKey('joystick_knob')), findsNothing);
+      expect(find.byKey(const ValueKey('base_knob')), findsOneWidget);
+    });
+
+    List<String> wheels(Rig rig) => [for (final c in rig.robot.commands) if (c.startsWith('motor')) c];
+
+    for (final (key, dpad, left, right) in [
+      ('spin_left', false, -1, 1),
+      ('spin_right', false, 1, -1),
+      ('dpad_forward', true, 1, 1),
+      ('dpad_back', true, -1, -1),
+      ('dpad_left', true, -1, 1),
+      ('dpad_right', true, 1, -1),
+    ]) {
+      testWidgets('0246: $key drives while held and stops on let go', (t) async {
+        final rig = await pumpPhone(t, size, dpad: dpad);
+        expectOnScreen(t, find.byKey(ValueKey(key)), size, key);
+        final g = await t.startGesture(t.getCenter(find.byKey(ValueKey(key))));
+        await t.pump(const Duration(milliseconds: 600));
+        final v = wheels(rig).last.substring(6).split(',').map(int.parse).toList();
+        expect([v[0].sign, v[1].sign], [left, right]);
+        await g.up();
+        await t.pump(const Duration(milliseconds: 600));
+        expect(wheels(rig).last, 'motor 0,0');
+      });
+    }
+
+    testWidgets('0246: switching to the arm while a direction button is held stops the wheels', (t) async {
+      final rig = await pumpPhone(t, size, dpad: true);
+      final g = await t.startGesture(t.getCenter(find.byKey(const ValueKey('dpad_forward'))));
+      await t.pump(const Duration(milliseconds: 600));
+      await t.tap(find.byKey(const ValueKey('tab_arm')), pointer: 7);
+      await t.pump(); // the button leaves the screen
+      await t.pump(const Duration(milliseconds: 600));
+      expect(wheels(rig).last, 'motor 0,0');
+      await g.up();
+    });
+
+    testWidgets('0246: APPROACH is grey without a locked item', (t) async {
+      await pumpPhone(t, size, canApproach: false);
+      await t.tap(find.byKey(const ValueKey('phone_approach')));
+      expect(taps['approach'], isNull);
+    });
+
+    testWidgets('0246: APPROACH works with a locked item', (t) async {
+      await pumpPhone(t, size);
+      await t.tap(find.byKey(const ValueKey('phone_approach')));
+      expect(taps['approach'], 1);
     });
 
     testWidgets('0181: LOCK and SCAN tap through; locked reads UNLOCK', (t) async {

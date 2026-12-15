@@ -3987,5 +3987,135 @@
   "tipTl2T": "Device summary",
   "tipTl2B": "How many scans this device made and when it last scanned.",
   "tipTl3T": "Every scan, newest first",
-  "tipTl3B": "Tap a scan to open its photo, questions and score."
+  "tipTl3B": "Tap a scan to open its photo, questions and score.",
+  "ctlWheelsTab": "Wheels",
+  "ctlArmTab": "Arm",
+  "ctlSettings": "SETTINGS",
+  "ctlApproach": "APPROACH",
+  "ctlApproachStop": "Stop approaching",
+  "ctlApproachReached": "Close enough. Now pick it up with the arm.",
+  "ctlApproachLost": "ELIOS lost sight of the item, so it stopped. Lock it again.",
+  "ctlApproachTimeout": "ELIOS could not get close enough, so it stopped. Drive closer yourself.",
+  "ctlJoystick": "Joystick",
+  "ctlDpad": "Direction buttons",
+  "ctlSpin": "Spin",
+  "ctlSpinLeft": "Spin left on the spot",
+  "ctlSpinRight": "Spin right on the spot",
+  "armPhysOpen": "Arm physics",
+  "armPhysClose": "Close arm physics",
+  "armPhysShowArm": "Show the arm controls",
+  "armPhysHideArm": "Hide the arm controls",
+  "armPhysFollowing": "Following the robot",
+  "armPhysMoving": "Arm moving",
+  "armPhysUnknown": "Arm position unknown. Press HOME",
+  "armPhysSimOnly": "Simulation only",
+  "armPhysCameraOff": "Camera offline",
+  "armPhysMass": "Waste mass",
+  "armPhysMassLess": "Less mass",
+  "armPhysMassMore": "More mass",
+  "armPhysTabWeight": "Weight",
+  "armPhysTabTorque": "Torque",
+  "armPhysTabIk": "Kinematics",
+  "armPhysTabWork": "Work",
+  "armPhysTabPwm": "PWM",
+  "armPhysShoulder": "Shoulder",
+  "armPhysElbow": "Elbow",
+  "armPhysPulse": "Pulse t",
+  "armPhysLever": "Distance r⊥",
+  "armPhysNow": "Now",
+  "armPhysWeightTitle": "Weight of the waste",
+  "armPhysWeightBody": "Earth pulls everything down. This pull is called weight. The bigger the mass, the bigger the force the arm must hold.",
+  "armPhysMassRow": "Waste mass  m",
+  "armPhysGravityRow": "Gravity  g",
+  "armPhysWeightNote": "Example for {mass} g of waste. Weigh yours, then change the mass in the simulator.",
+  "@armPhysWeightNote": {
+    "placeholders": {
+      "mass": {
+        "type": "String"
+      }
+    }
+  },
+  "armPhysTorqueTitle": "Torque needed",
+  "armPhysTorqueBody": "Torque measures how strongly a force turns the arm at the shoulder joint. It depends on the force and on the horizontal distance to the shoulder.",
+  "armPhysLeverRow": "Horizontal distance  r⊥",
+  "armPhysForceRow": "Weight  F",
+  "armPhysTorqueNote": "The least torque that holds the waste. The arm's own weight is not included.",
+  "armPhysTorqueWhy": "Why this much?",
+  "armPhysTorqueWhyBody": "The weight pulls straight down and tries to turn the arm downwards. To keep the arm still, the servos must turn it back equally hard. Two shoulder servos share the load, about {each} N·m each.",
+  "@armPhysTorqueWhyBody": {
+    "placeholders": {
+      "each": {
+        "type": "String"
+      }
+    }
+  },
+  "armPhysTorqueFar": "What if the arm reaches further?",
+  "armPhysTorqueFarBody": "Twice the distance means twice the torque. Lifting the arm straight up does not change the torque, because the horizontal distance stays the same.",
+  "armPhysIkTitle": "Inverse kinematics",
+  "armPhysIkBody": "The sliders only give a target point. The robot works backwards: which shoulder and elbow angles put the wrist exactly there?",
+  "armPhysIkTarget": "Target from the shoulder",
+  "armPhysIkLinks": "Arm lengths  L₁ ; L₂",
+  "armPhysIk1": "Straight distance from shoulder to target (Pythagoras)",
+  "armPhysIk2": "Elbow angle (law of cosines)",
+  "armPhysIk3": "Shoulder angle (direction + elbow correction)",
+  "armPhysIk4": "Turn them into servo angles",
+  "armPhysIkNote": "{shoulder} and {elbow} are the arm's angles at HOME.",
+  "@armPhysIkNote": {
+    "placeholders": {
+      "shoulder": {
+        "type": "String"
+      },
+      "elbow": {
+        "type": "String"
+      }
+    }
+  },
+  "armPhysWorkTitle": "Work to lift the waste",
+  "armPhysWorkBody": "Work is the energy passed on when a force moves something. Against gravity, only the gain in height counts.",
+  "armPhysWorkHome": "Height at HOME",
+  "armPhysWorkNow": "Height now",
+  "armPhysWorkLift": "Change in height  Δh",
+  "armPhysWorkNote": "The least work for the waste alone, without the arm's weight.",
+  "armPhysWorkDown": "Negative: the waste is lower than at HOME, so gravity does the work.",
+  "armPhysWorkZero": "No change in height, so no work against gravity. Try raising HEIGHT.",
+  "armPhysWorkWhere": "Where does the energy go?",
+  "armPhysWorkWhereBody": "The work is stored as potential energy. When the waste is released, it becomes energy of motion.",
+  "armPhysPwmTitle": "PWM: how a servo knows its angle",
+  "armPhysPwmBody": "The servo gets one electric pulse every 20 ms, or 50 times a second. The width of the pulse tells it which angle to turn to.",
+  "armPhysPwmScale": "The start of each pulse, drawn to the same scale.",
+  "armPhysPwmAngle": "Shoulder servo angle  θ",
+  "armPhysPwmWidth": "Pulse width  t",
+  "armPhysPwmNote": "A bigger angle means a wider pulse.",
+  "armPhysPwmSteps": "How it works, step by step",
+  "armPhysPwm1": "The ESP32 turns the angle from the kinematics into a pulse width.",
+  "armPhysPwm2": "The PCA9685 module sends that pulse 50 times a second.",
+  "armPhysPwm3": "The servo compares the pulse with its position and turns until they match.",
+  "armPhysSignal": "Signal to the shoulder servo",
+  "armPhysEvery": "{ms} ms every 20 ms",
+  "@armPhysEvery": {
+    "placeholders": {
+      "ms": {
+        "type": "String"
+      }
+    }
+  },
+  "armPhysServoAngle": "Shoulder servo θ = {deg}°",
+  "@armPhysServoAngle": {
+    "placeholders": {
+      "deg": {
+        "type": "String"
+      }
+    }
+  },
+  "armPhysSimLabel": "Robot arm seen from the side. Wrist {reach} cm in front of the shoulder and {height} cm high.",
+  "@armPhysSimLabel": {
+    "placeholders": {
+      "reach": {
+        "type": "String"
+      },
+      "height": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -38,6 +38,7 @@ import '../services/scan_record_store.dart';
 import '../services/websocket_service.dart';
 import '../theme/elio_theme.dart';
 import '../widgets/control/control_panels.dart';
+import '../widgets/control/phone/arm_physics_view.dart' show ArmSimSource;
 import '../widgets/control/phone/phone_control.dart';
 import '../widgets/control/phone/phone_guide.dart';
 import '../widgets/control/r2_controls.dart';
@@ -58,6 +59,7 @@ import '../services/frame_source/maix_cam_source.dart';
 import '../services/frame_source/frame_source.dart';
 import '../services/robot/arm_kinematics.dart' show ArmRefusal;
 import '../services/robot/arm_pose.dart';
+import '../services/robot/auto_approach.dart';
 import '../services/robot/arm_tag_switch.dart';
 import '../services/robot/bin_run.dart';
 import 'login_screen.dart';
@@ -165,6 +167,18 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
   final _driveKey = GlobalKey(), _stopKey = GlobalKey(), _actionKey = GlobalKey(), _quizKey = GlobalKey();
   bool _skeleton = true;
   bool _guideOpen = false;
+
+  // Phone tabs and arm physics (0246).
+  ControlTab _tab = ControlTab.wheels;
+  bool _dpad = false;
+  bool _physicsOpen = false;
+
+  /// Without a link the physics sliders move this arm only; nothing is sent.
+  final _simArm = ArmPose();
+
+  /// APPROACH: the wheels drive to the locked item (0246).
+  final _approach = AutoApproach();
+  Timer? _approachTimer;
   Timer? _skeletonTimer;
 
   /// The last detector frame's boxes: preview-only frames (every other one)
@@ -214,6 +228,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
       },
       onStop: (reason) {
         _fader.cancel();
+        _stopApproach();
         _arm.markUnknown(); // the arm holds wherever the STOP caught it
         _r1?.emergencyStop(reason);
         _binRun?.cancel('stopped');
@@ -439,6 +454,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
           status == 'Connecting...') {
         if (_streamStartedForCurrentConnection) _r1?.linkDown();
         _binRun?.cancel('link_lost');
+        _stopApproach();
         _gate.linkLost(); // STOPPED (link_lost) until "Lanjutkan" (0026)
         _esp32Linked = null; // unknown until the next STATUS
         _arm.movingSeq = null; // that move's reply will not come
@@ -475,7 +491,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
       debugPrint('[Control] guide flag: $e');
       return;
     }
-    if (mounted) setState(() => _guideOpen = true);
+    if (mounted) _openGuide();
   }
 
   /// The Scan quiz toggle off (0173): frames still stream, none starts a lock or a quiz. STOP no longer
@@ -536,7 +552,10 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) _joystick.letGo();
+    if (state != AppLifecycleState.resumed) {
+      _stopApproach();
+      _joystick.letGo();
+    }
     _gate.onAppLifecycle(state);
   }
 
@@ -578,6 +597,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
   @override
   void dispose() {
     _fader.cancel();
+    _approachTimer?.cancel();
     _frameSubscription?.cancel();
     _statusSubscription?.close();
     _r1Ticker?.cancel();
@@ -784,6 +804,9 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
           endDrawerEnableOpenDragGesture: false,
           endDrawer: kDebugMode ? _debugSheet(context) : null,
           body: SafeArea(
+            // The phone layout keeps the sides itself: its tabs sit on the screen's edges (0246).
+            left: !isPhoneLandscape(context),
+            right: !isPhoneLandscape(context),
             child: AnimatedBuilder(
               animation: ScanRecordStore.instance, // the tally and History follow new records
               builder: (context, _) => isPhoneLandscape(context)
@@ -991,14 +1014,45 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
   }) {
     final notifier = _robotNotifier;
     final quizOpen = quizState.phase != WasteQuizPhase.idle;
+    final arm = _shownArm;
     return PhoneControlLayout(
       link: link,
+      tab: _tab,
+      onTab: _showTab,
+      dpad: _dpad,
+      onDpad: (on) => setState(() {
+        _stopApproach();
+        _driveDir = null;
+        _dpad = on;
+      }),
+      approaching: _approach.active,
+      onApproach: _approach.active
+          ? () => setState(_stopApproach)
+          : _locked != null && link == ControlLink.connected && !_gate.stopped && !_scanHeld(quizOpen)
+              ? _startApproach
+              : null,
+      physicsOpen: _physicsOpen,
+      onPhysics: _openPhysics,
+      armPose: arm.goal,
+      armSource: !_gate.linkUp
+          ? ArmSimSource.simulation
+          : _arm.movingSeq != null || _gate.isHoming || (_binRun?.busy ?? false)
+              ? ArmSimSource.moving
+              : _arm.known
+                  ? ArmSimSource.robot
+                  : ArmSimSource.unknown,
       stopped: _gate.stopped,
       stopReason: _gate.stopReason,
       skeleton: _skeleton,
       speed: robotState.pwmSpeed,
       onSpeed: notifier.setPwmSpeed,
-      onStick: (v) => _joystick.setDriveStick(v.dx, v.dy),
+      onStick: (v) {
+        if (_approach.active) {
+          if (v == Offset.zero) return; // a stick let go, not a push
+          setState(_stopApproach); // the student takes over
+        }
+        _joystick.setDriveStick(v.dx, v.dy);
+      },
       onDirection: (dir) => setState(() => _driveDir = dir),
       onRelease: () => setState(() => _driveDir = null),
       frame: _latestFrame?.bytes,
@@ -1010,23 +1064,23 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
       }),
       voiceOn: quizState.voiceOn,
       onVoice: (_) => ref.read(wasteQuizProvider.notifier).toggleVoice(),
-      onHome: _armHome,
-      onPickUp: _pickUp,
-      onReleaseGripper: _releaseGripper,
-      gripper: robotState.gripperVal,
-      onGripper: (value) => _fader(() => _armMove(_arm.gripper(value))),
-      height: robotState.heightValue,
+      onHome: () => _simulating ? _moveShown((a) => a.home()) : _armHome(),
+      onPickUp: () => _simulating ? _moveShown((a) => a.close()) : _pickUp(),
+      onReleaseGripper: () => _moveShown((a) => a.open()),
+      gripper: _simulating ? arm.gripperWidth : robotState.gripperVal,
+      onGripper: (value) => _fader(() => _moveShown((a) => a.gripper(value))),
+      height: _simulating ? arm.heightFraction * 180 : robotState.heightValue,
       onHeight: (value) {
-        _fader(() { if (_armMove(_arm.height(value))) _scheduleStatusRequest(); });
+        _fader(() { if (_moveShown((a) => a.height(value))) _scheduleStatusRequest(); });
       },
-      reach: robotState.reachValue,
+      reach: _simulating ? arm.reachFraction * 180 : robotState.reachValue,
       onReach: (value) {
-        _fader(() { if (_armMove(_arm.reach(value))) _scheduleStatusRequest(); });
+        _fader(() { if (_moveShown((a) => a.reach(value))) _scheduleStatusRequest(); });
       },
-      yaw: _arm.yawFraction,
-      onYaw: (value) => _fader(() => _armMove(_arm.yaw(value))),
-      pitch: _arm.pitchFraction,
-      onPitch: (value) => _fader(() => _armMove(_arm.pitch(value))),
+      yaw: arm.yawFraction,
+      onYaw: (value) => _fader(() => _moveShown((a) => a.yaw(value))),
+      pitch: arm.pitchFraction,
+      onPitch: (value) => _fader(() => _moveShown((a) => a.pitch(value))),
       onBaseStick: _joystick.setArmStick,
       onPower: link == ControlLink.disconnected
           ? reconnect
@@ -1050,7 +1104,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
       ),
       onAvatar: () => _drawerKey.currentState?.open(),
       onBack: () => Navigator.of(context).pop(),
-      onGuide: () => setState(() => _guideOpen = true),
+      onGuide: _openGuide,
       onAdvanced: _openAdvanced,
       esp32Linked: link == ControlLink.connected ? _esp32Linked : null,
       photoUrl: user?.photoURL,
@@ -1092,11 +1146,71 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
               actionKey: _actionKey,
               quizKey: _quizKey,
               onStop: stop,
+              onStep: (step) => _showTab(step == 2 ? ControlTab.arm : ControlTab.wheels), // 2: grab the item
               onClose: () => setState(() => _guideOpen = false),
             ),
           ),
       ],
     );
+  }
+
+  void _openGuide() {
+    _showTab(ControlTab.wheels); // its first step is the drive joystick
+    setState(() => _guideOpen = true);
+  }
+
+  void _showTab(ControlTab tab) => setState(() {
+        _stopApproach();
+        _driveDir = null;
+        _tab = tab;
+      });
+
+  void _openPhysics(bool open) => setState(() {
+        _stopApproach();
+        _fader.cancel();
+        if (open) {
+          _simArm
+            ..gripClosedOffset = _arm.gripClosedOffset
+            ..sync(_arm.known ? _arm.goal : armHome);
+        }
+        _physicsOpen = open;
+      });
+
+  // ── APPROACH (0246) ────────────────────────────────────────────────────────
+
+  void _startApproach() {
+    _approachTimer?.cancel();
+    setState(() => _approach.start(DateTime.now()));
+    _approachTimer = Timer.periodic(const Duration(milliseconds: 100), (_) => _tickApproach());
+  }
+
+  /// Wheels off; the caller rebuilds.
+  void _stopApproach() {
+    _approachTimer?.cancel();
+    _approachTimer = null;
+    if (!_approach.active) return;
+    _approach.cancel();
+    _joystick.setDriveStick(0, 0);
+  }
+
+  void _tickApproach() {
+    final quizOpen = ref.read(wasteQuizProvider).phase != WasteQuizPhase.idle;
+    if (_locked == null || _gate.stopped || !_gate.linkUp || _gate.robot.driveLocked || _scanHeld(quizOpen)) {
+      setState(_stopApproach);
+      return;
+    }
+    final stick = _approach.step(box: _trackBox, seenAt: _trackSeenAt, now: DateTime.now());
+    _joystick.setDriveStick(stick.dx, stick.dy);
+    if (_approach.active) return;
+    _approachTimer?.cancel();
+    final end = _approach.state;
+    if (end == ApproachState.reached) _showTab(ControlTab.arm);
+    setState(() {});
+    _showArmNote(switch (end) {
+      ApproachState.reached => l10n.ctlApproachReached,
+      ApproachState.timeout => l10n.ctlApproachTimeout,
+      _ => l10n.ctlApproachLost,
+    });
   }
 
   /// LOCK (0181): a clean frame from the last second, else the live preview (it may carry the
@@ -1158,6 +1272,11 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
     // #159: lining up over the bin, the stick may pass the base's ends (the gears slipped, the base fell short)
     _arm.baseSlack = state == BinRunState.needsRelease ? armBaseLineUpSlack : 0;
     if (state == BinRunState.done || state == BinRunState.failed) _binRunEndedAt = DateTime.now();
+    // The student must close the gripper or line the hand up: show the arm keys and the camera (0246).
+    if (state == BinRunState.waitGrip || state == BinRunState.needsRelease) {
+      _tab = ControlTab.arm;
+      _physicsOpen = false;
+    }
     if (_dropPending.state != pending) _dropPending.state = pending;
     if (state == BinRunState.moving) _arm.markUnknown(); // the saved sequence moves the arm; motion_done says where to
     if (state == BinRunState.moving) _syncArmTags(DateTime.now());
@@ -1301,6 +1420,22 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
       _scheduleStatusRequest(); // clears as soon as the ESP32 is heard
     }
     _syncArmState();
+    return true;
+  }
+
+  /// Arm physics without a link: the sliders move the drawn arm only (0246).
+  bool get _simulating => _physicsOpen && !_gate.linkUp;
+  ArmPose get _shownArm => _simulating ? _simArm : _arm;
+
+  /// A phone arm key or slider: the robot's arm, or the drawn one while [_simulating].
+  bool _moveShown(ArmMove Function(ArmPose arm) plan) {
+    if (!_simulating) return _armMove(plan(_arm));
+    final m = plan(_simArm);
+    if (m.refusal != null) {
+      _showArmRefusal(m.refusal!);
+      return false;
+    }
+    setState(() => _simArm.commit(m));
     return true;
   }
 

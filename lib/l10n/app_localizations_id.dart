@@ -6922,4 +6922,280 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get tipTl3B => 'Ketuk pindaian untuk membuka foto, soal, dan skornya.';
+
+  @override
+  String get ctlWheelsTab => 'Roda';
+
+  @override
+  String get ctlArmTab => 'Lengan';
+
+  @override
+  String get ctlSettings => 'SETELAN';
+
+  @override
+  String get ctlApproach => 'DEKATI';
+
+  @override
+  String get ctlApproachStop => 'Berhenti mendekat';
+
+  @override
+  String get ctlApproachReached =>
+      'Sudah cukup dekat. Sekarang ambil dengan lengan.';
+
+  @override
+  String get ctlApproachLost =>
+      'ELIOS tidak melihat bendanya lagi, jadi berhenti. Kunci lagi bendanya.';
+
+  @override
+  String get ctlApproachTimeout =>
+      'ELIOS belum bisa cukup dekat, jadi berhenti. Dekati sendiri dengan kemudi.';
+
+  @override
+  String get ctlJoystick => 'Joystick';
+
+  @override
+  String get ctlDpad => 'Tombol arah';
+
+  @override
+  String get ctlSpin => 'Putar';
+
+  @override
+  String get ctlSpinLeft => 'Putar kiri di tempat';
+
+  @override
+  String get ctlSpinRight => 'Putar kanan di tempat';
+
+  @override
+  String get armPhysOpen => 'Fisika lengan';
+
+  @override
+  String get armPhysClose => 'Tutup fisika lengan';
+
+  @override
+  String get armPhysShowArm => 'Buka kendali lengan';
+
+  @override
+  String get armPhysHideArm => 'Tutup kendali lengan';
+
+  @override
+  String get armPhysFollowing => 'Mengikuti robot';
+
+  @override
+  String get armPhysMoving => 'Lengan bergerak';
+
+  @override
+  String get armPhysUnknown => 'Posisi lengan belum diketahui. Tekan HOME';
+
+  @override
+  String get armPhysSimOnly => 'Simulasi saja';
+
+  @override
+  String get armPhysCameraOff => 'Kamera offline';
+
+  @override
+  String get armPhysMass => 'Massa sampah';
+
+  @override
+  String get armPhysMassLess => 'Kurangi massa';
+
+  @override
+  String get armPhysMassMore => 'Tambah massa';
+
+  @override
+  String get armPhysTabWeight => 'Berat';
+
+  @override
+  String get armPhysTabTorque => 'Torsi';
+
+  @override
+  String get armPhysTabIk => 'Kinematika';
+
+  @override
+  String get armPhysTabWork => 'Usaha';
+
+  @override
+  String get armPhysTabPwm => 'PWM';
+
+  @override
+  String get armPhysShoulder => 'Bahu';
+
+  @override
+  String get armPhysElbow => 'Siku';
+
+  @override
+  String get armPhysPulse => 'Pulsa t';
+
+  @override
+  String get armPhysLever => 'Jarak r⊥';
+
+  @override
+  String get armPhysNow => 'Sekarang';
+
+  @override
+  String get armPhysWeightTitle => 'Berat sampah';
+
+  @override
+  String get armPhysWeightBody =>
+      'Bumi menarik setiap benda ke bawah. Gaya tarik inilah berat. Makin besar massanya, makin besar gaya yang harus ditahan lengan.';
+
+  @override
+  String get armPhysMassRow => 'Massa sampah  m';
+
+  @override
+  String get armPhysGravityRow => 'Percepatan gravitasi  g';
+
+  @override
+  String armPhysWeightNote(String mass) {
+    return 'Contoh untuk sampah $mass g. Timbang sampahmu, lalu ubah massanya di simulator.';
+  }
+
+  @override
+  String get armPhysTorqueTitle => 'Torsi yang dibutuhkan';
+
+  @override
+  String get armPhysTorqueBody =>
+      'Torsi adalah ukuran seberapa kuat gaya memutar lengan pada sendi bahu. Besarnya bergantung pada gaya dan jarak mendatar ke bahu.';
+
+  @override
+  String get armPhysLeverRow => 'Jarak mendatar  r⊥';
+
+  @override
+  String get armPhysForceRow => 'Berat  F';
+
+  @override
+  String get armPhysTorqueNote =>
+      'Torsi minimum untuk menahan sampah, belum termasuk berat lengan.';
+
+  @override
+  String get armPhysTorqueWhy => 'Mengapa sebesar itu?';
+
+  @override
+  String armPhysTorqueWhyBody(String each) {
+    return 'Berat menarik lurus ke bawah dan mencoba memutar lengan turun. Agar lengan diam, servo harus memberi torsi yang sama besar ke arah sebaliknya. Dua servo bahu berbagi beban, sekitar $each N·m per servo.';
+  }
+
+  @override
+  String get armPhysTorqueFar => 'Bagaimana jika lengan menjangkau lebih jauh?';
+
+  @override
+  String get armPhysTorqueFarBody =>
+      'Jarak dua kali lebih jauh berarti torsi dua kali lebih besar. Menaikkan lengan lurus ke atas tidak mengubah torsi, karena jarak mendatarnya tetap.';
+
+  @override
+  String get armPhysIkTitle => 'Kinematika balik';
+
+  @override
+  String get armPhysIkBody =>
+      'Slider hanya memberi titik tujuan. Robot menghitung mundur: berapa sudut bahu dan siku agar pergelangan tepat sampai di titik itu?';
+
+  @override
+  String get armPhysIkTarget => 'Titik tujuan dari bahu';
+
+  @override
+  String get armPhysIkLinks => 'Panjang lengan  L₁ ; L₂';
+
+  @override
+  String get armPhysIk1 => 'Cari jarak lurus bahu ke tujuan (Pythagoras)';
+
+  @override
+  String get armPhysIk2 => 'Cari sudut siku (aturan cosinus)';
+
+  @override
+  String get armPhysIk3 => 'Cari sudut bahu (arah tujuan + koreksi siku)';
+
+  @override
+  String get armPhysIk4 => 'Ubah menjadi sudut servo';
+
+  @override
+  String armPhysIkNote(String shoulder, String elbow) {
+    return 'Angka $shoulder dan $elbow berasal dari sudut lengan saat posisi HOME.';
+  }
+
+  @override
+  String get armPhysWorkTitle => 'Usaha mengangkat sampah';
+
+  @override
+  String get armPhysWorkBody =>
+      'Usaha adalah energi yang dipindahkan saat gaya menggerakkan benda. Untuk melawan gravitasi, hanya kenaikan tinggi yang dihitung.';
+
+  @override
+  String get armPhysWorkHome => 'Tinggi di HOME';
+
+  @override
+  String get armPhysWorkNow => 'Tinggi sekarang';
+
+  @override
+  String get armPhysWorkLift => 'Perubahan tinggi  Δh';
+
+  @override
+  String get armPhysWorkNote =>
+      'Usaha minimum untuk sampahnya saja, tanpa berat lengan.';
+
+  @override
+  String get armPhysWorkDown =>
+      'Negatif: sampah lebih rendah daripada di HOME, jadi gravitasi yang melakukan usaha.';
+
+  @override
+  String get armPhysWorkZero =>
+      'Tingginya tidak berubah, jadi tidak ada usaha melawan gravitasi. Coba naikkan TINGGI.';
+
+  @override
+  String get armPhysWorkWhere => 'Ke mana energinya?';
+
+  @override
+  String get armPhysWorkWhereBody =>
+      'Usaha itu tersimpan sebagai energi potensial. Saat sampah dilepas, energi ini berubah menjadi energi gerak.';
+
+  @override
+  String get armPhysPwmTitle => 'PWM: cara servo tahu sudutnya';
+
+  @override
+  String get armPhysPwmBody =>
+      'Servo menerima satu pulsa listrik setiap 20 ms, atau 50 kali tiap detik. Lebar pulsa memberi tahu servo harus berputar ke sudut berapa.';
+
+  @override
+  String get armPhysPwmScale =>
+      'Awal tiap pulsa, digambar dengan skala yang sama.';
+
+  @override
+  String get armPhysPwmAngle => 'Sudut servo bahu  θ';
+
+  @override
+  String get armPhysPwmWidth => 'Lebar pulsa  t';
+
+  @override
+  String get armPhysPwmNote => 'Sudut lebih besar berarti pulsa lebih lebar.';
+
+  @override
+  String get armPhysPwmSteps => 'Urutan kerjanya';
+
+  @override
+  String get armPhysPwm1 =>
+      'ESP32 menghitung lebar pulsa dari sudut kinematika.';
+
+  @override
+  String get armPhysPwm2 =>
+      'Modul PCA9685 mengirim pulsa itu 50 kali tiap detik.';
+
+  @override
+  String get armPhysPwm3 =>
+      'Servo membandingkan pulsa dengan posisinya, lalu berputar sampai cocok.';
+
+  @override
+  String get armPhysSignal => 'Sinyal ke servo bahu';
+
+  @override
+  String armPhysEvery(String ms) {
+    return '$ms ms tiap 20 ms';
+  }
+
+  @override
+  String armPhysServoAngle(String deg) {
+    return 'Servo bahu θ = $deg°';
+  }
+
+  @override
+  String armPhysSimLabel(String reach, String height) {
+    return 'Lengan robot dilihat dari samping. Pergelangan $reach cm di depan bahu dan setinggi $height cm.';
+  }
 }

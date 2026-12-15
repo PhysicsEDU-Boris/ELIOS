@@ -35,12 +35,16 @@ class PhoneGuide extends StatefulWidget {
     required this.quizKey,
     required this.onStop,
     required this.onClose,
+    this.onStep,
     this.initialStep = 0,
   });
 
   /// The parts steps 1-4 point at, in the layout underneath.
   final GlobalKey driveKey, stopKey, actionKey, quizKey;
   final VoidCallback onStop, onClose;
+
+  /// The step now shown, so the screen can bring its part into view (the tabs, 0246).
+  final ValueChanged<int>? onStep;
   final int initialStep;
 
   @override
@@ -73,17 +77,21 @@ class _PhoneGuideState extends State<PhoneGuide> {
   @override
   void initState() {
     super.initState();
-    // The layout under us may be laid out in this same frame: measure again after it.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() {});
-    });
+    _measureAgain();
   }
+
+  /// The layout under us may be laid out in this same frame: measure again after it.
+  void _measureAgain() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) setState(() {});
+  });
 
   void _next() {
     if (_step == guideStepCount - 1) {
       widget.onClose();
     } else {
       setState(() => _step++);
+      widget.onStep?.call(_step);
+      _measureAgain();
     }
   }
 
@@ -145,19 +153,21 @@ class _PhoneGuideState extends State<PhoneGuide> {
     );
   }
 
-  /// Beside the spotlight: right, left, below, then above; clamped on screen.
+  /// Beside the spotlight: right, left, below, then above; clamped on screen. Above first for the
+  /// bottom bar: beside it the card would cover STOP and run off the screen.
   Widget _positionedCard(Size screen, Rect? hole, Widget card) {
     const w = 288.0, h = 168.0, gap = 12.0, edge = 8.0;
     double clampX(double x) =>
         x.clamp(edge, math.max(edge, screen.width - w - edge));
     double clampY(double y) =>
         y.clamp(edge, math.max(edge, screen.height - h - edge));
+    final low = hole != null && hole.center.dy > screen.height * 0.75;
     Offset at;
     if (hole == null) {
       at = Offset((screen.width - w) / 2, (screen.height - h) / 2);
-    } else if (hole.right + gap + w <= screen.width - edge) {
+    } else if (!low && hole.right + gap + w <= screen.width - edge) {
       at = Offset(hole.right + gap, clampY(hole.center.dy - h / 2));
-    } else if (hole.left - gap - w >= edge) {
+    } else if (!low && hole.left - gap - w >= edge) {
       at = Offset(hole.left - gap - w, clampY(hole.center.dy - h / 2));
     } else if (hole.bottom + gap + h <= screen.height - edge) {
       at = Offset(clampX(hole.center.dx - w / 2), hole.bottom + gap);

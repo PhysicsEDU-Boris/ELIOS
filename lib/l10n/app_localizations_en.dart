@@ -7019,4 +7019,280 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipTl3B => 'Tap a scan to open its photo, questions and score.';
+
+  @override
+  String get ctlWheelsTab => 'Wheels';
+
+  @override
+  String get ctlArmTab => 'Arm';
+
+  @override
+  String get ctlSettings => 'SETTINGS';
+
+  @override
+  String get ctlApproach => 'APPROACH';
+
+  @override
+  String get ctlApproachStop => 'Stop approaching';
+
+  @override
+  String get ctlApproachReached => 'Close enough. Now pick it up with the arm.';
+
+  @override
+  String get ctlApproachLost =>
+      'ELIOS lost sight of the item, so it stopped. Lock it again.';
+
+  @override
+  String get ctlApproachTimeout =>
+      'ELIOS could not get close enough, so it stopped. Drive closer yourself.';
+
+  @override
+  String get ctlJoystick => 'Joystick';
+
+  @override
+  String get ctlDpad => 'Direction buttons';
+
+  @override
+  String get ctlSpin => 'Spin';
+
+  @override
+  String get ctlSpinLeft => 'Spin left on the spot';
+
+  @override
+  String get ctlSpinRight => 'Spin right on the spot';
+
+  @override
+  String get armPhysOpen => 'Arm physics';
+
+  @override
+  String get armPhysClose => 'Close arm physics';
+
+  @override
+  String get armPhysShowArm => 'Show the arm controls';
+
+  @override
+  String get armPhysHideArm => 'Hide the arm controls';
+
+  @override
+  String get armPhysFollowing => 'Following the robot';
+
+  @override
+  String get armPhysMoving => 'Arm moving';
+
+  @override
+  String get armPhysUnknown => 'Arm position unknown. Press HOME';
+
+  @override
+  String get armPhysSimOnly => 'Simulation only';
+
+  @override
+  String get armPhysCameraOff => 'Camera offline';
+
+  @override
+  String get armPhysMass => 'Waste mass';
+
+  @override
+  String get armPhysMassLess => 'Less mass';
+
+  @override
+  String get armPhysMassMore => 'More mass';
+
+  @override
+  String get armPhysTabWeight => 'Weight';
+
+  @override
+  String get armPhysTabTorque => 'Torque';
+
+  @override
+  String get armPhysTabIk => 'Kinematics';
+
+  @override
+  String get armPhysTabWork => 'Work';
+
+  @override
+  String get armPhysTabPwm => 'PWM';
+
+  @override
+  String get armPhysShoulder => 'Shoulder';
+
+  @override
+  String get armPhysElbow => 'Elbow';
+
+  @override
+  String get armPhysPulse => 'Pulse t';
+
+  @override
+  String get armPhysLever => 'Distance r⊥';
+
+  @override
+  String get armPhysNow => 'Now';
+
+  @override
+  String get armPhysWeightTitle => 'Weight of the waste';
+
+  @override
+  String get armPhysWeightBody =>
+      'Earth pulls everything down. This pull is called weight. The bigger the mass, the bigger the force the arm must hold.';
+
+  @override
+  String get armPhysMassRow => 'Waste mass  m';
+
+  @override
+  String get armPhysGravityRow => 'Gravity  g';
+
+  @override
+  String armPhysWeightNote(String mass) {
+    return 'Example for $mass g of waste. Weigh yours, then change the mass in the simulator.';
+  }
+
+  @override
+  String get armPhysTorqueTitle => 'Torque needed';
+
+  @override
+  String get armPhysTorqueBody =>
+      'Torque measures how strongly a force turns the arm at the shoulder joint. It depends on the force and on the horizontal distance to the shoulder.';
+
+  @override
+  String get armPhysLeverRow => 'Horizontal distance  r⊥';
+
+  @override
+  String get armPhysForceRow => 'Weight  F';
+
+  @override
+  String get armPhysTorqueNote =>
+      'The least torque that holds the waste. The arm\'s own weight is not included.';
+
+  @override
+  String get armPhysTorqueWhy => 'Why this much?';
+
+  @override
+  String armPhysTorqueWhyBody(String each) {
+    return 'The weight pulls straight down and tries to turn the arm downwards. To keep the arm still, the servos must turn it back equally hard. Two shoulder servos share the load, about $each N·m each.';
+  }
+
+  @override
+  String get armPhysTorqueFar => 'What if the arm reaches further?';
+
+  @override
+  String get armPhysTorqueFarBody =>
+      'Twice the distance means twice the torque. Lifting the arm straight up does not change the torque, because the horizontal distance stays the same.';
+
+  @override
+  String get armPhysIkTitle => 'Inverse kinematics';
+
+  @override
+  String get armPhysIkBody =>
+      'The sliders only give a target point. The robot works backwards: which shoulder and elbow angles put the wrist exactly there?';
+
+  @override
+  String get armPhysIkTarget => 'Target from the shoulder';
+
+  @override
+  String get armPhysIkLinks => 'Arm lengths  L₁ ; L₂';
+
+  @override
+  String get armPhysIk1 =>
+      'Straight distance from shoulder to target (Pythagoras)';
+
+  @override
+  String get armPhysIk2 => 'Elbow angle (law of cosines)';
+
+  @override
+  String get armPhysIk3 => 'Shoulder angle (direction + elbow correction)';
+
+  @override
+  String get armPhysIk4 => 'Turn them into servo angles';
+
+  @override
+  String armPhysIkNote(String shoulder, String elbow) {
+    return '$shoulder and $elbow are the arm\'s angles at HOME.';
+  }
+
+  @override
+  String get armPhysWorkTitle => 'Work to lift the waste';
+
+  @override
+  String get armPhysWorkBody =>
+      'Work is the energy passed on when a force moves something. Against gravity, only the gain in height counts.';
+
+  @override
+  String get armPhysWorkHome => 'Height at HOME';
+
+  @override
+  String get armPhysWorkNow => 'Height now';
+
+  @override
+  String get armPhysWorkLift => 'Change in height  Δh';
+
+  @override
+  String get armPhysWorkNote =>
+      'The least work for the waste alone, without the arm\'s weight.';
+
+  @override
+  String get armPhysWorkDown =>
+      'Negative: the waste is lower than at HOME, so gravity does the work.';
+
+  @override
+  String get armPhysWorkZero =>
+      'No change in height, so no work against gravity. Try raising HEIGHT.';
+
+  @override
+  String get armPhysWorkWhere => 'Where does the energy go?';
+
+  @override
+  String get armPhysWorkWhereBody =>
+      'The work is stored as potential energy. When the waste is released, it becomes energy of motion.';
+
+  @override
+  String get armPhysPwmTitle => 'PWM: how a servo knows its angle';
+
+  @override
+  String get armPhysPwmBody =>
+      'The servo gets one electric pulse every 20 ms, or 50 times a second. The width of the pulse tells it which angle to turn to.';
+
+  @override
+  String get armPhysPwmScale =>
+      'The start of each pulse, drawn to the same scale.';
+
+  @override
+  String get armPhysPwmAngle => 'Shoulder servo angle  θ';
+
+  @override
+  String get armPhysPwmWidth => 'Pulse width  t';
+
+  @override
+  String get armPhysPwmNote => 'A bigger angle means a wider pulse.';
+
+  @override
+  String get armPhysPwmSteps => 'How it works, step by step';
+
+  @override
+  String get armPhysPwm1 =>
+      'The ESP32 turns the angle from the kinematics into a pulse width.';
+
+  @override
+  String get armPhysPwm2 =>
+      'The PCA9685 module sends that pulse 50 times a second.';
+
+  @override
+  String get armPhysPwm3 =>
+      'The servo compares the pulse with its position and turns until they match.';
+
+  @override
+  String get armPhysSignal => 'Signal to the shoulder servo';
+
+  @override
+  String armPhysEvery(String ms) {
+    return '$ms ms every 20 ms';
+  }
+
+  @override
+  String armPhysServoAngle(String deg) {
+    return 'Shoulder servo θ = $deg°';
+  }
+
+  @override
+  String armPhysSimLabel(String reach, String height) {
+    return 'Robot arm seen from the side. Wrist $reach cm in front of the shoulder and $height cm high.';
+  }
 }

@@ -12072,6 +12072,498 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap a scan to open its photo, questions and score.'**
   String get tipTl3B;
+
+  /// No description provided for @ctlWheelsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Wheels'**
+  String get ctlWheelsTab;
+
+  /// No description provided for @ctlArmTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Arm'**
+  String get ctlArmTab;
+
+  /// No description provided for @ctlSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'SETTINGS'**
+  String get ctlSettings;
+
+  /// No description provided for @ctlApproach.
+  ///
+  /// In en, this message translates to:
+  /// **'APPROACH'**
+  String get ctlApproach;
+
+  /// No description provided for @ctlApproachStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop approaching'**
+  String get ctlApproachStop;
+
+  /// No description provided for @ctlApproachReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Close enough. Now pick it up with the arm.'**
+  String get ctlApproachReached;
+
+  /// No description provided for @ctlApproachLost.
+  ///
+  /// In en, this message translates to:
+  /// **'ELIOS lost sight of the item, so it stopped. Lock it again.'**
+  String get ctlApproachLost;
+
+  /// No description provided for @ctlApproachTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'ELIOS could not get close enough, so it stopped. Drive closer yourself.'**
+  String get ctlApproachTimeout;
+
+  /// No description provided for @ctlJoystick.
+  ///
+  /// In en, this message translates to:
+  /// **'Joystick'**
+  String get ctlJoystick;
+
+  /// No description provided for @ctlDpad.
+  ///
+  /// In en, this message translates to:
+  /// **'Direction buttons'**
+  String get ctlDpad;
+
+  /// No description provided for @ctlSpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Spin'**
+  String get ctlSpin;
+
+  /// No description provided for @ctlSpinLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Spin left on the spot'**
+  String get ctlSpinLeft;
+
+  /// No description provided for @ctlSpinRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Spin right on the spot'**
+  String get ctlSpinRight;
+
+  /// No description provided for @armPhysOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Arm physics'**
+  String get armPhysOpen;
+
+  /// No description provided for @armPhysClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close arm physics'**
+  String get armPhysClose;
+
+  /// No description provided for @armPhysShowArm.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the arm controls'**
+  String get armPhysShowArm;
+
+  /// No description provided for @armPhysHideArm.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the arm controls'**
+  String get armPhysHideArm;
+
+  /// No description provided for @armPhysFollowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Following the robot'**
+  String get armPhysFollowing;
+
+  /// No description provided for @armPhysMoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Arm moving'**
+  String get armPhysMoving;
+
+  /// No description provided for @armPhysUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Arm position unknown. Press HOME'**
+  String get armPhysUnknown;
+
+  /// No description provided for @armPhysSimOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulation only'**
+  String get armPhysSimOnly;
+
+  /// No description provided for @armPhysCameraOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera offline'**
+  String get armPhysCameraOff;
+
+  /// No description provided for @armPhysMass.
+  ///
+  /// In en, this message translates to:
+  /// **'Waste mass'**
+  String get armPhysMass;
+
+  /// No description provided for @armPhysMassLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Less mass'**
+  String get armPhysMassLess;
+
+  /// No description provided for @armPhysMassMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More mass'**
+  String get armPhysMassMore;
+
+  /// No description provided for @armPhysTabWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get armPhysTabWeight;
+
+  /// No description provided for @armPhysTabTorque.
+  ///
+  /// In en, this message translates to:
+  /// **'Torque'**
+  String get armPhysTabTorque;
+
+  /// No description provided for @armPhysTabIk.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinematics'**
+  String get armPhysTabIk;
+
+  /// No description provided for @armPhysTabWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get armPhysTabWork;
+
+  /// No description provided for @armPhysTabPwm.
+  ///
+  /// In en, this message translates to:
+  /// **'PWM'**
+  String get armPhysTabPwm;
+
+  /// No description provided for @armPhysShoulder.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulder'**
+  String get armPhysShoulder;
+
+  /// No description provided for @armPhysElbow.
+  ///
+  /// In en, this message translates to:
+  /// **'Elbow'**
+  String get armPhysElbow;
+
+  /// No description provided for @armPhysPulse.
+  ///
+  /// In en, this message translates to:
+  /// **'Pulse t'**
+  String get armPhysPulse;
+
+  /// No description provided for @armPhysLever.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance r⊥'**
+  String get armPhysLever;
+
+  /// No description provided for @armPhysNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get armPhysNow;
+
+  /// No description provided for @armPhysWeightTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight of the waste'**
+  String get armPhysWeightTitle;
+
+  /// No description provided for @armPhysWeightBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Earth pulls everything down. This pull is called weight. The bigger the mass, the bigger the force the arm must hold.'**
+  String get armPhysWeightBody;
+
+  /// No description provided for @armPhysMassRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Waste mass  m'**
+  String get armPhysMassRow;
+
+  /// No description provided for @armPhysGravityRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Gravity  g'**
+  String get armPhysGravityRow;
+
+  /// No description provided for @armPhysWeightNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Example for {mass} g of waste. Weigh yours, then change the mass in the simulator.'**
+  String armPhysWeightNote(String mass);
+
+  /// No description provided for @armPhysTorqueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Torque needed'**
+  String get armPhysTorqueTitle;
+
+  /// No description provided for @armPhysTorqueBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Torque measures how strongly a force turns the arm at the shoulder joint. It depends on the force and on the horizontal distance to the shoulder.'**
+  String get armPhysTorqueBody;
+
+  /// No description provided for @armPhysLeverRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Horizontal distance  r⊥'**
+  String get armPhysLeverRow;
+
+  /// No description provided for @armPhysForceRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight  F'**
+  String get armPhysForceRow;
+
+  /// No description provided for @armPhysTorqueNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The least torque that holds the waste. The arm\'s own weight is not included.'**
+  String get armPhysTorqueNote;
+
+  /// No description provided for @armPhysTorqueWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Why this much?'**
+  String get armPhysTorqueWhy;
+
+  /// No description provided for @armPhysTorqueWhyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The weight pulls straight down and tries to turn the arm downwards. To keep the arm still, the servos must turn it back equally hard. Two shoulder servos share the load, about {each} N·m each.'**
+  String armPhysTorqueWhyBody(String each);
+
+  /// No description provided for @armPhysTorqueFar.
+  ///
+  /// In en, this message translates to:
+  /// **'What if the arm reaches further?'**
+  String get armPhysTorqueFar;
+
+  /// No description provided for @armPhysTorqueFarBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Twice the distance means twice the torque. Lifting the arm straight up does not change the torque, because the horizontal distance stays the same.'**
+  String get armPhysTorqueFarBody;
+
+  /// No description provided for @armPhysIkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Inverse kinematics'**
+  String get armPhysIkTitle;
+
+  /// No description provided for @armPhysIkBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The sliders only give a target point. The robot works backwards: which shoulder and elbow angles put the wrist exactly there?'**
+  String get armPhysIkBody;
+
+  /// No description provided for @armPhysIkTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target from the shoulder'**
+  String get armPhysIkTarget;
+
+  /// No description provided for @armPhysIkLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Arm lengths  L₁ ; L₂'**
+  String get armPhysIkLinks;
+
+  /// No description provided for @armPhysIk1.
+  ///
+  /// In en, this message translates to:
+  /// **'Straight distance from shoulder to target (Pythagoras)'**
+  String get armPhysIk1;
+
+  /// No description provided for @armPhysIk2.
+  ///
+  /// In en, this message translates to:
+  /// **'Elbow angle (law of cosines)'**
+  String get armPhysIk2;
+
+  /// No description provided for @armPhysIk3.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulder angle (direction + elbow correction)'**
+  String get armPhysIk3;
+
+  /// No description provided for @armPhysIk4.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn them into servo angles'**
+  String get armPhysIk4;
+
+  /// No description provided for @armPhysIkNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{shoulder} and {elbow} are the arm\'s angles at HOME.'**
+  String armPhysIkNote(String shoulder, String elbow);
+
+  /// No description provided for @armPhysWorkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Work to lift the waste'**
+  String get armPhysWorkTitle;
+
+  /// No description provided for @armPhysWorkBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Work is the energy passed on when a force moves something. Against gravity, only the gain in height counts.'**
+  String get armPhysWorkBody;
+
+  /// No description provided for @armPhysWorkHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Height at HOME'**
+  String get armPhysWorkHome;
+
+  /// No description provided for @armPhysWorkNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Height now'**
+  String get armPhysWorkNow;
+
+  /// No description provided for @armPhysWorkLift.
+  ///
+  /// In en, this message translates to:
+  /// **'Change in height  Δh'**
+  String get armPhysWorkLift;
+
+  /// No description provided for @armPhysWorkNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The least work for the waste alone, without the arm\'s weight.'**
+  String get armPhysWorkNote;
+
+  /// No description provided for @armPhysWorkDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Negative: the waste is lower than at HOME, so gravity does the work.'**
+  String get armPhysWorkDown;
+
+  /// No description provided for @armPhysWorkZero.
+  ///
+  /// In en, this message translates to:
+  /// **'No change in height, so no work against gravity. Try raising HEIGHT.'**
+  String get armPhysWorkZero;
+
+  /// No description provided for @armPhysWorkWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where does the energy go?'**
+  String get armPhysWorkWhere;
+
+  /// No description provided for @armPhysWorkWhereBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The work is stored as potential energy. When the waste is released, it becomes energy of motion.'**
+  String get armPhysWorkWhereBody;
+
+  /// No description provided for @armPhysPwmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PWM: how a servo knows its angle'**
+  String get armPhysPwmTitle;
+
+  /// No description provided for @armPhysPwmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The servo gets one electric pulse every 20 ms, or 50 times a second. The width of the pulse tells it which angle to turn to.'**
+  String get armPhysPwmBody;
+
+  /// No description provided for @armPhysPwmScale.
+  ///
+  /// In en, this message translates to:
+  /// **'The start of each pulse, drawn to the same scale.'**
+  String get armPhysPwmScale;
+
+  /// No description provided for @armPhysPwmAngle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulder servo angle  θ'**
+  String get armPhysPwmAngle;
+
+  /// No description provided for @armPhysPwmWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Pulse width  t'**
+  String get armPhysPwmWidth;
+
+  /// No description provided for @armPhysPwmNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A bigger angle means a wider pulse.'**
+  String get armPhysPwmNote;
+
+  /// No description provided for @armPhysPwmSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'How it works, step by step'**
+  String get armPhysPwmSteps;
+
+  /// No description provided for @armPhysPwm1.
+  ///
+  /// In en, this message translates to:
+  /// **'The ESP32 turns the angle from the kinematics into a pulse width.'**
+  String get armPhysPwm1;
+
+  /// No description provided for @armPhysPwm2.
+  ///
+  /// In en, this message translates to:
+  /// **'The PCA9685 module sends that pulse 50 times a second.'**
+  String get armPhysPwm2;
+
+  /// No description provided for @armPhysPwm3.
+  ///
+  /// In en, this message translates to:
+  /// **'The servo compares the pulse with its position and turns until they match.'**
+  String get armPhysPwm3;
+
+  /// No description provided for @armPhysSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'Signal to the shoulder servo'**
+  String get armPhysSignal;
+
+  /// No description provided for @armPhysEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'{ms} ms every 20 ms'**
+  String armPhysEvery(String ms);
+
+  /// No description provided for @armPhysServoAngle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulder servo θ = {deg}°'**
+  String armPhysServoAngle(String deg);
+
+  /// No description provided for @armPhysSimLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Robot arm seen from the side. Wrist {reach} cm in front of the shoulder and {height} cm high.'**
+  String armPhysSimLabel(String reach, String height);
 }
 
 class _AppLocalizationsDelegate
