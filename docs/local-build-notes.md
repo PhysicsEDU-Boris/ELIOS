@@ -1,5 +1,11 @@
 # Local build notes
 
+## 15 Dec 2026 — Dashboard, live arm position, HOME fix (0246-0248, `feat/control-v3-physics`)
+- APP_COMMIT `9ee5a9a`, arm64 **release** APK (LIVE_SCAN/TESTER_BUILD/DARK_MODE_OPTION), same debug key; `adb install -r` on the Edge 60 Fusion over the 1 Dec test release. A debug build was installed first and replaced: its `run-as` gave the app data backup. Scan history md5 unchanged under the debug build; Home opened with 58 scans, level 4.
+- MaixCAM2 1.5.0 files installed over SSH (key login), sha256 checked, sequences played off the arm on the board first. ELIOS was running 1.4.9 and was not restarted. `elios_arm_config.json` unchanged.
+- Backups: `~/ELIOS-robot-backups` (firmware 1.4.9 + arm config, old APK, app data) and on the board `/root/backup/elios_clean_m2c_v1_2026-12-15_1.4.9`.
+- Not checked: Control screen on the phone, the arm, the live position. No Mac bundle, model or signing change.
+
 ## 21 Nov 2026 — App onboarding tour phone check (0238, `feat/app-onboarding-tour`)
 - Landscape pass (phone held landscape, auto-rotate left as it was): APKs `cf3968c` → `e1604d7` → `228d13c` → final `46af29f`. Fixed: Scan & quiz camera controls ran 178 px off screen, zoom pill stretched, "Leave the quiz?" sheet cut Leave off, guide issue tour lost 2 steps (lazy list), card over wide targets, wrong tip copy. Checked in landscape: camera, scan result / question / answer review + ELIOS AI tours, Leave sheet, guide issue, quick quiz, mini lab, module, lesson, simulation, scan timeline, scan detail, explanation, PDF export. Not run: physics quiz tip (quizzes allow one attempt). Two more real scans added to Guest History; one Daily Guide clover came from opening stop 3. Left on Learn.
 - APK `1519dcd` (time's-up placeholder fix): Plastic cup scan detail in English shows "(time's up)" (was "(waktu habis)"). Left on that scan detail.

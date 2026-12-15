@@ -3,7 +3,9 @@
 1.5.0 (0247): while the arm moves, the app that started the motion gets `{"event": "arm_pose", "t", "servo"}`
 10 times a second (`ArmBridge.report`): the commanded pose, for the app's drawing, graphs and replay. No `seq`;
 skipped while the link is behind. HOME goes to 90 + `base_corr` and keeps it (0248), and the tank check of sorts
-and HOME uses the base angle without it. **Not deployed yet.**
+and HOME uses the base angle without it. Files installed over SSH 15 Dec 2026;
+they run after ELIOS is restarted on the robot. 1.4.9 is kept in
+`/root/backup/elios_clean_m2c_v1_2026-12-15_1.4.9` on the board.
 
 1.4.9 (0245 §8, owner 1 Dec): B3 only — `bin_sequences.json` Left-Tank-New gets a "Line up" step (base
 243→258, wrist pitch 179.75→199.75, gripper still closed; the pitch wire cap is now 200, ESP32 takes 216) before Pose 3 opens the gripper at 258. The tag check stays at Pose 2 (243).
