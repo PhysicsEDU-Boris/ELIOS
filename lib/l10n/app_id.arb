@@ -1492,6 +1492,7 @@
   "setupCameraAuto": "Kamera: MaixCAM2",
   "setupAutomatic": "Otomatis",
   "setupOpenControl": "Buka kontrol",
+  "setupArmPhysics": "Fisika lengan tanpa robot",
   "setupVideoStream": "Aliran video",
   "vehicleChange": "Ganti",
   "scanHoldSteady": "Tahan · satu benda di dalam bingkai",

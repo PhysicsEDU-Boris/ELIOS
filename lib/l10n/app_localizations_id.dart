@@ -5159,6 +5159,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get setupOpenControl => 'Buka kontrol';
 
   @override
+  String get setupArmPhysics => 'Fisika lengan tanpa robot';
+
+  @override
   String get setupVideoStream => 'Aliran video';
 
   @override

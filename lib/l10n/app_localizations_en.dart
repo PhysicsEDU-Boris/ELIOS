@@ -5248,6 +5248,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupOpenControl => 'Open control';
 
   @override
+  String get setupArmPhysics => 'Arm physics without the robot';
+
+  @override
   String get setupVideoStream => 'Video stream';
 
   @override

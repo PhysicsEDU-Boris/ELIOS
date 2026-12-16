@@ -81,7 +81,10 @@ EdgeInsets snackBarFromTop(Size screen, {double band = 96}) =>
     EdgeInsets.fromLTRB(16, 8, 16, (screen.height - band).clamp(8.0, double.infinity));
 
 class ControlScreen extends ConsumerStatefulWidget {
-  const ControlScreen({super.key});
+  const ControlScreen({super.key, this.physicsOnly = false});
+
+  /// Opened without a robot for the arm physics alone (0251): closing the physics closes the screen.
+  final bool physicsOnly;
 
   @override
   ConsumerState<ControlScreen> createState() => _ControlScreenState();
@@ -274,6 +277,11 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
     _arm
       ..gripClosedOffset = ref.read(robotSettingsProvider).gripClosedOffset
       ..profile = ref.read(robotSettingsProvider).profile;
+    if (widget.physicsOnly) {
+      _tab = ControlTab.arm;
+      _physicsOpen = true;
+      _simArm.sync(armHome);
+    }
     WidgetsBinding.instance.addObserver(this);
     HardwareKeyboard.instance.addHandler(_onKey);
 
@@ -482,8 +490,10 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
     // Connect to the robot when the control screen opens. The phone skeleton
     // shows until this settles (or 1.5 s); STOP is live all that time.
     _skeletonTimer = Timer(const Duration(milliseconds: 1500), _endSkeleton);
-    unawaited(_connectAndStartStream().whenComplete(_endSkeleton));
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAutoGuide());
+    if (!widget.physicsOnly) {
+      unawaited(_connectAndStartStream().whenComplete(_endSkeleton));
+      WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAutoGuide());
+    }
     debugPrint('Robot controls enabled: true (awaiting WebSocket connection)');
   }
 
@@ -1183,16 +1193,19 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
         _tab = tab;
       });
 
-  void _openPhysics(bool open) => setState(() {
-        _stopApproach();
-        _fader.cancel();
-        if (open) {
-          _simArm
-            ..gripClosedOffset = _arm.gripClosedOffset
-            ..sync(_arm.known ? _arm.goal : armHome);
-        }
-        _physicsOpen = open;
-      });
+  void _openPhysics(bool open) {
+    if (!open && widget.physicsOnly) return Navigator.of(context).pop();
+    setState(() {
+      _stopApproach();
+      _fader.cancel();
+      if (open) {
+        _simArm
+          ..gripClosedOffset = _arm.gripClosedOffset
+          ..sync(_arm.known ? _arm.goal : armHome);
+      }
+      _physicsOpen = open;
+    });
+  }
 
   // ── APPROACH (0246) ────────────────────────────────────────────────────────
 

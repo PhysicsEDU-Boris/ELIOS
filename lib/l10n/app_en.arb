@@ -3361,6 +3361,7 @@
   "setupCameraAuto": "Camera: MaixCAM2",
   "setupAutomatic": "Automatic",
   "setupOpenControl": "Open control",
+  "setupArmPhysics": "Arm physics without the robot",
   "setupVideoStream": "Video stream",
   "vehicleChange": "Change",
   "scanHoldSteady": "Hold steady · one item in the frame",

@@ -156,6 +156,7 @@ void main() {
         expect(find.text('Connect'), findsOneWidget);
         expect(find.text('Save as default address'), findsOneWidget);
         expect(_enabled(t, 'Connect now'), isTrue);
+        expect(_enabled(t, 'Arm physics without the robot'), isTrue, reason: 'needs no link (0251)');
         expect(find.text('Disconnect'), findsNothing, reason: 'nothing to disconnect');
         expect(find.text('Gemini · needs internet'), findsNothing);
       });

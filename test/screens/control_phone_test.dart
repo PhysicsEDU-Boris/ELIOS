@@ -110,6 +110,33 @@ void main() {
     await _leave(t, c);
   });
 
+  testWidgets('0251: opened for the physics alone, it shows the arm at once and closes back to the setup', (t) async {
+    SharedPreferences.setMockInitialValues({}); // a new phone: the robot guide must not cover the arm
+    t.view.physicalSize = const Size(915, 412);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final nav = GlobalKey<NavigatorState>();
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    await t.pumpWidget(UncontrolledProviderScope(
+      container: c,
+      child: MaterialApp(navigatorKey: nav, home: const Text('setup')),
+    ));
+    nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const ControlScreen(physicsOnly: true)));
+    await t.pump();
+    await t.pump(const Duration(seconds: 2));
+    expect(find.byKey(const ValueKey('guide_step_1')), findsNothing);
+    await t.tap(find.byKey(const ValueKey('physics_dashboard')));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const ValueKey('example_leaf')), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byType(ControlScreen), findsNothing);
+    expect(find.text('setup'), findsOneWidget);
+    await _leave(t, c);
+  });
+
   testWidgets('a tablet keeps the R2 layout', (t) async {
     SharedPreferences.setMockInitialValues({});
     final c = await _pump(t, const Size(1366, 768));

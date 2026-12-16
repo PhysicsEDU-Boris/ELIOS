@@ -9001,6 +9001,12 @@ abstract class AppLocalizations {
   /// **'Open control'**
   String get setupOpenControl;
 
+  /// No description provided for @setupArmPhysics.
+  ///
+  /// In en, this message translates to:
+  /// **'Arm physics without the robot'**
+  String get setupArmPhysics;
+
   /// No description provided for @setupVideoStream.
   ///
   /// In en, this message translates to:

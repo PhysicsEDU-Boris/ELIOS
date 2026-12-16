@@ -15,6 +15,8 @@ what the robot is doing. The Dashboard (0247) was empty until a real sort was re
   masses are example values. The screen says "Simulated example, not a robot recording" the whole time.
 - The Dashboard shows the five when there is no recording; "Examples" beside Replay shows them otherwise. A real
   sort always takes over, and changing an example's mass never touches the recorded one.
+- **A way in without the robot:** Control only opens after a connection, so ELIOS setup has "Arm physics without the
+  robot" while it is not connected (phones only). It does not try to connect; Back returns to the setup.
 - **Step card** over the graphs in every replay, real sorts too: which of the six steps the arm is in and why the
   open graph looks as it does, with keys to the step before and after. Steps are read from the joints
   (`ArmRun.steps`), not saved: raised = elbow and shoulder at their release angles, lining up = the last 16 degrees
