@@ -31,6 +31,15 @@ roughly 20 to 35 degrees off the front after HOME, although HOME kept the correc
 wrong turn scale (ESP32 `BASE_GEAR_RATIO` 92/60 = 1.533; this sort alone would need about 1.74) or a gear creeping on
 its shaft, next to the loud stalls of 0253. To settle: count the teeth, and mark shaft and gear. Not changed.
 
+Second sort, 00:39, after a power reset of the arm (ESP32 `BOOT reason=POWERON`, base at the front): about 42 degrees
+short. The neighbour step did not run. Centring stopped at its 30 degree limit (err -12.5), DROP was refused (`bin_not_aligned`),
+the owner moved the arm by hand from the app, then HOME. 21 and 42 degrees on the same sort rule out a wrong scale as
+the only cause: something slips by a varying amount.
+
+Open bug: a limp STOP sets `base_corr` to 0 while the ESP32 keeps its step count, so HOME after a corrected sort turns
+the base away from the front by that correction. Not fixed; switching the arm's power off and on with the base at the
+front resets the count.
+
 ## Not proven
 
 The neighbour step has not run on the robot yet. It does not stop the base from slipping (0253), and the correcting turn can slip too.
