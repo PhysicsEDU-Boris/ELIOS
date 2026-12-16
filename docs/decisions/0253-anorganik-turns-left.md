@@ -19,9 +19,19 @@ speed. The owner proposed turning left.
 
 The joints stay 69 mm above the bins, as before. The turn passes over Organik instead of B3.
 
+## Robot test, 16 Dec 23:53
+
+Turning left got further but slipped too: the base stopped roughly 110 to 125 degrees out of 153 (video, and tag 3
+at the edge of the robot's picture), so tag 2 was not seen and DROP was refused. HOME then slipped at its start, with
+clicking for about 4 seconds. So "HOME does not slip" (0252) was wrong as a rule.
+
+The base has now slipped in both directions, at 15 and about 30 degrees/s, at several angles. The motor turns only
+about 8 rpm, and swinging the arm needs roughly 0.01 N m at the motor (estimate, without friction). The cause is in
+the hardware: gear mesh, set screw, motor mount, friction, cable, or too little motor current. No more tuning of
+speed or direction until that is found.
+
 ## Open
 
-- Not tried on the robot. The left turn was seen on HOME only, not all the way to the bin.
 - B3 (243 and 258) still turns right, past the place where the base sticks. From the left it would be -117 and -102,
   next to the -120 end, so it has almost no room. What blocks the right turn has to be found (gear, motor mount, cable).
 - The app's example sort and guide (0251) still show the right turn. Run `tools/record_arm_run.py` once this works.
