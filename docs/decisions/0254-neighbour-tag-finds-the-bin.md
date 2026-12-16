@@ -1,6 +1,7 @@
 # 0254: A neighbouring bin's tag helps to find the right one
 
-Date: 17 Dec 2026 (robot clock). Status: firmware 1.5.5 built and tested off the robot; **not installed** (owner decides).
+Date: 17 Dec 2026 (robot clock). Status: firmware 1.5.5 installed (owner's yes; 70 tests OK on the board). It runs
+after ELIOS restarts on the robot; no sort with it yet. Backup: `/root/backup/elios_clean_m2c_v1_2026-12-17_1.5.4`.
 
 ## Why
 

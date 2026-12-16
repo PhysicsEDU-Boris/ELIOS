@@ -10,7 +10,7 @@ hashes updated after the history rewrite on 2026-10-08. The old-to-new map is
 kept outside the repo.
 
 ## [Unreleased]
-- If the arm stops short of a bin and only sees the tag of the bin next to it, it now uses that tag to turn the rest of the way (0254, camera firmware 1.5.5, not on the robot yet). It still drops only when it sees the right bin's own tag in the right place.
+- If the arm stops short of a bin and only sees the tag of the bin next to it, it now uses that tag to turn the rest of the way (0254, camera firmware 1.5.5). It still drops only when it sees the right bin's own tag in the right place.
 - The arm turns left to the Anorganik bin instead of right (0253, camera firmware 1.5.4). Turning right, the base got stuck a quarter of the way at any speed. The left turn is shorter and leaves more room to line up with the bin's tag.
 - The arm's base turns during a sort the way it does on HOME (0252, camera firmware 1.5.3): faster, with even starts and stops. On video the slow turn got stuck a quarter of the way to the Anorganik bin, while HOME turned without slipping.
 - Arm physics without the robot (0251): the Dashboard now has five example sorts (dry leaf, glass bottle, AA battery, banana peel, plastic bottle) that play without the robot or internet. Open them with the new button "Arm physics without the robot" on the ELIOS setup page. During every replay a green card says which of the six steps the arm is in and why the graph looks the way it does, with arrows to the next step. Examples are marked as simulated.
