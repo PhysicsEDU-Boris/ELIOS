@@ -118,3 +118,4 @@ their status changed.
 - [0250](0250-raise-then-turn.md) Bin sequences raise the arm before the base turns, Anorganik's tag goes under the gripper, a lost ESP32 restart is noticed (firmware 1.5.2)
 - [0251](0251-example-sorts-and-arm-guide.md) Five example sorts that play without the robot, a card that explains each step of a replay, and a bundled PDF guide on the arm's physics
 - [0252](0252-sorts-turn-the-base-like-home.md) Sorts turn the base with HOME's speed and braking instead of the 15 degrees/s cap (firmware 1.5.3)
+- [0253](0253-anorganik-turns-left.md) Anorganik is reached by turning left (base -63 instead of 297), away from where the base sticks (firmware 1.5.4)

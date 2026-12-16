@@ -1,7 +1,7 @@
 # 0252: Sorts turn the base like HOME
 
-Date: 16 Dec 2026. Status: firmware 1.5.3 installed 16 Dec (owner's yes; 64 tests OK on the board). It runs
-after ELIOS restarts on the robot; no sort with it yet. Backup: `/root/backup/elios_clean_m2c_v1_2026-12-16_1.5.2`.
+Date: 16 Dec 2026. Status: firmware 1.5.3 installed 16 Dec (owner's yes; 64 tests OK on the board). Robot
+test 23:43: the base stuck at the same place at this speed too, so speed is not the cause (0253). Backup: `/root/backup/elios_clean_m2c_v1_2026-12-16_1.5.2`.
 Replaces the 15 degrees/s cap of 0245 point 5.
 
 ## Why

@@ -358,7 +358,7 @@ def test_bin_paths_from_owner_sequences():
     paths = fm.bin_paths()
     assert set(paths) == {"b3", "anorganik", "organik"}
     assert [m["Arm Base"] for m in paths["b3"][0]] == [90.0, 243.0]
-    assert [m["Arm Base"] for m in paths["anorganik"][0]] == [90.0, 297.0]
+    assert [m["Arm Base"] for m in paths["anorganik"][0]] == [90.0, -63.0]
     assert [m["Arm Base"] for m in paths["organik"][0]] == [12.99, -82.0]
     for name, (move, drop) in paths.items():
         assert all(m["Gripper"] == 75.0 for m in move), name

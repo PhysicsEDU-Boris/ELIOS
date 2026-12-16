@@ -255,6 +255,19 @@ class BinsAndDrop(unittest.TestCase):
             self.assertEqual([r["event"] for _, r in run(arm, clock, 60)], ["motion_done"], name)
             self.assertIn(180.0, [wire(f)[0] for f in frames], name + " opens the gripper")
 
+    def test_anorganik_turns_left_away_from_where_the_base_sticks(self):
+        # 0253: on two videos the base stuck a quarter turn to the right, at 15 and at 32 deg/s
+        arm, clock, frames, _ = rig()
+        arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "anorganik"}, "app")
+        run(arm, clock, 60)
+        self.assertEqual(arm.cmd[ab.BASE], 297.0 - 360.0, "the same place, reached the other way round")
+        arm.on_tags([ab.BIN_TAG_IDS["anorganik"]])
+        arm.handle({"cmd": "DROP", "seq": 2}, "app")
+        run(arm, clock, 60)
+        arm.handle({"cmd": "HOME", "seq": 3}, "app")
+        run(arm, clock, 60)
+        self.assertLessEqual(max(wire(f)[ab.BASE] for f in frames), ab.HOME[ab.BASE])
+
     def test_sorts_turn_the_base_like_home(self):
         # 0252: HOME (32 deg/s, 10 deg/s2) did not slip on video; the 15 deg/s turn stalled, the recorded one braked at 45
         for name in ("anorganik", "organik", "b3"):
@@ -330,25 +343,25 @@ class BinsAndDrop(unittest.TestCase):
         self.assertEqual(arm.handle({"cmd": "DROP", "seq": 4})[0]["event"], "ack")
 
     def test_over_a_bin_the_stick_may_pass_the_base_end_until_home(self):
-        # #159: at Anorganik (270) the base stopped short and the student could not turn it further right
+        # #159: a base that stopped short must be able to turn on past its end (Anorganik is on the left, 0253)
         arm, clock, frames, _ = rig()
         arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "anorganik"}, "app")
         run(arm, clock, 60)
         past = list(arm.cmd)
-        past[ab.BASE] = 290.0
+        past[ab.BASE] = -110.0
         self.assertEqual(arm.handle({"cmd": "ARM_POSE", "seq": 2, "path": [past]})[0]["event"], "ack")
         run(arm, clock, 5)
-        self.assertEqual(arm.cmd[ab.BASE], 290.0)
-        past[ab.BASE] = 301.0
+        self.assertEqual(arm.cmd[ab.BASE], -110.0)
+        past[ab.BASE] = -121.0
         self.assertEqual(arm.handle({"cmd": "ARM_POSE", "seq": 3, "path": [past]})[0]["reason"], "out_of_range")
         past[0] = 180.0   # RELEASE where it is
-        past[ab.BASE] = 290.0
+        past[ab.BASE] = -110.0
         self.assertEqual(arm.handle({"cmd": "ARM_POSE", "seq": 4, "path": [past]})[0]["event"], "ack")
         run(arm, clock, 5)
         arm.handle({"cmd": "HOME", "seq": 5})
         run(arm, clock, 30)
         away = list(ab.HOME)
-        away[ab.BASE] = 271.0
+        away[ab.BASE] = -91.0
         self.assertEqual(arm.handle({"cmd": "ARM_POSE", "seq": 6, "path": [away]})[0]["reason"], "out_of_range",
                          "after HOME the old limit is back")
 
@@ -769,7 +782,7 @@ class TagCentring(unittest.TestCase):
     def test_every_tag_of_a_sort_finds_the_same_slip(self):
         # 0249, robot sort 15 Dec: the saved lines were read mirrored, so one Anorganik sort "found" a slip of
         # -20.1, +18.7 and +30 deg. The base turns clockwise: the room moves left in the picture as it goes up.
-        for slip in (-10.0, 0.0, 2.0):   # Anorganik has 3 deg left to its end stop (0250)
+        for slip in (-10.0, 0.0, 10.0):
             seqs = ab.load_sequences(HERE / "bin_sequences.json")
             saved = {}   # tag -> [(base it was saved at, saved angle in the sim's sense)]
             for goal, _, _, tag in seqs["anorganik"][0] + seqs["anorganik"][1]:
@@ -803,14 +816,14 @@ class TagCentring(unittest.TestCase):
             self.assertEqual(arm.az_sign, ab.AZ_SIGN, "no turn went the wrong way")
 
     def anorganik(self, slip):
-        """MOVE_TO_BIN Anorganik with a base [slip] deg short; tag 2 is under the gripper at a true base of 297."""
+        """MOVE_TO_BIN Anorganik with a base [slip] deg short; tag 2 is under the gripper at a true base of -63."""
         arm, clock, _, _ = rig()
         arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "anorganik"}, "app")
         f, out = 320 / math.tan(math.radians(ab.CAM_HFOV_DEG) / 2), []
         while not out:
             clock.t += ab.TICK_S
             arm.handle({"cmd": "HEARTBEAT"})
-            h = -17.0 - (arm.cmd[ab.BASE] - slip - 297.0)
+            h = -17.0 - (arm.cmd[ab.BASE] - slip + 63.0)
             seen = [{"id": 2, "cx": 320 + f * math.tan(math.radians(h))}] if abs(h) < 40 else []
             arm.on_tags(seen, 640)
             out = arm.tick()
@@ -823,11 +836,17 @@ class TagCentring(unittest.TestCase):
         self.assertAlmostEqual(h, -17.0, delta=ab.ALIGN_TOL_DEG)
         self.assertEqual(arm.handle({"cmd": "DROP", "seq": 2}, "app")[0]["event"], "ack")
 
-    def test_a_base_that_cannot_reach_anorganik_goes_as_far_as_it_can_and_refuses(self):
-        arm, _ = self.anorganik(17.0)   # the slip of that sort
-        self.assertAlmostEqual(arm.cmd[ab.BASE], 300.0, places=6)
-        self.assertAlmostEqual(arm.base_corr, 3.0, places=6)
+    def test_anorganik_has_room_to_line_up_after_a_slip(self):
+        for slip in (17.0, -17.0):   # 17: the slip of that sort; at 297 only 3 were left to the end
+            arm, _ = self.anorganik(slip)
+            self.assertAlmostEqual(arm.base_corr, slip, delta=ab.ALIGN_TOL_DEG)
+            self.assertEqual(arm.handle({"cmd": "DROP", "seq": 2}, "app")[0]["event"], "ack")
+        arm, _ = self.anorganik(45.0)
         self.assertEqual(arm.handle({"cmd": "DROP", "seq": 2}, "app")[0]["reason"], "bin_not_aligned")
+
+    def test_near_its_end_the_base_goes_as_far_as_it_can(self):
+        arm, _ = self.play(slip=17.0, pose=[75.0, 90.0, 179.8, 75.9, 76.4, 297.0], seconds=60)
+        self.assertAlmostEqual(arm.base_corr, 3.0, places=6)
 
     def test_off_both_ways_is_undone_and_ends_diverged(self):
         arm, done = self.play(slip=0.0, camera=lambda d: -6.0 - 2 * abs(d))   # every turn pushes the tag off
