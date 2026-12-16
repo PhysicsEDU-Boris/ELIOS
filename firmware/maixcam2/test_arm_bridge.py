@@ -255,8 +255,8 @@ class BinsAndDrop(unittest.TestCase):
             self.assertEqual([r["event"] for _, r in run(arm, clock, 60)], ["motion_done"], name)
             self.assertIn(180.0, [wire(f)[0] for f in frames], name + " opens the gripper")
 
-    def test_bin_sequences_turn_the_base_slowly(self):
-        # #159: at the recorded 32 deg/s the NEMA17 slipped and the base stopped short of the bin
+    def test_sorts_turn_the_base_like_home(self):
+        # 0252: HOME (32 deg/s, 10 deg/s2) did not slip on video; the 15 deg/s turn stalled, the recorded one braked at 45
         for name in ("anorganik", "organik", "b3"):
             arm, clock, frames, _ = rig()
             arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": name}, "app")
@@ -265,8 +265,12 @@ class BinsAndDrop(unittest.TestCase):
             arm.handle({"cmd": "DROP", "seq": 2}, "app")
             run(arm, clock, 60)
             base = [wire(f)[ab.BASE] for f in frames]
-            step = max(abs(b - a) for a, b in zip(base, base[1:]))
-            self.assertLessEqual(step, ab.BASE_SEQ_VMAX * ab.TICK_S + 0.11, name)   # + the wire's 0.1 rounding
+            n = int(round(0.5 / ab.TICK_S))   # speed over half seconds: the wire rounds to 0.1 deg
+            speed = [(b - a) / (n * ab.TICK_S) for a, b in zip(base, base[n:])]
+            self.assertGreater(max(map(abs, speed)), 25, name + " turns at HOME's speed")
+            self.assertLessEqual(max(map(abs, speed)), 32.3, name)
+            accel = max(abs(b - a) / (n * ab.TICK_S) for a, b in zip(speed, speed[n:]))
+            self.assertLessEqual(accel, 11, name + " starts and brakes no harder than HOME")
             self.assertGreater(max(base) - min(base), 90, name + " really turned")
 
     def test_every_sequence_passes_well_over_the_tank(self):
@@ -586,10 +590,11 @@ class SpeedProfile(unittest.TestCase):
         arm, clock, _, _ = rig(sequences=seqs)
         arm.profile = slow                                 # the live (CONFIG) profile
         arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "b3"})
-        played = ab.slow_base(step)                        # #159: the step's profile, base slowed
+        played = ab.home_turn(step, lifted[5] - ab.HOME[5])   # 0252: the step's profile, the base like HOME
         self.assertAlmostEqual(arm.leg[3], ab.leg_seconds(ab.HOME, lifted, played))
         self.assertEqual(arm.leg[5], ab._axes(played))
-        self.assertTrue(all(len(l) == 4 and l[2] == played for l in arm.legs), "planner legs keep the step's profile")
+        turn = ab.home_turn(step, turned[5] - lifted[5])
+        self.assertEqual([l[2] for l in arm.legs], [turn] * len(arm.legs), "planner legs keep the step's profile")
         self.assertEqual([r["event"] for _, r in run(arm, clock, 60)], ["motion_done"])
         arm.handle({"cmd": "ARM_POSE", "seq": 2, "path": [turned[:5] + [190.0]]})
         self.assertEqual(arm.leg[5], ab._axes(slow), "manual moves use the live profile again")
@@ -663,6 +668,15 @@ class TagCentring(unittest.TestCase):
             if any(r["event"] == "motion_done" for _, r in arm.tick()):
                 return
         self.fail("no motion_done")
+
+    def test_the_small_line_up_turn_is_gentle_too(self):
+        # 0252: 5 degrees at the step's own speed would start and brake far harder than HOME
+        seqs = {"b3": ([(list(RAISED), 0.2, ab.DEFAULT_PROFILE, self.TAG)], [])}
+        arm, clock, _, _ = rig(sequences=seqs)
+        arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "b3"}, "app")
+        run(arm, clock, arm.leg[3] + 0.1)
+        self.assertTrue(arm._shift(5.0, clock.t))
+        self.assertGreater(arm.leg[3], 1.4)
 
     def test_home_after_a_sort_keeps_the_correction(self):
         for slip in (6.0, -6.0):

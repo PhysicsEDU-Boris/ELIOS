@@ -215,18 +215,16 @@ def complete_profile(d=None):
 
 DEFAULT_PROFILE = complete_profile()
 
-# #159: the NEMA17 lacks the torque to swing the base (and the arm on it) fast; it slipped and stopped
-# short of the bin. Bin sequences turn the base at most this fast, with gentle starts and stops.
-BASE_SEQ_VMAX = 15.0
-BASE_SEQ_RAMP = 0.4
+# 0252: sorts turn the base like HOME. On video HOME (up to 32 deg/s) did not slip and the slow sort turn
+# (15 deg/s cap, #159) stalled at about 10 deg/s. This is how hard HOME speeds up and brakes from Anorganik.
+BASE_TURN_ACCEL = 10.0   # deg/s2
 
 
-def slow_base(profile):
-    """[profile] with Arm Base capped at BASE_SEQ_VMAX and ramps of at least BASE_SEQ_RAMP."""
+def home_turn(profile, degrees):
+    """[profile] with Arm Base turning [degrees] like HOME; a shorter turn peaks lower, not harder."""
     p = complete_profile(profile)
-    b = p[AXES[BASE][0]]
-    p[AXES[BASE][0]] = clean_axis(BASE, min(b["vmax"], BASE_SEQ_VMAX),
-                                  max(b["accel"], BASE_SEQ_RAMP), max(b["decel"], BASE_SEQ_RAMP))
+    peak = math.sqrt(BASE_TURN_ACCEL * abs(degrees) * FRAC_DEFAULT / (1.0 - FRAC_DEFAULT))
+    p[AXES[BASE][0]] = clean_axis(BASE, min(vmax_cap(BASE), peak), FRAC_DEFAULT, FRAC_DEFAULT)
     return p
 
 
@@ -475,8 +473,9 @@ class ArmBridge:
         legs, at = [], self.cmd
         lo, hi = base_range_centred()   # later steps keep the correction, even past the ends
         for goal, hold, prof, tag in steps:   # each step through the planner, as the sim plays a sequence
-            goal, prof = list(goal), slow_base(prof)
+            goal = list(goal)
             goal[BASE] = min(hi, max(lo, goal[BASE] + self.base_corr))   # every later step keeps the slip correction
+            prof = home_turn(prof, goal[BASE] - at[BASE])
             way = self._plan(at, goal)
             if way is None:
                 return [self._reply("error", data, reason="tank")]
@@ -548,7 +547,7 @@ class ArmBridge:
             at = to_sim(p)
         self.base_corr += delta
         self.legs = [(p,) + tuple(l[1:]) for p, l in zip(moved[1:], self.legs)]
-        self._leg_to(moved[0], hold, prof, now)
+        self._leg_to(moved[0], hold, home_turn(prof, delta), now)
         return True
 
     def _align_end(self, a, note, err=None):

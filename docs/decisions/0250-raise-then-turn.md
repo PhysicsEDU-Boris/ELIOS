@@ -1,6 +1,7 @@
 # 0250: Raise the arm first, then turn; the Anorganik tag goes under the gripper
 
-Date: 16 Dec 2026. Status: firmware 1.5.2 built and tested off the robot; **not installed** (owner decides).
+Date: 16 Dec 2026. Status: firmware 1.5.2 installed 16 Dec (owner's yes). First Anorganik sort: the arm rose at
+home as planned, then the base stalled a quarter turn out (0252); the new drop poses are still unproven.
 Changes 0240 section 5, 0245 and 0249.
 
 ## Why
