@@ -8,7 +8,7 @@ they run after ELIOS is restarted on the robot. 1.4.9 is kept in
 `/root/backup/elios_clean_m2c_v1_2026-12-15_1.4.9` on the board.
 
 1.5.3 (0252): bin sequences and tag centring turn the base like HOME (`home_turn`: up to 32°/s, at most 10°/s²)
-instead of the 15°/s cap. Not installed yet.
+instead of the 15°/s cap. Installed 16 Dec 2026.
 
 1.4.9 (0245 §8, owner 1 Dec): B3 only — `bin_sequences.json` Left-Tank-New gets a "Line up" step (base
 243→258, wrist pitch 179.75→199.75, gripper still closed; the pitch wire cap is now 200, ESP32 takes 216) before Pose 3 opens the gripper at 258. The tag check stays at Pose 2 (243).
