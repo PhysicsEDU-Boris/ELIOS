@@ -262,6 +262,37 @@ def saved_offset_deg(norm):
     return -math.degrees(math.atan(norm * math.tan(math.radians(CAM_HFOV_DEG) / 2.0)))
 
 
+def ramp_time(share, ta, td):
+    """The time share at which ramp() has done [share] of the way."""
+    lo, hi = 0.0, 1.0
+    for _ in range(30):
+        mid = (lo + hi) / 2.0
+        lo, hi = (mid, hi) if ramp(mid, ta, td) < share else (lo, mid)
+    return hi
+
+
+def through(at, via, goal, prof_via, prof_goal):
+    """0256: (profile, [(starts at s, lasts s) per axis]) to go at -> via -> goal with one turn of the base, or None.
+    The arm moves only while the base is on the home side of [via], in front of the tank: it rises first and the
+    base joins so that it passes [via] as the arm is up, or the base goes first and the arm folds from [via] on."""
+    rises = all(abs(a - b) < 0.05 for a, b in zip(via[:BASE], goal[:BASE]))
+    folds = all(abs(a - b) < 0.05 for a, b in zip(at[:BASE], via[:BASE]))
+    turn = goal[BASE] - at[BASE]
+    near, share = (at, goal)[folds], (via[BASE] - at[BASE]) / turn if turn else 0.0
+    if rises == folds or not 0.0 < share < 1.0 or max(abs(p[BASE] - HOME[BASE]) for p in (near, via)) >= 90.0:
+        return None
+    prof = dict(prof_via if rises else prof_goal)
+    prof[AXES[BASE][0]] = home_turn(prof, turn)[AXES[BASE][0]]
+    base_s = leg_seconds([0.0] * BASE + [at[BASE]], [0.0] * BASE + [goal[BASE]], prof)
+    arm_s = leg_seconds(list(at[:BASE]) + [0.0], list(goal[:BASE]) + [0.0], prof)
+    _, ta, td = _axes(prof)[BASE]
+    passes = base_s * ramp_time(share, ta, td)
+    if rises and passes > arm_s:
+        return None
+    arm, base = ((0.0, arm_s), (arm_s - passes, base_s)) if rises else ((passes, arm_s), (0.0, base_s))
+    return prof, [arm] * BASE + [base]
+
+
 def _step_tag(s):
     """(tag id, offset_norm) a step was saved with, or None."""
     try:
@@ -274,7 +305,8 @@ def _step_tag(s):
 def load_sequences(path):
     """{bin: (move legs, drop legs)}; a leg is (servo pose, hold s, speed profile, tag). The profile is
     the step's saved "motion", completed; a step without one plays at the defaults, as in the sim (0240).
-    tag is (id, offset_norm) for steps saved with one, else None. Bins without a sequence are left out."""
+    tag is (id, offset_norm) for steps saved with one, else None. Bins without a sequence are left out.
+    A step with hold 0 is passed without stopping the base (0256, through())."""
     with open(path) as f:
         data = json.load(f)
     seqs = {q["name"]: q["steps"] for q in data["sequences"]}
@@ -483,6 +515,13 @@ class ArmBridge:
             # the planner's extra legs (arm first / base first) move at the step's profile too
             legs += [(w, 0.0, prof, None) for w in way[:-1]] + [(goal, hold, prof, tag)]
             at = goal
+        at, k = self.cmd, 0
+        while k < len(legs) - 1:   # 0256: every stop and start of the base is a chance to slip
+            (via, held, prof, tag), (goal, hold, prof2, tag2) = legs[k][:4], legs[k + 1][:4]
+            one = through(at, via, goal, prof, prof2) if held == 0.0 and tag is None else None
+            if one is not None:
+                legs[k:k + 2] = [(goal, hold, one[0], tag2, one[1])]
+            at, k = legs[k][0], k + 1
         self._start(owner, data, kind, legs)
         self.pending_bin = at_bin
         return [self._reply("ack", data)]
@@ -512,11 +551,13 @@ class ArmBridge:
         prof = rest[0] if rest else self.profile
         tag = rest[1] if len(rest) > 1 else None
         self.align = None if tag is None else {"tag": tag, "moves": 0, "deadline": None, "done": False}
-        self._leg_to(goal, hold, prof, now)
+        self._leg_to(goal, hold, prof, now, rest[2] if len(rest) > 2 else None)
 
-    def _leg_to(self, goal, hold, prof, now):
+    def _leg_to(self, goal, hold, prof, now, spans=None):
         # (start, goal, t0, duration, hold, per-axis ramps, profile, hold starts at; None until it arrives)
-        self.leg = (list(self.cmd), list(goal), now, leg_seconds(self.cmd, goal, prof), hold, _axes(prof), prof, None)
+        dur = leg_seconds(self.cmd, goal, prof) if spans is None else max(t + s for t, s in spans)
+        self.spans = spans or [(0.0, dur)] * len(AXES)   # when each axis starts and how long it moves (0256)
+        self.leg = (list(self.cmd), list(goal), now, dur, hold, _axes(prof), prof, None)
 
     def _freeze(self):
         self.legs, self.leg, self.motion, self.align = [], None, None, None
@@ -680,7 +721,8 @@ class ArmBridge:
             start, goal, t0, dur, hold, axes, _, hold_from = self.leg
             u = 1.0 if dur <= 0 else (now - t0) / dur
             if u < 1.0:
-                self.cmd = [a + (b - a) * ramp(u, ta, td) for a, b, (_, ta, td) in zip(start, goal, axes)]
+                self.cmd = [a + (b - a) * ramp(min(1.0, max(0.0, (now - t0 - wait) / span)), ta, td)
+                            for a, b, (_, ta, td), (wait, span) in zip(start, goal, axes, self.spans)]
             else:
                 self.cmd = list(goal)
                 arrived = t0 + dur

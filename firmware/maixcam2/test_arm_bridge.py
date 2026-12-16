@@ -934,7 +934,7 @@ class TagCentring(unittest.TestCase):
 
     def test_the_bins_saved_tags_load(self):
         seqs = ab.load_sequences(HERE / "bin_sequences.json")
-        self.assertEqual(seqs["b3"][0][-1][3], (4, -0.0859), "Left-Tank-New Pose 2")
+        self.assertEqual(seqs["b3"][0][-1][3], (4, 0.2229), "Left-Tank-New Pose 2")
         self.assertIsNone(seqs["b3"][0][0][3], "Pose 1 has no tag")
 
     def test_b3_does_not_undo_its_last_turn(self):
@@ -962,30 +962,60 @@ class TagCentring(unittest.TestCase):
             off = (goal[ab.BASE] + 102.0 + 180) % 360 - 180
             self.assertAlmostEqual(err, off, delta=5.0, msg=name)
 
-    def test_the_arm_is_up_whenever_the_fingertips_are_behind_the_base(self):
-        # 0255: rising and folding happen during the turn, but only in front, even with the base 30 deg too far out.
-        # 122 mm: pitch joint to fingertips, fitted to the gaps of 0250 (29 and -9 mm, robotic_hand_sim's gripper)
-        for name, (move, drop) in ab.load_sequences(HERE / "bin_sequences.json").items():
-            for extra in (0.0, 30.0):
-                at, turned_while_moving = ab.to_sim(ab.HOME), 0
-                for goal, *_ in move + drop:
-                    for to in ab.plan(at, ab.to_sim(goal)):
-                        turned_while_moving += abs(to[0] - at[0]) > 30 and abs(to[2] - at[2]) > 30
-                        for k in range(201):
-                            j = [a + (b - a) * k / 200 for a, b in zip(at, to)]
-                            j[0] += math.copysign(extra, j[0]) if j[0] else 0
-                            v = ab._rot(j[0], j[1] + j[2] + j[3], (0.0, -122.0, 0.0))
-                            tip = [a + b for a, b in zip(ab.joint_points(j)[3], v)]
-                            if tip[1] > 1e-3:
-                                self.assertGreater(tip[2] - ab.TANK_Z_MM, 10, (name, goal, extra))
-                        at = to
-                self.assertEqual(turned_while_moving, 2, name + ": base and arm together, out and back")
+    def played(self, name, corr=0.0):
+        """Every pose of a whole sort: to the bin, drop, HOME; the tag is always on its line."""
+        arm, clock, _, _ = rig()
+        arm.base_corr, arm.cmd = corr, [75.0] + list(ab.HOME[1:5]) + [ab.HOME[5] + corr]
+        poses = []
+        for cmd in ("MOVE_TO_BIN", "DROP", "HOME"):
+            self.assertEqual(arm.handle({"cmd": cmd, "seq": 1, "bin": name}, "app")[0]["event"], "ack", (name, cmd))
+            out = []
+            while not out:
+                clock.t += ab.TICK_S
+                arm.handle({"cmd": "HEARTBEAT"})
+                if arm.align is not None:
+                    tid, norm = arm.align["tag"]
+                    f = 320 / math.tan(math.radians(ab.CAM_HFOV_DEG) / 2)
+                    arm.on_tags([{"id": tid, "cx": 320 + f * math.tan(math.radians(ab.saved_offset_deg(norm)))}], 640)
+                out = arm.tick()
+                poses.append(list(arm.cmd))
+            self.assertEqual(out[0][1]["event"], "motion_done")
+            if cmd == "MOVE_TO_BIN":   # the app looks at the bin once more before DROP
+                tid, norm = arm.sequences[name][0][-1][3]
+                arm.on_tags([{"id": tid, "cx": 320 + f * math.tan(math.radians(ab.saved_offset_deg(norm)))}], 640)
+        return poses
 
-    def test_b3_turns_15_deg_right_before_the_gripper_opens(self):
-        # owner, 1 Dec 2026: B3 only; the release happens 15 deg past the tag check
+    def test_the_base_starts_only_twice_in_a_sort(self):
+        # 0256, owner: a base that turns, stops and turns again slips more often
+        for name in ("anorganik", "organik", "b3"):
+            for corr in (0.0, -20.0, 20.0):
+                base = [p[ab.BASE] for p in self.played(name, corr)]
+                moving = [abs(b - a) > 1.0 * ab.TICK_S for a, b in zip(base, base[1:])]   # under 1 deg/s is a stop
+                starts = sum(b and not a for a, b in zip([False] + moving, moving))
+                self.assertEqual(starts, 2, (name, corr))
+                self.assertAlmostEqual(base[-1], ab.HOME[ab.BASE] + corr, places=6)
+
+    def test_the_arm_is_up_whenever_the_fingertips_are_behind_the_base(self):
+        # 0255, 0256: rising and folding overlap the turn, but only in front, also with the base 30 deg too far out.
+        # 122 mm: pitch joint to fingertips, fitted to the gaps of 0250 (29 and -9 mm, robotic_hand_sim's gripper)
+        for name in ("anorganik", "organik", "b3"):
+            poses = self.played(name)
+            together = sum(abs(b[ab.BASE] - a[ab.BASE]) > 0.05 and abs(b[3] - a[3]) > 0.05 for a, b in zip(poses, poses[1:]))
+            self.assertGreater(together * ab.TICK_S, 4.0, name + ": base and arm move together")
+            for p in poses:
+                for extra in (0.0, 30.0):
+                    j = ab.to_sim(p)
+                    j[0] += math.copysign(extra, j[0]) if abs(j[0]) > 1e-6 else 0
+                    v = ab._rot(j[0], j[1] + j[2] + j[3], (0.0, -122.0, 0.0))
+                    tip = [a + b for a, b in zip(ab.joint_points(j)[3], v)]
+                    if tip[1] > 1e-3:
+                        self.assertGreater(tip[2] - ab.TANK_Z_MM, 10, (name, p, extra))
+
+    def test_b3_tilts_the_wrist_before_the_gripper_opens(self):
+        # owner, 1 Dec 2026: B3 only. 0256: the base goes straight to the release angle, no second start
         seqs = ab.load_sequences(HERE / "bin_sequences.json")
         check, (line_up, open_) = seqs["b3"][0][-1][0], seqs["b3"][1][:2]
-        self.assertEqual(line_up[0][ab.BASE] - check[ab.BASE], 15.0)
+        self.assertEqual(line_up[0][ab.BASE], check[ab.BASE])
         self.assertEqual(line_up[0][0], check[0], "still holding while it turns")
         self.assertEqual(line_up[0][2] - check[2], 20.0, "wrist pitch 20 the other way (owner, 1 Dec)")
         self.assertEqual(ab.to_wire(line_up[0], [0.0] * 6, [False] * 6)[2], 199.75, "past 180 reaches the ESP32")

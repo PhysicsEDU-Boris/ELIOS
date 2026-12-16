@@ -1,5 +1,5 @@
 {
-  "_comment": "Owner's bin sequences from robotic_hand_sim's Sequences tab (calibration/hil_sequences.json, 24 Nov 2026, sim fce805d), servo degrees. bins: MOVE_TO_BIN plays the steps up to and including state_point, the camera checks the bin tag there (0233); DROP plays from release to the end. Bins map by their tag ids (BIN_TAG_IDS): b3 tag 4 = Left-Tank-New, anorganik tag 2 = Mid-Tank, organik tag 3 = Right-Tank-New (0240). Each step's motion (speed profile) is kept for 0240 section 3; the bridge ignores it for now. B3 only (owner, 1 Dec 2026): \"Line up\" turns the base 15 deg right (243->258) and the wrist pitch 20 deg the other way (179.75->199.75, past the sim's 180; the bridge's pitch wire cap is 200) with the gripper still closed, then Pose 3 opens it there. Changed by hand, 16 Dec 2026 (0250), so no longer equal to the sim's file: Left-Tank-New and Mid-Tank raise the arm at home (Pose 1) before the base turns, because the old way took the fingertips below the tank edge (about 95 mm in the sim's gripper model); Mid-Tank turns straight to the bin and back with the arm up (Pose 2 and 7 removed), and its drop puts tag 2 under the gripper (17 deg left in the picture, base 297, estimated from one screenshot) instead of 16 deg right of centre. Their raise and lowering at home run at half the wrist speed (18 deg/s, about 15 s; owner, 16 Dec). 17 Dec 2026 (0255), which wins where it differs: bins 20 deg further left, Organik over its own bin, B3's release tag line includes its 15 deg turn, and all three raise and fold the arm while the base turns its first and last 60 deg.",
+  "_comment": "Owner's bin sequences from robotic_hand_sim's Sequences tab (calibration/hil_sequences.json, 24 Nov 2026, sim fce805d), servo degrees. bins: MOVE_TO_BIN plays the steps up to and including state_point, the camera checks the bin tag there (0233); DROP plays from release to the end. Bins map by their tag ids (BIN_TAG_IDS): b3 tag 4 = Left-Tank-New, anorganik tag 2 = Mid-Tank, organik tag 3 = Right-Tank-New (0240). Each step's motion (speed profile) is kept for 0240 section 3; the bridge ignores it for now. B3 only (owner, 1 Dec 2026): \"Line up\" turns the base 15 deg right (243->258) and the wrist pitch 20 deg the other way (179.75->199.75, past the sim's 180; the bridge's pitch wire cap is 200) with the gripper still closed, then Pose 3 opens it there. Changed by hand, 16 Dec 2026 (0250), so no longer equal to the sim's file: Left-Tank-New and Mid-Tank raise the arm at home (Pose 1) before the base turns, because the old way took the fingertips below the tank edge (about 95 mm in the sim's gripper model); Mid-Tank turns straight to the bin and back with the arm up (Pose 2 and 7 removed), and its drop puts tag 2 under the gripper (17 deg left in the picture, base 297, estimated from one screenshot) instead of 16 deg right of centre. Their raise and lowering at home run at half the wrist speed (18 deg/s, about 15 s; owner, 16 Dec). 17 Dec 2026 (0255), which wins where it differs: bins 20 deg further left, Organik over its own bin, B3's release tag line includes its 15 deg turn, and all three raise and fold the arm while the base turns its first and last 60 deg. 17 Dec (0256): a step with hold 0 is passed without stopping the base, and B3 turns straight to its release angle (238), so \"Line up\" only tilts the wrist.",
   "bins": {
     "b3": {
       "sequence": "Left-Tank-New",
@@ -23,7 +23,7 @@
       "steps": [
         {
           "name": "Pose 1",
-          "hold": 0.5,
+          "hold": 0.0,
           "servo": {
             "Gripper": 75.0,
             "Wrist Yaw": 90.0,
@@ -74,27 +74,13 @@
             "Wrist Pitch": 179.75,
             "Arm B": 75.93,
             "Arm A": 76.4,
-            "Arm Base": 223.0
+            "Arm Base": 238.0
           },
           "tag": {
-            "time": "2026-11-24T00:33:52",
-            "image": [
-              640,
-              480
-            ],
-            "hfov_deg": 83.0,
-            "camera": {
-              "azimuth_deg": 153.0,
-              "base_servo": 243.0
-            },
             "tags": [
               {
                 "id": 4,
-                "type": "unknown",
-                "x_px": 292.5,
-                "offset_px": -27.5,
-                "offset_norm": -0.0859,
-                "offset_deg": -4.35
+                "offset_norm": 0.2229
               }
             ]
           },
@@ -154,7 +140,7 @@
               "decel": 0.33
             },
             "Wrist Pitch": {
-              "vmax": 36.0,
+              "vmax": 18.0,
               "accel": 0.33,
               "decel": 0.33
             },
@@ -229,11 +215,11 @@
         },
         {
           "name": "Pose 4",
-          "hold": 0.5,
+          "hold": 0.0,
           "servo": {
             "Gripper": 180.0,
             "Wrist Yaw": 90.0,
-            "Wrist Pitch": 179.75,
+            "Wrist Pitch": 199.75,
             "Arm B": 75.93,
             "Arm A": 76.4,
             "Arm Base": 150.0
@@ -322,7 +308,7 @@
       "steps": [
         {
           "name": "Pose 1",
-          "hold": 0.5,
+          "hold": 0.0,
           "servo": {
             "Gripper": 75.0,
             "Wrist Yaw": 90.0,
@@ -470,7 +456,7 @@
         },
         {
           "name": "Pose 6",
-          "hold": 0.5,
+          "hold": 0.0,
           "servo": {
             "Gripper": 180.0,
             "Wrist Yaw": 90.0,
@@ -563,7 +549,7 @@
       "steps": [
         {
           "name": "Pose 1",
-          "hold": 0.5,
+          "hold": 0.0,
           "servo": {
             "Gripper": 75.0,
             "Wrist Yaw": 90.0,
@@ -711,7 +697,7 @@
         },
         {
           "name": "Pose 4",
-          "hold": 0.5,
+          "hold": 0.0,
           "servo": {
             "Gripper": 180.0,
             "Wrist Yaw": 90.0,

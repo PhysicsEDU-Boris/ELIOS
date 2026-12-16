@@ -1,6 +1,6 @@
 # 0255: New bin angles, and the arm moves while the base turns
 
-Date: 17 Dec 2026. Status: firmware 1.5.6 built and tested on the Mac; **not installed** (owner decides).
+Date: 17 Dec 2026. Status: firmware 1.5.6, never installed; 1.5.7 (0256) has these angles.
 Changes the angles of 0250 and 0253 and the raise-first order of 0250.
 
 ## Why
