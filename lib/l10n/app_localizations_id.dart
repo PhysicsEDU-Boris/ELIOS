@@ -7480,4 +7480,230 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get dashKineticBody =>
       'Energi kinetik adalah energi gerak. Besarnya naik dengan kuadrat kecepatan, dan nol saat lengan diam.';
+
+  @override
+  String get exTitle => 'Lima contoh pemilahan';
+
+  @override
+  String get exSub =>
+      'Dihitung dengan kode robot yang asli, jadi bisa diputar tanpa robot.';
+
+  @override
+  String get exHint => 'Pilih satu contoh untuk mulai';
+
+  @override
+  String get exNoRun => 'Belum ada rekaman';
+
+  @override
+  String get exNoRunSub => 'Pilih contoh di kanan. Lengan ini akan memutarnya.';
+
+  @override
+  String get exButton => 'Contoh';
+
+  @override
+  String get exPlaying => 'Contoh simulasi · bukan rekaman robot';
+
+  @override
+  String get exLeaf => 'Daun kering';
+
+  @override
+  String get exGlass => 'Botol kaca';
+
+  @override
+  String get exBattery => 'Baterai AA';
+
+  @override
+  String get exPeel => 'Kulit pisang';
+
+  @override
+  String get exPlastic => 'Botol plastik';
+
+  @override
+  String get exLeafAsk => 'Apakah lengan merasakan daun seringan ini?';
+
+  @override
+  String get exGlassAsk => 'Motor mana yang bekerja paling keras?';
+
+  @override
+  String get exBatteryAsk => 'Bagaimana sudut tiap sendi berubah?';
+
+  @override
+  String get exPeelAsk =>
+      'Kapan motor memberi energi, kapan gravitasi yang bekerja?';
+
+  @override
+  String get exPlasticAsk =>
+      'Bagaimana servo tahu harus berhenti di sudut mana?';
+
+  @override
+  String stepOf(int n) {
+    return 'langkah $n dari 6';
+  }
+
+  @override
+  String get stepPrev => 'Langkah sebelumnya';
+
+  @override
+  String get stepNext => 'Langkah berikutnya';
+
+  @override
+  String get stepRaise => 'Angkat lengan';
+
+  @override
+  String get stepRaiseWhat =>
+      'Lengan mengangkat sampah melewati tepi bak. Di jalur Organik, basis ikut berputar.';
+
+  @override
+  String get stepRaiseWeight =>
+      'Berat sampah tidak berubah saat naik, karena massanya tetap. Motor harus menahannya terus.';
+
+  @override
+  String get stepRaiseTorque =>
+      'Lengan menjulur dulu: jarak sampah ke bahu membesar, torsi naik. Lalu jaraknya mengecil lagi.';
+
+  @override
+  String get stepRaiseAngles =>
+      'Sudut bahu α dan siku γ berubah bersama. Keduanya menentukan letak pergelangan.';
+
+  @override
+  String get stepRaiseWork =>
+      'Sampah turun sedikit, lalu naik. Saat naik, motor memberi energi potensial.';
+
+  @override
+  String get stepRaisePwm =>
+      'Lebar pulsa siku dan pitch berubah terus selama lengan naik. Setiap lebar pulsa berarti satu sudut.';
+
+  @override
+  String get stepTurn => 'Putar ke bak';
+
+  @override
+  String get stepTurnWhat =>
+      'Basis memutar seluruh lengan ke arah bak. Sendi lain diam.';
+
+  @override
+  String get stepTurnWeight =>
+      'Putaran mendatar tidak mengubah berat. Gravitasi selalu menarik lurus ke bawah.';
+
+  @override
+  String get stepTurnTorque =>
+      'Grafik torsi datar. Jarak sampah ke bahu tetap, dan gravitasi tidak memutar lengan pada sumbu tegak.';
+
+  @override
+  String get stepTurnAngles =>
+      'α dan γ tetap. Hanya sudut basis yang berubah, jadi bentuk lengan tidak berubah.';
+
+  @override
+  String get stepTurnWork =>
+      'Tinggi tetap, jadi energi potensial tetap. Energi kinetik naik saat basis cepat, lalu turun saat melambat.';
+
+  @override
+  String get stepTurnPwm =>
+      'Pulsa servo tidak berubah: sendi lain menahan posisi. Basis memakai motor stepper yang menghitung langkah.';
+
+  @override
+  String get stepAim => 'Sejajarkan dengan tag';
+
+  @override
+  String get stepAimWhat =>
+      'Kamera mencari tag bak. Basis berputar pelan sampai tag berada di tempat yang benar.';
+
+  @override
+  String get stepAimWeight =>
+      'Sampah masih dijepit. Beratnya masih ditahan penuh oleh lengan.';
+
+  @override
+  String get stepAimTorque =>
+      'Lengan hampir diam, tetapi motor tetap bekerja. Menahan beban juga butuh torsi.';
+
+  @override
+  String get stepAimAngles =>
+      'Selisih letak tag di gambar diubah menjadi sudut putar basis.';
+
+  @override
+  String get stepAimWork =>
+      'Sampah hampir diam, jadi energi kinetik hampir nol. Energi potensialnya masih tersimpan.';
+
+  @override
+  String get stepAimPwm =>
+      'Servo menerima pulsa 50 kali tiap detik walau diam. Pulsa itu membuatnya menahan posisi.';
+
+  @override
+  String get stepRelease => 'Buka penjepit';
+
+  @override
+  String get stepReleaseWhat => 'Penjepit membuka dan sampah jatuh ke bak.';
+
+  @override
+  String get stepReleaseWeight =>
+      'Berat sampah hilang dari lengan, jadi grafik turun ke nol. Gravitasi tetap menarik sampah ke dalam bak.';
+
+  @override
+  String get stepReleaseTorque =>
+      'Torsi turun tiba-tiba. Sisanya adalah torsi untuk menahan lengan sendiri.';
+
+  @override
+  String get stepReleaseAngles =>
+      'Sudut bahu dan siku tetap. Hanya penjepit yang bergerak.';
+
+  @override
+  String get stepReleaseWork =>
+      'Energi potensial sampah berubah menjadi energi gerak saat jatuh. Lengan tidak lagi memegang energi itu.';
+
+  @override
+  String get stepReleasePwm =>
+      'Pulsa penjepit melebar sampai sekitar 2.500 µs, lalu servo membuka ke 180°.';
+
+  @override
+  String get stepTurnBack => 'Putar kembali';
+
+  @override
+  String get stepTurnBackWhat =>
+      'Lengan yang kosong berputar kembali ke depan.';
+
+  @override
+  String get stepTurnBackWeight =>
+      'Tidak ada sampah lagi, jadi F = 0. Lengan hanya membawa beratnya sendiri.';
+
+  @override
+  String get stepTurnBackTorque =>
+      'Torsi yang tersisa berasal dari lengan sendiri. Bandingkan dengan grafik sebelum garis lepas.';
+
+  @override
+  String get stepTurnBackAngles =>
+      'Basis berputar balik. Sudut α dan γ hanya berubah sedikit.';
+
+  @override
+  String get stepTurnBackWork =>
+      'Grafik energi sampah tetap nol karena sampahnya sudah di bak.';
+
+  @override
+  String get stepTurnBackPwm =>
+      'Pulsa hampir tetap. Penjepit menahan posisi terbuka.';
+
+  @override
+  String get stepLower => 'Turunkan lengan';
+
+  @override
+  String get stepLowerWhat =>
+      'Lengan turun pelan ke posisi awal, siap untuk sampah berikutnya.';
+
+  @override
+  String get stepLowerWeight =>
+      'Lengan turun tanpa sampah. Berat lengannya sendiri tetap harus ditahan.';
+
+  @override
+  String get stepLowerTorque =>
+      'Lengan menjulur lagi saat turun, jadi torsi bahu sempat naik walau penjepit kosong.';
+
+  @override
+  String get stepLowerAngles =>
+      'α dan γ kembali ke sudut HOME. Gerakannya kebalikan dari saat mengangkat.';
+
+  @override
+  String get stepLowerWork =>
+      'Gravitasi membantu lengan turun. Motor menahan supaya turunnya pelan.';
+
+  @override
+  String get stepLowerPwm =>
+      'Pulsa semua servo kembali ke nilai HOME, kecuali penjepit yang tetap terbuka.';
 }

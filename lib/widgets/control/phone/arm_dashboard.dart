@@ -13,6 +13,7 @@ import '../../../services/robot/robot_settings.dart';
 import '../../../theme/elio_tokens.dart';
 import '../../learn/learn_ui.dart' show LearnTheme;
 import '../r2_controls.dart' show withFeedback;
+import 'arm_examples.dart' show StepCard;
 import 'arm_sim_painter.dart' show PhysicsTopic;
 
 enum RunMetric {
@@ -203,8 +204,14 @@ class _ArmDashboardState extends State<ArmDashboard> {
   @override
   Widget build(BuildContext context) {
     final p = context.elio;
-    final m = widget.metric;
-    return m == null ? _all(p) : _detail(p, m);
+    final m = widget.metric, run = widget.run, at = widget.cursor, seek = widget.onSeek;
+    final graphs = m == null ? _all(p) : _detail(p, m);
+    // While a sort plays back: what the robot is doing, and why, in the open graph's terms (0251).
+    if (run == null || at == null || seek == null || run.steps.isEmpty) return graphs;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 7, children: [
+      StepCard(run: run, at: at, topic: m?.topic, onSeek: seek),
+      Expanded(child: graphs),
+    ]);
   }
 
   BoxDecoration _box(ElioPalette p, {Color? color}) => BoxDecoration(
@@ -300,10 +307,11 @@ class _ArmDashboardState extends State<ArmDashboard> {
     ]);
   }
 
-  Widget _detail(ElioPalette p, RunMetric m) => LayoutBuilder(builder: (context, c) => _open(p, m, low: c.maxHeight < 260));
+  Widget _detail(ElioPalette p, RunMetric m) => LayoutBuilder(builder: (context, c) => _open(p, m, low: c.maxHeight < 260, tiny: c.maxHeight < 190));
 
-  /// [low]: a small phone; the other graphs keep only their numbers.
-  Widget _open(ElioPalette p, RunMetric m, {required bool low}) {
+  /// [low]: a small phone; the other graphs keep only their numbers. [tiny]: the step card is open on
+  /// one; the tabs above still lead to the other graphs.
+  Widget _open(ElioPalette p, RunMetric m, {required bool low, required bool tiny}) {
     final energy = m.topic == PhysicsTopic.work;
     final rest = [for (final o in RunMetric.values) if (o.topic != m.topic) o];
     return Column(key: ValueKey('dash_detail_${m.topic.name}'), crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 7, children: [
@@ -329,7 +337,7 @@ class _ArmDashboardState extends State<ArmDashboard> {
           ),
         ]),
       ),
-      SizedBox(
+      if (!tiny) SizedBox(
         height: low ? 42 : 64,
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 7, children: [
           for (final o in rest)
@@ -714,6 +722,7 @@ class ReplayBar extends StatelessWidget {
   const ReplayBar({
     super.key,
     required this.run,
+    required this.title,
     required this.at,
     required this.playing,
     required this.speed,
@@ -723,6 +732,9 @@ class ReplayBar extends StatelessWidget {
     required this.onClose,
   });
   final ArmRun run;
+
+  /// The waste and its bin; the step card beside it says what the arm is doing.
+  final String title;
   final double at, speed;
   final bool playing;
   final ValueChanged<double> onSeek;
@@ -732,8 +744,8 @@ class ReplayBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.elio, points = run.points;
-    final cuts = [for (var i = 1; i < points.length; i++) if (points[i].phase != points[i - 1].phase) points[i].t / run.seconds];
+    final p = context.elio;
+    final cuts = [for (final s in run.steps.skip(1)) s.from / run.seconds];
     Widget key(String k, IconData icon, String tip, VoidCallback onTap, {bool main = false}) => IconButton(
           key: ValueKey(k),
           tooltip: tip,
@@ -768,8 +780,8 @@ class ReplayBar extends StatelessWidget {
     return Column(mainAxisSize: MainAxisSize.min, children: [
       Row(children: [
         Expanded(
-          child: Text(runPhaseName(points[run.indexAt(at)].phase),
-              key: const ValueKey('replay_phase'),
+          child: Text(title,
+              key: const ValueKey('replay_title'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: p.textPrimary, fontSize: 13, fontWeight: FontWeight.w700)),
@@ -812,7 +824,7 @@ class ReplayBar extends StatelessWidget {
   }
 }
 
-/// The slider's track, cut where the sort's next phase begins.
+/// The slider's track, cut where the sort's next step begins.
 class _PhaseTrack extends SliderTrackShape with BaseSliderTrackShape {
   const _PhaseTrack(this.cuts, this.done, this.rest);
   final List<double> cuts;

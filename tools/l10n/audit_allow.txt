@@ -56,3 +56,4 @@ lib/services/ai_quiz_service.dart	alasan benda ini berbahaya atau aman ditangani
 lib/Screens/device_scan_screen.dart	FPS $fps • $res	debug stream stats (units only)
 lib/Screens/scan/select_vehicle_screen.dart	ELIOS	brand name (vehicle)
 lib/models/guide_lesson.dart	Hazardous & Toxic Waste (B3)	bundled Module 5 guide data; the id title is in its i18n map
+lib/models/guide_lesson.dart	Physics of the Sorting Arm	bundled robot arm guide data (0251); the id title is in its i18n map

@@ -17,6 +17,9 @@ const defaultMassGrams = 20.0;
 /// Told from the gripper: the robot's DROP opens it and then also plays the way home.
 enum RunPhase { toBin, release, home }
 
+/// The six moves of a sort, in order (0251).
+enum RunStep { raise, turn, aim, release, turnBack, lower }
+
 /// The arm at one moment with everything the dashboard shows, worked out once: graphs read it every frame.
 class RunPoint {
   RunPoint(this.t, ServoPose servo, {required double massGrams, this.speed = 0, this.phase = RunPhase.toBin})
@@ -48,6 +51,16 @@ class ArmRun {
   final Bin bin;
   final double massGrams;
 
+  /// From saved reports, `[seconds, gripper, yaw, pitch, elbow, shoulder, base]` each.
+  factory ArmRun.fromReports(List<dynamic> rows, {required Bin bin, required double massGrams}) {
+    final track = ArmTrack()..begin(bin: bin, massGrams: massGrams);
+    for (final r in rows.cast<List<dynamic>>()) {
+      track.onMessage({'event': 'arm_pose', 't': r[0], 'servo': r.sublist(1)});
+    }
+    track.end();
+    return track.run!;
+  }
+
   /// The item Gemini weighed; null when [massGrams] was set by hand.
   final String? item;
 
@@ -68,6 +81,48 @@ class ArmRun {
             : RunPhase.release;
     points.add(RunPoint(t, servo, massGrams: releasedAt == null ? massGrams : 0, speed: speed, phase: phase));
   }
+
+  /// When each step begins, read from how the joints move; a step the sort did not make is left out.
+  /// For a finished sort; empty while nothing was released.
+  late final List<({RunStep step, double from})> steps = _findSteps();
+
+  List<({RunStep step, double from})> _findSteps() {
+    final off = releasedAt;
+    if (off == null) return const [];
+    double at(int i, int servo) => points[i].servo[servo];
+    var open = indexAt(off);
+    while (open > 0 && at(open - 1, 0) < at(open, 0)) {
+      open--;
+    }
+    // Elbow and shoulder already where they are when the gripper opens. Not the pitch: at B3 it tilts
+    // once more above the bin.
+    var raised = open;
+    while (raised > 0 && [3, 4].every((k) => (at(raised - 1, k) - at(open, k)).abs() < 2)) {
+      raised--;
+    }
+    // The last, slow part of the base's turn: it looks for the bin's tag within 16 degrees.
+    var aim = open;
+    while (aim > raised && (at(aim - 1, 5) - at(open, 5)).abs() < 16) {
+      aim--;
+    }
+    final last = points.length - 1;
+    var home = open;
+    while (home < last && points[home].phase != RunPhase.home) {
+      home++;
+    }
+    var lower = last;
+    while (lower > home && (at(lower - 1, 5) - at(last, 5)).abs() < 16) {
+      lower--;
+    }
+    final starts = [0, raised, aim, open, home, lower, last];
+    return [
+      for (final s in RunStep.values)
+        if (starts[s.index] < starts[s.index + 1]) (step: s, from: points[starts[s.index]].t),
+    ];
+  }
+
+  /// The place in [steps] of the step going on at [t].
+  int stepAt(double t) => steps.lastIndexWhere((s) => s.from <= t);
 
   /// The same movement with another mass.
   ArmRun withMass(double grams) {

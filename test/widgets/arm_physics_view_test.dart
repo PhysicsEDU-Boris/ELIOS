@@ -9,6 +9,7 @@ import 'package:elio/services/robot/arm_model.dart';
 import 'package:elio/widgets/control/phone/arm_model_painter.dart';
 import 'package:elio/services/robot/arm_physics.dart';
 import 'package:elio/services/robot/arm_run.dart';
+import 'package:elio/services/robot/example_sorts.dart';
 import 'package:elio/services/robot/robot_controller.dart' show Bin;
 import 'package:elio/services/robot/robot_settings.dart';
 import 'package:elio/l10n/l10n.dart';
@@ -374,7 +375,7 @@ void dashboardTests() {
     }
     expect(value(t, 'weight'), '0.000 N');
     expect(painter(t).physics.massGrams, 0, reason: 'nothing hangs on the gripper after the release');
-    expect(find.text(l10n.dashPhaseHome), findsOneWidget);
+    expect(key('step_text_turnBack_null'), findsOneWidget);
     for (var i = 0; i < 400; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
@@ -439,15 +440,122 @@ void dashboardTests() {
     expect(key('physics_sim_go'), findsOneWidget);
   });
 
-  testWidgets('without a recording the dashboard says how to get one', (t) async {
+  /// The file is read for real, outside the test's fake clock.
+  Future<void> pick(WidgetTester t, String example) async {
+    await t.ensureVisible(key('example_$example'));
+    await t.runAsync(() async {
+      await t.tap(key('example_$example'));
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    });
+    await t.pump();
+  }
+
+  for (final size in [...phoneSizes, _size]) {
+    for (final dark in [false, true]) {
+      for (final id in [false, true]) {
+        testWidgets('the examples and their step card fit $size dark=$dark id=$id', (t) async {
+          debugSetL10n(Locale(id ? 'id' : 'en'));
+          await pumpPhone(t, size,
+              tab: ControlTab.arm, physicsOpen: true, dark: dark, link: ControlLink.disconnected, padding: size == _size ? _cutout : EdgeInsets.zero);
+          final tag = '${size.width.toInt()}_${dark ? 'dark' : 'light'}_${id ? 'id' : 'en'}';
+          await tap(t, 'physics_dashboard');
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+          await t.pumpAndSettle();
+          expect(t.takeException(), isNull);
+          await shot(t, 'ex_choose_$tag');
+          for (final e in ExampleSort.values) {
+            await pick(t, e.name);
+            await tap(t, 'replay_play');
+            await tap(t, 'step_next');
+            await t.pumpAndSettle();
+            expect(t.takeException(), isNull, reason: e.name);
+            for (final k in ['step_next', 'replay_play', 'replay_close']) {
+              expectOnScreen(t, key(k), size, k);
+            }
+            await shot(t, 'ex_${e.name}_$tag');
+            if (e == ExampleSort.values.last) {
+              await tap(t, 'physics_dashboard');
+              await t.pumpAndSettle();
+              expect(t.takeException(), isNull);
+              await shot(t, 'ex_all_$tag');
+            }
+            await tap(t, 'replay_close');
+          }
+        });
+      }
+    }
+  }
+
+  for (final (size, id) in [for (final s in phoneSizes.where((s) => s.width >= 900)) for (final id in [false, true]) (s, id)]) {
+    testWidgets('no step text is cut off on $size id=$id', (t) async {
+      debugSetL10n(Locale(id ? 'id' : 'en'));
+      await pumpPhone(t, size, tab: ControlTab.arm, physicsOpen: true, link: ControlLink.disconnected);
+      await tap(t, 'physics_dashboard');
+      await pick(t, 'leaf');
+      await tap(t, 'replay_play');
+      for (final step in RunStep.values) {
+        if (step != RunStep.raise) await tap(t, 'step_next');
+        for (final tab in ['dashboard', for (final p in PhysicsTopic.values) 'tab_${p.name}']) {
+          await tap(t, 'physics_$tab');
+          final text = t.state<ScrollableState>(find.descendant(of: key('step_card'), matching: find.byType(Scrollable)));
+          expect(text.position.maxScrollExtent, 0, reason: '${step.name} $tab');
+        }
+      }
+    });
+  }
+
+  testWidgets('an example plays without a robot, opens its own graph and goes back to the five', (t) async {
+    await pumpPhone(t, _size, tab: ControlTab.arm, physicsOpen: true, link: ControlLink.disconnected);
+    await tap(t, 'physics_dashboard');
+    await pick(t, 'glass');
+    expect(find.text(l10n.exPlaying), findsOneWidget, reason: 'never passed off as the robot');
+    expect(key('dash_detail_torque'), findsOneWidget);
+    expect(painter(t).physics.massGrams, 120);
+    expect(key('step_text_raise_torque'), findsOneWidget);
+    await tap(t, 'step_next');
+    expect(key('step_text_turn_torque'), findsOneWidget);
+    await tap(t, 'physics_tab_pwm');
+    expect(key('step_text_turn_pwm'), findsOneWidget, reason: 'the card explains the open graph');
+    for (var i = 0; i < 3; i++) {
+      await tap(t, 'step_next');
+    }
+    expect(key('step_text_turnBack_pwm'), findsOneWidget);
+    expect(painter(t).physics.massGrams, 0);
+    await tap(t, 'step_prev');
+    expect(key('step_text_release_pwm'), findsOneWidget);
+    await tap(t, 'replay_close');
+    expect(key('dash_examples_list'), findsOneWidget);
+    expect(find.text(l10n.exPlaying), findsNothing);
+  });
+
+  testWidgets('a mass changed in an example leaves the robot sort alone; a new sort ends the example', (t) async {
+    final track = sorted();
+    await pumpPhone(t, _size, tab: ControlTab.arm, physicsOpen: true, track: track);
+    await tap(t, 'physics_dashboard');
+    expect(key('dash_all'), findsOneWidget, reason: 'a real sort comes first');
+    await tap(t, 'dash_examples');
+    await pick(t, 'leaf');
+    await t.ensureVisible(key('dash_mass_more'));
+    await tap(t, 'dash_mass_more');
+    expect(painter(t).physics.massGrams, 8);
+    expect(track.run!.massGrams, 23);
+    track.begin(bin: Bin.b3, massGrams: 10);
+    await t.pump();
+    b3Reports().take(150).forEach(track.onMessage);
+    await t.pump();
+    expect(find.text(l10n.exPlaying), findsNothing);
+    expect(find.text(l10n.dashPhaseBin), findsOneWidget);
+  });
+
+  testWidgets('without a recording the dashboard offers the examples, and each graph shows the arm now', (t) async {
     await pumpPhone(t, _size, tab: ControlTab.arm, physicsOpen: true);
     await tap(t, 'physics_dashboard');
-    expect(find.text(l10n.dashNoRun), findsOneWidget);
-    expect(value(t, 'weight'), '0.196 N', reason: 'the arm as it stands now');
-    for (final m in ['weight', 'kinetic', 'pwm']) {
-      await tap(t, 'physics_dashboard');
-      await tap(t, 'dash_$m');
+    expect(key('dash_examples_list'), findsOneWidget);
+    for (final topic in PhysicsTopic.values) {
+      await tap(t, 'physics_tab_${topic.name}');
       expect(t.takeException(), isNull);
+      expect(find.text(l10n.dashNoRun), findsWidgets);
+      if (topic == PhysicsTopic.weight) expect(value(t, 'weight'), '0.196 N', reason: 'the arm as it stands now');
     }
   });
 }

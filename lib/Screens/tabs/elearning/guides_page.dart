@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
@@ -148,7 +149,13 @@ class _GuidePdfPageState extends ConsumerState<_GuidePdfPage> {
   Future<void> _loadPdf() async {
     final url = _url;
     try {
-      final file = await DefaultCacheManager().getSingleFile(url);
+      final file = url.startsWith('assets/')
+          ? await DefaultCacheManager().putFile(
+              url,
+              (await rootBundle.load(url)).buffer.asUint8List(),
+              fileExtension: 'pdf',
+            )
+          : await DefaultCacheManager().getSingleFile(url);
       if (!mounted || url != _url) return;
       setState(() {
         _cachedFile = file;

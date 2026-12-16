@@ -94,6 +94,9 @@ flutter:
     - assets/illustrations/control/
     - assets/illustrations/scan/
     - assets/illustrations/history/
+    - assets/illustrations/waste/
+    - assets/control/sorts/
+    - assets/guides/pdf/
     - assets/sounds/
     # Static Google Sans Flex weights for the PDF export (the pdf package
     # cannot use the variable font's weight axis; decision 0228).

@@ -116,3 +116,4 @@ their status changed.
 - [0248](0248-home-keeps-the-base-correction.md) HOME keeps the base slip correction measured at the bin tag (robot and app); the tank check of sorts uses the real base angle
 - [0249](0249-base-turns-clockwise.md) The robot's base turns clockwise: the 3D arm follows, and tag centring swaps left and right of the saved lines (firmware 1.5.1)
 - [0250](0250-raise-then-turn.md) Bin sequences raise the arm before the base turns, Anorganik's tag goes under the gripper, a lost ESP32 restart is noticed (firmware 1.5.2)
+- [0251](0251-example-sorts-and-arm-guide.md) Five example sorts that play without the robot, a card that explains each step of a replay, and a bundled PDF guide on the arm's physics

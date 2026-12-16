@@ -12,11 +12,13 @@ import '../../../l10n/l10n.dart';
 import '../../../services/robot/arm_physics.dart';
 import '../../../services/robot/arm_pose.dart';
 import '../../../services/robot/arm_run.dart';
+import '../../../services/robot/example_sorts.dart';
 import '../../../services/robot/robot_settings.dart';
 import '../../../theme/elio_tokens.dart';
 import '../../learn/learn_ui.dart' show LearnTheme;
 import '../r2_controls.dart' show controlFeedback, withFeedback;
 import 'arm_dashboard.dart';
+import 'arm_examples.dart';
 import 'arm_model_painter.dart';
 import 'arm_sim_painter.dart';
 
@@ -149,6 +151,16 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> with SingleTickerProvid
   bool _replay = false;
   int _shown = 0;
   double _speed = 1;
+
+  /// The saved example being played, with its mass as changed by hand (0251).
+  ({ExampleSort sort, ArmRun run})? _example;
+
+  /// "Examples" was tapped: the five examples in place of the last sort's graphs.
+  bool _choosing = false;
+
+  /// What the graphs and the replay show: the example, else the robot's sort.
+  ArmRun? get _run => _example?.run ?? widget.track.run;
+  bool get _chooser => !_replay && !widget.track.recording && _metric == null && (_choosing || widget.track.run == null);
   Duration _last = Duration.zero;
   late final Ticker _ticker;
 
@@ -158,7 +170,7 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> with SingleTickerProvid
 
   /// What every number shows.
   RunPoint get _now {
-    final run = widget.track.run;
+    final run = _run;
     if (_replay) return run!.points[_shown];
     if (widget.track.recording && run!.points.isNotEmpty) return run.points.last;
     // On the Dashboard a finished sort has left the gripper empty.
@@ -166,7 +178,7 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> with SingleTickerProvid
   }
 
   void _tick(Duration now) {
-    final run = widget.track.run!, step = (now - _last).inMicroseconds / 1e6 * _speed;
+    final run = _run!, step = (now - _last).inMicroseconds / 1e6 * _speed;
     _last = now;
     _seek(math.min(run.seconds, _at.value + step));
     if (_at.value >= run.seconds) setState(_ticker.stop);
@@ -174,7 +186,7 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> with SingleTickerProvid
 
   void _seek(double t) {
     _at.value = t;
-    final i = widget.track.run!.indexAt(t);
+    final i = _run!.indexAt(t);
     if (i != _shown || !_replay) {
       setState(() {
         _shown = i;
@@ -186,18 +198,42 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> with SingleTickerProvid
   void _play() {
     if (_ticker.isActive) return setState(_ticker.stop);
     _last = Duration.zero;
-    if (_at.value >= widget.track.run!.seconds) _seek(0);
+    if (_at.value >= _run!.seconds) _seek(0);
     _ticker.start();
     setState(() {});
   }
 
+  /// An example ends back at the five.
   void _endReplay() {
     _ticker.stop();
     _replay = false;
+    if (_example != null) {
+      _example = null;
+      _choosing = true;
+      _metric = null;
+    }
+  }
+
+  Future<void> _playExample(ExampleSort sort) async {
+    final run = await sort.load();
+    if (!mounted || !_dash || _card || !_chooser) return;
+    _example = (sort: sort, run: run);
+    _metric = exampleMetric(sort);
+    _seek(0);
+    _play();
+  }
+
+  void _setMass(double grams) {
+    final e = _example;
+    if (e == null) return widget.track.setMass(grams);
+    setState(() => _example = (sort: e.sort, run: e.run.withMass(grams)));
   }
 
   void _onTrack() {
-    if (widget.track.recording) _endReplay(); // the robot is sorting: show that
+    if (widget.track.recording) {
+      _endReplay(); // the robot is sorting: show that
+      _choosing = false;
+    }
     setState(_follow);
   }
 
@@ -358,9 +394,9 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> with SingleTickerProvid
       );
 
   Widget _simulator(ElioPalette p) {
-    final dash = _dash && !_card, track = widget.track, now = _now;
+    final dash = _dash && !_card, now = _now;
     final topic = dash ? _metric?.topic ?? PhysicsTopic.weight : _topic;
-    final (dot, text) = _replay ? (ElioTokens.answerYellow, l10n.dashReplaying) : switch (widget.source) {
+    final (dot, text) = _replay ? (ElioTokens.answerYellow, _example == null ? l10n.dashReplaying : l10n.exPlaying) : switch (widget.source) {
       ArmSimSource.robot => (p.primary, l10n.armPhysFollowing),
       ArmSimSource.moving => (p.primary, l10n.armPhysMoving),
       ArmSimSource.unknown => (p.error, l10n.armPhysUnknown),
@@ -390,7 +426,7 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> with SingleTickerProvid
           bottom: dash ? 62 : 0, // the bar below covers the rest
           child: _replay
               ? ValueListenableBuilder<double>(
-                  valueListenable: _at, builder: (context, t, _) => _arm(p, track.run!.servoAt(t), now.f.massGrams, topic))
+                  valueListenable: _at, builder: (context, t, _) => _arm(p, _run!.servoAt(t), now.f.massGrams, topic))
               : TweenAnimationBuilder<ServoPose>(
                   tween: _PoseTween(end: _servo),
                   // Reports come every 100 ms: glide from one to the next.
@@ -499,7 +535,7 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> with SingleTickerProvid
   /// Under the Dashboard's arm: the sort going on, the last one with Replay, or the playback keys.
   /// STOP is always in it while the robot's arm may move.
   Widget _dashBar(ElioPalette p) {
-    final track = widget.track, run = track.run;
+    final track = widget.track, run = _run;
     Widget lines(String title, String sub) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title,
               key: const ValueKey('dash_bar'),
@@ -513,6 +549,7 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> with SingleTickerProvid
     if (_replay) {
       body = ReplayBar(
         run: run!,
+        title: '${_example == null ? run.item ?? l10n.dashItem : exampleName(_example!.sort)} → ${run.bin.label}',
         at: run.points[_shown].t,
         playing: _ticker.isActive,
         speed: _speed,
@@ -526,22 +563,39 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> with SingleTickerProvid
           ? lines(l10n.dashWaiting, '')
           : lines(runPhaseName(run.points.last.phase), l10n.dashSorting(fmtNum(run.seconds)));
     } else if (run == null) {
-      body = lines(l10n.dashNoRun, '');
+      body = lines(l10n.exNoRun, l10n.exNoRunSub);
     } else {
       body = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
         lines(l10n.dashLastRun(run.item ?? l10n.dashItem, run.bin.label),
             l10n.dashRunInfo(fmtNum(run.seconds, 1), fmtNum(run.massGrams))),
-        FilledButton.icon(
+        Row(spacing: 6, children: [
+          Expanded(child: FilledButton.icon(
           key: const ValueKey('dash_replay'),
           style: FilledButton.styleFrom(
               backgroundColor: p.primary, foregroundColor: p.onPrimary, minimumSize: const Size(0, 40), shape: const StadiumBorder(), padding: EdgeInsets.zero),
           onPressed: withFeedback(() {
+            _choosing = false;
             _seek(0);
             _play();
           }),
           icon: const Icon(Icons.replay_rounded, size: 20),
-          label: Text(l10n.dashReplay, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-        ),
+          label: FittedBox(child: Text(l10n.dashReplay, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
+        )),
+          OutlinedButton(
+            key: const ValueKey('dash_examples'),
+            style: OutlinedButton.styleFrom(
+                foregroundColor: p.textPrimary,
+                side: BorderSide(color: p.borderMedium),
+                minimumSize: const Size(0, 40),
+                shape: const StadiumBorder(),
+                padding: const EdgeInsets.symmetric(horizontal: 12)),
+            onPressed: withFeedback(() => setState(() {
+                  _choosing = true;
+                  _metric = null;
+                })),
+            child: Text(l10n.exButton, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+          ),
+        ]),
       ]);
     }
     return Container(
@@ -654,6 +708,7 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> with SingleTickerProvid
               padding: const EdgeInsets.symmetric(horizontal: 16),
             ),
             onPressed: withFeedback(() => setState(() {
+                  if (_dash) _choosing = false; // a second tap: back to the last sort
                   _dash = true;
                   _metric = null;
                 })),
@@ -662,7 +717,7 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> with SingleTickerProvid
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(_dash ? (_metric == null ? l10n.dashHintTap : l10n.dashHintBack) : l10n.dashHintAll,
+            child: Text(_dash ? (_chooser ? l10n.exHint : _metric == null ? l10n.dashHintTap : l10n.dashHintBack) : l10n.dashHintAll,
                 maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.textSecondary, fontSize: 12, height: 1.2)),
           ),
           if (_dash)
@@ -724,16 +779,16 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> with SingleTickerProvid
         ),
         const SizedBox(height: 6),
         if (_dash) Expanded(
-          child: ArmDashboard(
-            run: widget.track.run,
+          child: _chooser ? ExampleChooser(onPick: _playExample) : ArmDashboard(
+            run: _run,
             recording: widget.track.recording,
             now: now,
             cursor: _replay || widget.track.recording ? now.t : null,
             settings: widget.settings,
             metric: _metric,
             onOpen: (m) => setState(() => _metric = m),
-            onSeek: widget.track.run == null || widget.track.recording ? null : _seek,
-            onMass: widget.track.run == null || widget.track.recording ? null : widget.track.setMass,
+            onSeek: _run == null || widget.track.recording ? null : _seek,
+            onMass: _run == null || widget.track.recording ? null : _setMass,
           ),
         ) else Expanded(
           key: _panel,

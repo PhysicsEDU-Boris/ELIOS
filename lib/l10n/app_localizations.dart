@@ -13056,6 +13056,378 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Kinetic energy is the energy of motion. It grows with the square of the speed and is zero while the arm stands still.'**
   String get dashKineticBody;
+
+  /// No description provided for @exTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Five example sorts'**
+  String get exTitle;
+
+  /// No description provided for @exSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Made with the robot\'s real code, so they play without the robot.'**
+  String get exSub;
+
+  /// No description provided for @exHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an example to start'**
+  String get exHint;
+
+  /// No description provided for @exNoRun.
+  ///
+  /// In en, this message translates to:
+  /// **'No recording yet'**
+  String get exNoRun;
+
+  /// No description provided for @exNoRunSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an example on the right. This arm will play it.'**
+  String get exNoRunSub;
+
+  /// No description provided for @exButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Examples'**
+  String get exButton;
+
+  /// No description provided for @exPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated example · not a robot recording'**
+  String get exPlaying;
+
+  /// No description provided for @exLeaf.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry leaf'**
+  String get exLeaf;
+
+  /// No description provided for @exGlass.
+  ///
+  /// In en, this message translates to:
+  /// **'Glass bottle'**
+  String get exGlass;
+
+  /// No description provided for @exBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'AA battery'**
+  String get exBattery;
+
+  /// No description provided for @exPeel.
+  ///
+  /// In en, this message translates to:
+  /// **'Banana peel'**
+  String get exPeel;
+
+  /// No description provided for @exPlastic.
+  ///
+  /// In en, this message translates to:
+  /// **'Plastic bottle'**
+  String get exPlastic;
+
+  /// No description provided for @exLeafAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Does the arm feel a leaf this light?'**
+  String get exLeafAsk;
+
+  /// No description provided for @exGlassAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Which motor works hardest?'**
+  String get exGlassAsk;
+
+  /// No description provided for @exBatteryAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'How does each joint\'s angle change?'**
+  String get exBatteryAsk;
+
+  /// No description provided for @exPeelAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'When do the motors give energy, and when does gravity?'**
+  String get exPeelAsk;
+
+  /// No description provided for @exPlasticAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'How does a servo know where to stop?'**
+  String get exPlasticAsk;
+
+  /// No description provided for @stepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'step {n} of 6'**
+  String stepOf(int n);
+
+  /// No description provided for @stepPrev.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous step'**
+  String get stepPrev;
+
+  /// No description provided for @stepNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next step'**
+  String get stepNext;
+
+  /// No description provided for @stepRaise.
+  ///
+  /// In en, this message translates to:
+  /// **'Raise the arm'**
+  String get stepRaise;
+
+  /// No description provided for @stepRaiseWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulder, elbow and wrist lift the waste over the bin\'s edge. On the Organic path the base already turns along.'**
+  String get stepRaiseWhat;
+
+  /// No description provided for @stepRaiseWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'The waste weighs the same on the way up, because its mass stays the same. The motors must keep holding it.'**
+  String get stepRaiseWeight;
+
+  /// No description provided for @stepRaiseTorque.
+  ///
+  /// In en, this message translates to:
+  /// **'The arm first reaches out: the waste is farther from the shoulder, so the torque rises. Then it shrinks again.'**
+  String get stepRaiseTorque;
+
+  /// No description provided for @stepRaiseAngles.
+  ///
+  /// In en, this message translates to:
+  /// **'The robot changes the shoulder angle α and the elbow angle γ bit by bit. Together they decide where the wrist is.'**
+  String get stepRaiseAngles;
+
+  /// No description provided for @stepRaiseWork.
+  ///
+  /// In en, this message translates to:
+  /// **'The waste sinks a little, then rises. On the way up the motors give it potential energy.'**
+  String get stepRaiseWork;
+
+  /// No description provided for @stepRaisePwm.
+  ///
+  /// In en, this message translates to:
+  /// **'The pulse widths of elbow and pitch keep changing while the arm rises. Each pulse width means one angle.'**
+  String get stepRaisePwm;
+
+  /// No description provided for @stepTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn to the bin'**
+  String get stepTurn;
+
+  /// No description provided for @stepTurnWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'The base turns the whole arm towards the bin. The other joints hold still.'**
+  String get stepTurnWhat;
+
+  /// No description provided for @stepTurnWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning level does not change the weight. Gravity always pulls straight down.'**
+  String get stepTurnWeight;
+
+  /// No description provided for @stepTurnTorque.
+  ///
+  /// In en, this message translates to:
+  /// **'The graph is flat: the waste stays as far from the shoulder, and gravity cannot turn the arm sideways.'**
+  String get stepTurnTorque;
+
+  /// No description provided for @stepTurnAngles.
+  ///
+  /// In en, this message translates to:
+  /// **'α and γ stay the same. Only the base\'s angle changes, so the arm keeps its shape.'**
+  String get stepTurnAngles;
+
+  /// No description provided for @stepTurnWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Same height, so the same potential energy. The kinetic energy rises while the base is fast and falls as it slows.'**
+  String get stepTurnWork;
+
+  /// No description provided for @stepTurnPwm.
+  ///
+  /// In en, this message translates to:
+  /// **'The servo pulses do not change: the other joints hold their place. The base uses a stepper motor that counts steps.'**
+  String get stepTurnPwm;
+
+  /// No description provided for @stepAim.
+  ///
+  /// In en, this message translates to:
+  /// **'Line up with the tag'**
+  String get stepAim;
+
+  /// No description provided for @stepAimWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera looks for the bin\'s tag. The base turns slowly until the tag is in the right place.'**
+  String get stepAimWhat;
+
+  /// No description provided for @stepAimWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'The waste is still gripped. The arm still holds all of its weight.'**
+  String get stepAimWeight;
+
+  /// No description provided for @stepAimTorque.
+  ///
+  /// In en, this message translates to:
+  /// **'The arm is almost still, but the motors keep working. Holding a load takes torque too.'**
+  String get stepAimTorque;
+
+  /// No description provided for @stepAimAngles.
+  ///
+  /// In en, this message translates to:
+  /// **'How far the tag is off in the picture is turned into an angle for the base.'**
+  String get stepAimAngles;
+
+  /// No description provided for @stepAimWork.
+  ///
+  /// In en, this message translates to:
+  /// **'The waste is almost still, so its kinetic energy is almost zero. Its potential energy is still stored.'**
+  String get stepAimWork;
+
+  /// No description provided for @stepAimPwm.
+  ///
+  /// In en, this message translates to:
+  /// **'A servo gets a pulse 50 times a second even when still. That pulse makes it hold its place.'**
+  String get stepAimPwm;
+
+  /// No description provided for @stepRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the gripper'**
+  String get stepRelease;
+
+  /// No description provided for @stepReleaseWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'The gripper opens and the waste falls into the bin.'**
+  String get stepReleaseWhat;
+
+  /// No description provided for @stepReleaseWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'The waste\'s weight leaves the arm, so the graph drops to zero. Gravity still pulls the waste into the bin.'**
+  String get stepReleaseWeight;
+
+  /// No description provided for @stepReleaseTorque.
+  ///
+  /// In en, this message translates to:
+  /// **'The torque drops suddenly. What is left is the torque that holds the arm itself.'**
+  String get stepReleaseTorque;
+
+  /// No description provided for @stepReleaseAngles.
+  ///
+  /// In en, this message translates to:
+  /// **'The shoulder and elbow angles stay the same. Only the gripper moves.'**
+  String get stepReleaseAngles;
+
+  /// No description provided for @stepReleaseWork.
+  ///
+  /// In en, this message translates to:
+  /// **'The waste\'s potential energy turns into kinetic energy as it falls. The arm no longer holds that energy.'**
+  String get stepReleaseWork;
+
+  /// No description provided for @stepReleasePwm.
+  ///
+  /// In en, this message translates to:
+  /// **'The gripper\'s pulse widens to about 2,500 µs, and the servo opens to 180°.'**
+  String get stepReleasePwm;
+
+  /// No description provided for @stepTurnBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn back'**
+  String get stepTurnBack;
+
+  /// No description provided for @stepTurnBackWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'The empty arm turns back to the front.'**
+  String get stepTurnBackWhat;
+
+  /// No description provided for @stepTurnBackWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'No waste any more, so F = 0. The arm carries only its own weight.'**
+  String get stepTurnBackWeight;
+
+  /// No description provided for @stepTurnBackTorque.
+  ///
+  /// In en, this message translates to:
+  /// **'The torque that is left comes from the arm itself. Compare it with the graph before the release line.'**
+  String get stepTurnBackTorque;
+
+  /// No description provided for @stepTurnBackAngles.
+  ///
+  /// In en, this message translates to:
+  /// **'The base turns back. The angles α and γ barely change.'**
+  String get stepTurnBackAngles;
+
+  /// No description provided for @stepTurnBackWork.
+  ///
+  /// In en, this message translates to:
+  /// **'The waste\'s energy graphs stay at zero because the waste is in the bin.'**
+  String get stepTurnBackWork;
+
+  /// No description provided for @stepTurnBackPwm.
+  ///
+  /// In en, this message translates to:
+  /// **'The pulses barely change. The gripper holds its open position.'**
+  String get stepTurnBackPwm;
+
+  /// No description provided for @stepLower.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower the arm'**
+  String get stepLower;
+
+  /// No description provided for @stepLowerWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'The arm sinks slowly to its start, ready for the next item.'**
+  String get stepLowerWhat;
+
+  /// No description provided for @stepLowerWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'The arm sinks without waste. Its own weight must still be held.'**
+  String get stepLowerWeight;
+
+  /// No description provided for @stepLowerTorque.
+  ///
+  /// In en, this message translates to:
+  /// **'The arm reaches out again as it sinks, so the shoulder torque rises for a moment although the gripper is empty.'**
+  String get stepLowerTorque;
+
+  /// No description provided for @stepLowerAngles.
+  ///
+  /// In en, this message translates to:
+  /// **'α and γ return to their HOME angles. The movement is the raising in reverse.'**
+  String get stepLowerAngles;
+
+  /// No description provided for @stepLowerWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Gravity helps the arm down. The motors hold back so it sinks slowly.'**
+  String get stepLowerWork;
+
+  /// No description provided for @stepLowerPwm.
+  ///
+  /// In en, this message translates to:
+  /// **'All servo pulses return to their HOME values, except the gripper, which stays open.'**
+  String get stepLowerPwm;
 }
 
 class _AppLocalizationsDelegate

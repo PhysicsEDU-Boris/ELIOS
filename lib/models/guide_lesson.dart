@@ -136,6 +136,30 @@ class GuideLesson {
     },
   );
 
+  /// The robot arm's physics (decision 0251); belongs to no bin, so no waste module lists it.
+  static const bundledRobotArm = GuideLesson(
+    id: 'robot_arm_physics',
+    moduleId: 'robot',
+    moduleTitle: 'ELIOS Robot',
+    title: 'Physics of the Sorting Arm',
+    description:
+        'Weight, torque, kinematics, energy and PWM, explained with what the robot arm does while it sorts.',
+    pdfUrl: '',
+    coverUrl: '',
+    pageCount: 12,
+    readTimeMinutes: 12,
+    order: 1,
+    isPublished: true,
+    i18n: {
+      'id': {
+        'moduleTitle': 'Robot ELIOS',
+        'title': 'Fisika Lengan Robot Pemilah',
+        'description':
+            'Berat, torsi, kinematika, energi, dan PWM, dijelaskan lewat gerakan lengan robot saat memilah.',
+      },
+    },
+  );
+
   /// Returns a non-empty String value for [key], or `null`.
   static String? _readString(Map<String, dynamic> map, String key) {
     final v = map[key];

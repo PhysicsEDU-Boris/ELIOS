@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:elio/services/robot/arm_physics.dart';
 import 'package:elio/services/robot/arm_pose.dart';
 import 'package:elio/services/robot/arm_run.dart';
+import 'package:elio/services/robot/example_sorts.dart';
 import 'package:elio/services/robot/robot_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,6 +28,39 @@ void main() {
     expect(phases, [...phases]..sort());
     expect(phases.toSet(), {0, 1, 2});
     expect(run.points.last.servo, armHome);
+  });
+
+  test('every saved example has the six steps in order, and each is what its name says', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    for (final sort in ExampleSort.values) {
+      final run = await sort.load(), why = sort.name;
+      expect(run.massGrams, sort.grams);
+      expect([for (final s in run.steps) s.step], RunStep.values, reason: why);
+      expect(run.steps.first.from, 0);
+      RunPoint at(double t) => run.points[run.indexAt(t)];
+      double from(RunStep s) => run.steps[s.index].from;
+      double moved(int servo, double a, double b) => (at(b).servo[servo] - at(a).servo[servo]).abs();
+      final turn = from(RunStep.turn), aim = from(RunStep.aim), open = from(RunStep.release);
+      final back = from(RunStep.turnBack), lower = from(RunStep.lower);
+      expect(moved(3, 0, turn), greaterThan(20), reason: '$why: the elbow raises');
+      // The recorded Organik path already swings the base while it lifts.
+      if (sort.bin != Bin.organik) expect(moved(5, 0, turn), lessThan(5), reason: '$why: the base waits');
+      expect(moved(5, turn, aim), greaterThan(20), reason: '$why: the base turns');
+      expect([for (final k in [3, 4]) moved(k, turn, aim)], everyElement(lessThan(2)), reason: '$why: only the base');
+      expect(moved(5, aim, open), lessThan(16.5), reason: why);
+      expect(at(open).f.massGrams, sort.grams, reason: '$why: still held as the gripper starts');
+      expect(at(back).f.massGrams, 0, reason: why);
+      expect(moved(5, back, lower), greaterThan(20), reason: '$why: the base turns back');
+      expect(moved(3, lower, run.seconds), greaterThan(20), reason: '$why: the elbow lowers');
+      expect(run.steps[run.stepAt(open + 0.01)].step, RunStep.release);
+      expect(run.steps[run.stepAt(run.seconds)].step, RunStep.lower);
+    }
+  });
+
+  test('a sort that was stopped before the release has no steps', () {
+    final track = ArmTrack()..begin(bin: Bin.b3, massGrams: 23);
+    b3Reports().take(200).forEach(track.onMessage);
+    expect((track..end()).run!.steps, isEmpty);
   });
 
   test('energies: mgh and half m v squared, and nothing once the item is released', () {

@@ -7577,4 +7577,230 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dashKineticBody =>
       'Kinetic energy is the energy of motion. It grows with the square of the speed and is zero while the arm stands still.';
+
+  @override
+  String get exTitle => 'Five example sorts';
+
+  @override
+  String get exSub =>
+      'Made with the robot\'s real code, so they play without the robot.';
+
+  @override
+  String get exHint => 'Pick an example to start';
+
+  @override
+  String get exNoRun => 'No recording yet';
+
+  @override
+  String get exNoRunSub =>
+      'Pick an example on the right. This arm will play it.';
+
+  @override
+  String get exButton => 'Examples';
+
+  @override
+  String get exPlaying => 'Simulated example · not a robot recording';
+
+  @override
+  String get exLeaf => 'Dry leaf';
+
+  @override
+  String get exGlass => 'Glass bottle';
+
+  @override
+  String get exBattery => 'AA battery';
+
+  @override
+  String get exPeel => 'Banana peel';
+
+  @override
+  String get exPlastic => 'Plastic bottle';
+
+  @override
+  String get exLeafAsk => 'Does the arm feel a leaf this light?';
+
+  @override
+  String get exGlassAsk => 'Which motor works hardest?';
+
+  @override
+  String get exBatteryAsk => 'How does each joint\'s angle change?';
+
+  @override
+  String get exPeelAsk =>
+      'When do the motors give energy, and when does gravity?';
+
+  @override
+  String get exPlasticAsk => 'How does a servo know where to stop?';
+
+  @override
+  String stepOf(int n) {
+    return 'step $n of 6';
+  }
+
+  @override
+  String get stepPrev => 'Previous step';
+
+  @override
+  String get stepNext => 'Next step';
+
+  @override
+  String get stepRaise => 'Raise the arm';
+
+  @override
+  String get stepRaiseWhat =>
+      'Shoulder, elbow and wrist lift the waste over the bin\'s edge. On the Organic path the base already turns along.';
+
+  @override
+  String get stepRaiseWeight =>
+      'The waste weighs the same on the way up, because its mass stays the same. The motors must keep holding it.';
+
+  @override
+  String get stepRaiseTorque =>
+      'The arm first reaches out: the waste is farther from the shoulder, so the torque rises. Then it shrinks again.';
+
+  @override
+  String get stepRaiseAngles =>
+      'The robot changes the shoulder angle α and the elbow angle γ bit by bit. Together they decide where the wrist is.';
+
+  @override
+  String get stepRaiseWork =>
+      'The waste sinks a little, then rises. On the way up the motors give it potential energy.';
+
+  @override
+  String get stepRaisePwm =>
+      'The pulse widths of elbow and pitch keep changing while the arm rises. Each pulse width means one angle.';
+
+  @override
+  String get stepTurn => 'Turn to the bin';
+
+  @override
+  String get stepTurnWhat =>
+      'The base turns the whole arm towards the bin. The other joints hold still.';
+
+  @override
+  String get stepTurnWeight =>
+      'Turning level does not change the weight. Gravity always pulls straight down.';
+
+  @override
+  String get stepTurnTorque =>
+      'The graph is flat: the waste stays as far from the shoulder, and gravity cannot turn the arm sideways.';
+
+  @override
+  String get stepTurnAngles =>
+      'α and γ stay the same. Only the base\'s angle changes, so the arm keeps its shape.';
+
+  @override
+  String get stepTurnWork =>
+      'Same height, so the same potential energy. The kinetic energy rises while the base is fast and falls as it slows.';
+
+  @override
+  String get stepTurnPwm =>
+      'The servo pulses do not change: the other joints hold their place. The base uses a stepper motor that counts steps.';
+
+  @override
+  String get stepAim => 'Line up with the tag';
+
+  @override
+  String get stepAimWhat =>
+      'The camera looks for the bin\'s tag. The base turns slowly until the tag is in the right place.';
+
+  @override
+  String get stepAimWeight =>
+      'The waste is still gripped. The arm still holds all of its weight.';
+
+  @override
+  String get stepAimTorque =>
+      'The arm is almost still, but the motors keep working. Holding a load takes torque too.';
+
+  @override
+  String get stepAimAngles =>
+      'How far the tag is off in the picture is turned into an angle for the base.';
+
+  @override
+  String get stepAimWork =>
+      'The waste is almost still, so its kinetic energy is almost zero. Its potential energy is still stored.';
+
+  @override
+  String get stepAimPwm =>
+      'A servo gets a pulse 50 times a second even when still. That pulse makes it hold its place.';
+
+  @override
+  String get stepRelease => 'Open the gripper';
+
+  @override
+  String get stepReleaseWhat =>
+      'The gripper opens and the waste falls into the bin.';
+
+  @override
+  String get stepReleaseWeight =>
+      'The waste\'s weight leaves the arm, so the graph drops to zero. Gravity still pulls the waste into the bin.';
+
+  @override
+  String get stepReleaseTorque =>
+      'The torque drops suddenly. What is left is the torque that holds the arm itself.';
+
+  @override
+  String get stepReleaseAngles =>
+      'The shoulder and elbow angles stay the same. Only the gripper moves.';
+
+  @override
+  String get stepReleaseWork =>
+      'The waste\'s potential energy turns into kinetic energy as it falls. The arm no longer holds that energy.';
+
+  @override
+  String get stepReleasePwm =>
+      'The gripper\'s pulse widens to about 2,500 µs, and the servo opens to 180°.';
+
+  @override
+  String get stepTurnBack => 'Turn back';
+
+  @override
+  String get stepTurnBackWhat => 'The empty arm turns back to the front.';
+
+  @override
+  String get stepTurnBackWeight =>
+      'No waste any more, so F = 0. The arm carries only its own weight.';
+
+  @override
+  String get stepTurnBackTorque =>
+      'The torque that is left comes from the arm itself. Compare it with the graph before the release line.';
+
+  @override
+  String get stepTurnBackAngles =>
+      'The base turns back. The angles α and γ barely change.';
+
+  @override
+  String get stepTurnBackWork =>
+      'The waste\'s energy graphs stay at zero because the waste is in the bin.';
+
+  @override
+  String get stepTurnBackPwm =>
+      'The pulses barely change. The gripper holds its open position.';
+
+  @override
+  String get stepLower => 'Lower the arm';
+
+  @override
+  String get stepLowerWhat =>
+      'The arm sinks slowly to its start, ready for the next item.';
+
+  @override
+  String get stepLowerWeight =>
+      'The arm sinks without waste. Its own weight must still be held.';
+
+  @override
+  String get stepLowerTorque =>
+      'The arm reaches out again as it sinks, so the shoulder torque rises for a moment although the gripper is empty.';
+
+  @override
+  String get stepLowerAngles =>
+      'α and γ return to their HOME angles. The movement is the raising in reverse.';
+
+  @override
+  String get stepLowerWork =>
+      'Gravity helps the arm down. The motors hold back so it sinks slowly.';
+
+  @override
+  String get stepLowerPwm =>
+      'All servo pulses return to their HOME values, except the gripper, which stays open.';
 }
