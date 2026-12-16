@@ -1,6 +1,7 @@
 # 0253: Anorganik is reached by turning left
 
-Date: 16 Dec 2026. Status: firmware 1.5.4 built and tested off the robot; **not installed** (owner decides).
+Date: 16 Dec 2026. Status: firmware 1.5.4 installed 16 Dec (owner's yes; 66 tests OK on the board). It runs
+after ELIOS restarts on the robot; no sort with it yet. Backup: `/root/backup/elios_clean_m2c_v1_2026-12-16_1.5.3`.
 
 ## Why
 
