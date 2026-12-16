@@ -260,7 +260,7 @@ class BinsAndDrop(unittest.TestCase):
         arm, clock, frames, _ = rig()
         arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "anorganik"}, "app")
         run(arm, clock, 60)
-        self.assertEqual(arm.cmd[ab.BASE], 297.0 - 360.0, "the same place, reached the other way round")
+        self.assertEqual(arm.cmd[ab.BASE], -83.0)
         arm.on_tags([ab.BIN_TAG_IDS["anorganik"]])
         arm.handle({"cmd": "DROP", "seq": 2}, "app")
         run(arm, clock, 60)
@@ -280,7 +280,7 @@ class BinsAndDrop(unittest.TestCase):
             base = [wire(f)[ab.BASE] for f in frames]
             n = int(round(0.5 / ab.TICK_S))   # speed over half seconds: the wire rounds to 0.1 deg
             speed = [(b - a) / (n * ab.TICK_S) for a, b in zip(base, base[n:])]
-            self.assertGreater(max(map(abs, speed)), 25, name + " turns at HOME's speed")
+            self.assertGreater(max(map(abs, speed)), 18, name + " is not the 15 deg/s turn again")   # 0255: shorter turns peak lower
             self.assertLessEqual(max(map(abs, speed)), 32.3, name)
             accel = max(abs(b - a) / (n * ab.TICK_S) for a, b in zip(speed, speed[n:]))
             self.assertLessEqual(accel, 11, name + " starts and brakes no harder than HOME")
@@ -816,14 +816,14 @@ class TagCentring(unittest.TestCase):
             self.assertEqual(arm.az_sign, ab.AZ_SIGN, "no turn went the wrong way")
 
     def anorganik(self, slip):
-        """MOVE_TO_BIN Anorganik with a base [slip] deg short; tag 2 is under the gripper at a true base of -63."""
+        """MOVE_TO_BIN Anorganik with a base [slip] deg short; tag 2 is under the gripper at a true base of -83."""
         arm, clock, _, _ = rig()
         arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "anorganik"}, "app")
         f, out = 320 / math.tan(math.radians(ab.CAM_HFOV_DEG) / 2), []
         while not out:
             clock.t += ab.TICK_S
             arm.handle({"cmd": "HEARTBEAT"})
-            h = -17.0 - (arm.cmd[ab.BASE] - slip + 63.0)
+            h = -17.0 - (arm.cmd[ab.BASE] - slip + 83.0)
             seen = [{"id": 2, "cx": 320 + f * math.tan(math.radians(h))}] if abs(h) < 40 else []
             arm.on_tags(seen, 640)
             out = arm.tick()
@@ -849,6 +849,7 @@ class TagCentring(unittest.TestCase):
         seqs = ab.load_sequences(HERE / "bin_sequences.json")
         lines = {m[-1][3][0]: (m[-1][0][ab.BASE], ab.saved_offset_deg(m[-1][3][1])) for m, _ in seqs.values()}
         arm, clock, _, logs = rig(sequences=seqs)
+        self.clock = clock
         arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": name}, "app")
         f, out = 320 / math.tan(math.radians(ab.CAM_HFOV_DEG) / 2), []
         while not out:
@@ -936,8 +937,52 @@ class TagCentring(unittest.TestCase):
         self.assertEqual(seqs["b3"][0][-1][3], (4, -0.0859), "Left-Tank-New Pose 2")
         self.assertIsNone(seqs["b3"][0][0][3], "Pose 1 has no tag")
 
+    def test_b3_does_not_undo_its_last_turn(self):
+        # 0255, robot sort 17 Dec: the line saved for the release ignored the 15 deg turn, so centring turned back
+        arm, align = self.sort_with_all_tags("b3", 0.0)
+        self.assertEqual(align[-1]["note"], "centred")
+        arm.handle({"cmd": "DROP", "seq": 2}, "app")
+        at, line = (lambda m: (m[0][ab.BASE], ab.saved_offset_deg(m[3][1])))(arm.sequences["b3"][0][-1])
+        f, out = 320 / math.tan(math.radians(ab.CAM_HFOV_DEG) / 2), []
+        while not out:
+            self.clock.t += ab.TICK_S
+            arm.handle({"cmd": "HEARTBEAT"})
+            h = line - (arm.cmd[ab.BASE] - at)
+            arm.on_tags([{"id": 4, "cx": 320 + f * math.tan(math.radians(h))}] if abs(h) < 37 else [], 640)
+            out = arm.tick()
+        self.assertAlmostEqual(arm.base_corr, 0.0, delta=ab.ALIGN_TOL_DEG)
+
+    def test_the_robots_own_picture_over_the_wrong_bin(self):
+        # 0255, 17 Dec 00:54: the base at a true -102, the gripper over Anorganik, tags 4, 2 and 3 at these columns
+        seqs = ab.load_sequences(HERE / "bin_sequences.json")
+        for name, tid, x in (("organik", 3, 465.0), ("anorganik", 2, 308.0), ("b3", 4, 66.0)):
+            goal, _, _, (tag, norm) = seqs[name][0][-1]
+            self.assertEqual(tag, tid)
+            err = ab.AZ_SIGN * (ab.h_angle(x, 640) - ab.saved_offset_deg(norm))
+            off = (goal[ab.BASE] + 102.0 + 180) % 360 - 180
+            self.assertAlmostEqual(err, off, delta=5.0, msg=name)
+
+    def test_the_arm_is_up_whenever_the_fingertips_are_behind_the_base(self):
+        # 0255: rising and folding happen during the turn, but only in front, even with the base 30 deg too far out.
+        # 122 mm: pitch joint to fingertips, fitted to the gaps of 0250 (29 and -9 mm, robotic_hand_sim's gripper)
+        for name, (move, drop) in ab.load_sequences(HERE / "bin_sequences.json").items():
+            for extra in (0.0, 30.0):
+                at, turned_while_moving = ab.to_sim(ab.HOME), 0
+                for goal, *_ in move + drop:
+                    for to in ab.plan(at, ab.to_sim(goal)):
+                        turned_while_moving += abs(to[0] - at[0]) > 30 and abs(to[2] - at[2]) > 30
+                        for k in range(201):
+                            j = [a + (b - a) * k / 200 for a, b in zip(at, to)]
+                            j[0] += math.copysign(extra, j[0]) if j[0] else 0
+                            v = ab._rot(j[0], j[1] + j[2] + j[3], (0.0, -122.0, 0.0))
+                            tip = [a + b for a, b in zip(ab.joint_points(j)[3], v)]
+                            if tip[1] > 1e-3:
+                                self.assertGreater(tip[2] - ab.TANK_Z_MM, 10, (name, goal, extra))
+                        at = to
+                self.assertEqual(turned_while_moving, 2, name + ": base and arm together, out and back")
+
     def test_b3_turns_15_deg_right_before_the_gripper_opens(self):
-        # owner, 1 Dec 2026: B3 only; the tag check stays at 243, the release happens at 258
+        # owner, 1 Dec 2026: B3 only; the release happens 15 deg past the tag check
         seqs = ab.load_sequences(HERE / "bin_sequences.json")
         check, (line_up, open_) = seqs["b3"][0][-1][0], seqs["b3"][1][:2]
         self.assertEqual(line_up[0][ab.BASE] - check[ab.BASE], 15.0)

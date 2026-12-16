@@ -357,9 +357,9 @@ def test_bin_paths_from_owner_sequences():
     the state point with the gripper closed; DROP opens it and ends at home."""
     paths = fm.bin_paths()
     assert set(paths) == {"b3", "anorganik", "organik"}
-    assert [m["Arm Base"] for m in paths["b3"][0]] == [90.0, 243.0]
-    assert [m["Arm Base"] for m in paths["anorganik"][0]] == [90.0, -63.0]
-    assert [m["Arm Base"] for m in paths["organik"][0]] == [12.99, -82.0]
+    assert [m["Arm Base"] for m in paths["b3"][0]] == [150.0, 223.0]
+    assert [m["Arm Base"] for m in paths["anorganik"][0]] == [30.0, -83.0]
+    assert [m["Arm Base"] for m in paths["organik"][0]] == [30.0, -63.0]
     for name, (move, drop) in paths.items():
         assert all(m["Gripper"] == 75.0 for m in move), name
         assert all(d["Gripper"] == 180.0 for d in drop), name

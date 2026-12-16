@@ -120,3 +120,4 @@ their status changed.
 - [0252](0252-sorts-turn-the-base-like-home.md) Sorts turn the base with HOME's speed and braking instead of the 15 degrees/s cap (firmware 1.5.3)
 - [0253](0253-anorganik-turns-left.md) Anorganik is reached by turning left (base -63 instead of 297), away from where the base sticks (firmware 1.5.4)
 - [0254](0254-neighbour-tag-finds-the-bin.md) When the bin's own tag is out of view after a slip, a neighbouring bin's tag tells how far to turn (firmware 1.5.5)
+- [0255](0255-bin-angles-and-combined-motion.md) Bin angles 20 degrees further left, Organik over its own bin, B3 keeps its last turn, arm and base move together in front of the tank (firmware 1.5.6)

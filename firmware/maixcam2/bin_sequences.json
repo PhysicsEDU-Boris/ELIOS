@@ -1,5 +1,5 @@
 {
-  "_comment": "Owner's bin sequences from robotic_hand_sim's Sequences tab (calibration/hil_sequences.json, 24 Nov 2026, sim fce805d), servo degrees. bins: MOVE_TO_BIN plays the steps up to and including state_point, the camera checks the bin tag there (0233); DROP plays from release to the end. Bins map by their tag ids (BIN_TAG_IDS): b3 tag 4 = Left-Tank-New, anorganik tag 2 = Mid-Tank, organik tag 3 = Right-Tank-New (0240). Each step's motion (speed profile) is kept for 0240 section 3; the bridge ignores it for now. B3 only (owner, 1 Dec 2026): \"Line up\" turns the base 15 deg right (243->258) and the wrist pitch 20 deg the other way (179.75->199.75, past the sim's 180; the bridge's pitch wire cap is 200) with the gripper still closed, then Pose 3 opens it there. Changed by hand, 16 Dec 2026 (0250), so no longer equal to the sim's file: Left-Tank-New and Mid-Tank raise the arm at home (Pose 1) before the base turns, because the old way took the fingertips below the tank edge (about 95 mm in the sim's gripper model); Mid-Tank turns straight to the bin and back with the arm up (Pose 2 and 7 removed), and its drop puts tag 2 under the gripper (17 deg left in the picture, base 297, estimated from one screenshot) instead of 16 deg right of centre. Their raise and lowering at home run at half the wrist speed (18 deg/s, about 15 s; owner, 16 Dec).",
+  "_comment": "Owner's bin sequences from robotic_hand_sim's Sequences tab (calibration/hil_sequences.json, 24 Nov 2026, sim fce805d), servo degrees. bins: MOVE_TO_BIN plays the steps up to and including state_point, the camera checks the bin tag there (0233); DROP plays from release to the end. Bins map by their tag ids (BIN_TAG_IDS): b3 tag 4 = Left-Tank-New, anorganik tag 2 = Mid-Tank, organik tag 3 = Right-Tank-New (0240). Each step's motion (speed profile) is kept for 0240 section 3; the bridge ignores it for now. B3 only (owner, 1 Dec 2026): \"Line up\" turns the base 15 deg right (243->258) and the wrist pitch 20 deg the other way (179.75->199.75, past the sim's 180; the bridge's pitch wire cap is 200) with the gripper still closed, then Pose 3 opens it there. Changed by hand, 16 Dec 2026 (0250), so no longer equal to the sim's file: Left-Tank-New and Mid-Tank raise the arm at home (Pose 1) before the base turns, because the old way took the fingertips below the tank edge (about 95 mm in the sim's gripper model); Mid-Tank turns straight to the bin and back with the arm up (Pose 2 and 7 removed), and its drop puts tag 2 under the gripper (17 deg left in the picture, base 297, estimated from one screenshot) instead of 16 deg right of centre. Their raise and lowering at home run at half the wrist speed (18 deg/s, about 15 s; owner, 16 Dec). 17 Dec 2026 (0255), which wins where it differs: bins 20 deg further left, Organik over its own bin, B3's release tag line includes its 15 deg turn, and all three raise and fold the arm while the base turns its first and last 60 deg.",
   "bins": {
     "b3": {
       "sequence": "Left-Tank-New",
@@ -30,7 +30,7 @@
             "Wrist Pitch": 179.75,
             "Arm B": 75.93,
             "Arm A": 76.4,
-            "Arm Base": 90.0
+            "Arm Base": 150.0
           },
           "motion": {
             "Gripper": {
@@ -74,7 +74,7 @@
             "Wrist Pitch": 179.75,
             "Arm B": 75.93,
             "Arm A": 76.4,
-            "Arm Base": 243.0
+            "Arm Base": 223.0
           },
           "tag": {
             "time": "2026-11-24T00:33:52",
@@ -140,7 +140,7 @@
             "Wrist Pitch": 199.75,
             "Arm B": 75.93,
             "Arm A": 76.4,
-            "Arm Base": 258.0
+            "Arm Base": 238.0
           },
           "motion": {
             "Gripper": {
@@ -184,27 +184,13 @@
             "Wrist Pitch": 199.75,
             "Arm B": 75.93,
             "Arm A": 76.4,
-            "Arm Base": 258.0
+            "Arm Base": 238.0
           },
           "tag": {
-            "time": "2026-11-24T00:34:14",
-            "image": [
-              640,
-              480
-            ],
-            "hfov_deg": 83.0,
-            "camera": {
-              "azimuth_deg": 153.0,
-              "base_servo": 243.0
-            },
             "tags": [
               {
                 "id": 4,
-                "type": "unknown",
-                "x_px": 291.6,
-                "offset_px": -28.4,
-                "offset_norm": -0.0889,
-                "offset_deg": -4.5
+                "offset_norm": 0.2229
               }
             ]
           },
@@ -247,10 +233,10 @@
           "servo": {
             "Gripper": 180.0,
             "Wrist Yaw": 90.0,
-            "Wrist Pitch": 180.0,
-            "Arm B": 86.66,
-            "Arm A": 77.91,
-            "Arm Base": 103.6
+            "Wrist Pitch": 179.75,
+            "Arm B": 75.93,
+            "Arm A": 76.4,
+            "Arm Base": 150.0
           },
           "motion": {
             "Gripper": {
@@ -343,7 +329,7 @@
             "Wrist Pitch": 179.75,
             "Arm B": 75.93,
             "Arm A": 76.4,
-            "Arm Base": 90.0
+            "Arm Base": 30.0
           },
           "motion": {
             "Gripper": {
@@ -387,7 +373,7 @@
             "Wrist Pitch": 179.75,
             "Arm B": 75.93,
             "Arm A": 76.4,
-            "Arm Base": -63.0
+            "Arm Base": -83.0
           },
           "tag": {
             "tags": [
@@ -439,7 +425,7 @@
             "Wrist Pitch": 179.75,
             "Arm B": 75.93,
             "Arm A": 76.4,
-            "Arm Base": -63.0
+            "Arm Base": -83.0
           },
           "tag": {
             "tags": [
@@ -491,7 +477,7 @@
             "Wrist Pitch": 179.75,
             "Arm B": 75.93,
             "Arm A": 76.4,
-            "Arm Base": 90.0
+            "Arm Base": 30.0
           },
           "motion": {
             "Gripper": {
@@ -581,10 +567,10 @@
           "servo": {
             "Gripper": 75.0,
             "Wrist Yaw": 90.0,
-            "Wrist Pitch": 138.1,
-            "Arm B": 131.22,
-            "Arm A": 76.37,
-            "Arm Base": 12.99
+            "Wrist Pitch": 179.75,
+            "Arm B": 75.93,
+            "Arm A": 76.4,
+            "Arm Base": 30.0
           },
           "motion": {
             "Gripper": {
@@ -598,7 +584,7 @@
               "decel": 0.33
             },
             "Wrist Pitch": {
-              "vmax": 36.0,
+              "vmax": 18.0,
               "accel": 0.33,
               "decel": 0.33
             },
@@ -625,30 +611,16 @@
           "servo": {
             "Gripper": 75.0,
             "Wrist Yaw": 90.0,
-            "Wrist Pitch": 180.0,
-            "Arm B": 86.66,
-            "Arm A": 75.91,
-            "Arm Base": -82.0
+            "Wrist Pitch": 179.75,
+            "Arm B": 75.93,
+            "Arm A": 76.4,
+            "Arm Base": -63.0
           },
           "tag": {
-            "time": "2026-11-23T22:47:17",
-            "image": [
-              640,
-              480
-            ],
-            "hfov_deg": 60.0,
-            "camera": {
-              "azimuth_deg": -172.0,
-              "base_servo": -82.0
-            },
             "tags": [
               {
                 "id": 3,
-                "type": "unknown",
-                "x_px": 169.5,
-                "offset_px": -150.5,
-                "offset_norm": -0.4702,
-                "offset_deg": -15.19
+                "offset_norm": 0.3573
               }
             ]
           },
@@ -691,30 +663,16 @@
           "servo": {
             "Gripper": 180.0,
             "Wrist Yaw": 90.0,
-            "Wrist Pitch": 180.0,
-            "Arm B": 86.66,
-            "Arm A": 75.91,
-            "Arm Base": -82.0
+            "Wrist Pitch": 179.75,
+            "Arm B": 75.93,
+            "Arm A": 76.4,
+            "Arm Base": -63.0
           },
           "tag": {
-            "time": "2026-11-23T22:47:48",
-            "image": [
-              640,
-              480
-            ],
-            "hfov_deg": 60.0,
-            "camera": {
-              "azimuth_deg": -172.0,
-              "base_servo": -82.0
-            },
             "tags": [
               {
                 "id": 3,
-                "type": "unknown",
-                "x_px": 169.4,
-                "offset_px": -150.6,
-                "offset_norm": -0.4706,
-                "offset_deg": -15.2
+                "offset_norm": 0.3573
               }
             ]
           },
@@ -757,10 +715,10 @@
           "servo": {
             "Gripper": 180.0,
             "Wrist Yaw": 90.0,
-            "Wrist Pitch": 180.0,
-            "Arm B": 86.66,
-            "Arm A": 77.91,
-            "Arm Base": 76.4
+            "Wrist Pitch": 179.75,
+            "Arm B": 75.93,
+            "Arm A": 76.4,
+            "Arm Base": 30.0
           },
           "motion": {
             "Gripper": {
@@ -804,7 +762,7 @@
             "Wrist Pitch": 0.0,
             "Arm B": 180.0,
             "Arm A": 90.0,
-            "Arm Base": 75.31
+            "Arm Base": 90.0
           },
           "motion": {
             "Gripper": {
@@ -818,7 +776,7 @@
               "decel": 0.33
             },
             "Wrist Pitch": {
-              "vmax": 36.0,
+              "vmax": 18.0,
               "accel": 0.33,
               "decel": 0.33
             },
