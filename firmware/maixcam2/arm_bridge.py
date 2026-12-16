@@ -75,6 +75,7 @@ ALIGN_MAX_STEP_DEG = 10.0
 ALIGN_MAX_MOVES = 8
 ALIGN_WAIT_S = 4.0            # no usable tag this long -> carry on uncentred
 ALIGN_RETRIGGER_DEG = 2.0     # a centred step drifting this far while it holds is centred again
+NEIGHBOUR_TOL_DEG = 4.0       # 0254: how well another bin's tag tells where this one is
 ALIGN_MAX_CORR_DEG = 30.0       # also how far centring may take the base past its -90..270 ends (#159)
 _D = ((0.0, 5.0, 35.5), (0.0, -47.5, 194.5), (0.0, 0.0, -140.0), (0.0, -24.5, 0.0))
 
@@ -531,6 +532,31 @@ class ArmBridge:
             return None
         return self.az_sign * (h_angle(f[1][tag[0]], f[2]) - saved_offset_deg(tag[1]))
 
+    def _neighbour_err(self, arrived, now):
+        """0254: on the way to a bin whose own tag is out of view, the error read off another bin's tag; None
+        without one. Rough (a few degrees): it only brings the own tag into view, which then takes over.
+        ponytail: a tag moves 1 deg in the picture per base degree (tags 2, 3 and 4 in the robot's pictures of
+        16 Dec fit within 3 deg); measure it per bin if the own tag ever stays out of view."""
+        if self.pending_bin is None or self.tag_frame is None:
+            return None
+        goal = self.leg[1][BASE] - self.base_corr
+        errs = []
+        for name, (move, _) in self.sequences.items():
+            pose, tag = move[-1][0], move[-1][3]
+            if name == self.pending_bin or tag is None or tag[0] not in self.tag_frame[1]:
+                continue
+            away = (goal - pose[BASE] + 180.0) % 360.0 - 180.0
+            err = self._tag_err(tag, arrived, now)
+            if err is not None:
+                errs.append((abs(away), err + self.az_sign * away, tag[0]))
+        if not errs:
+            return None
+        _, err, tid = min(errs)
+        if abs(err) <= NEIGHBOUR_TOL_DEG:   # about right by this tag, the own one still unseen: never "centred"
+            return None
+        self.log("[Arm] tag {} not in view, tag {} says {:+.1f}".format(self.align["tag"][0], tid, err))
+        return err
+
     def _shift(self, delta, now):
         """Turn the step being held (and every later leg) by delta on Arm Base; False if it can't go."""
         _, goal, _, _, hold, _, prof, _ = self.leg
@@ -564,6 +590,10 @@ class ArmBridge:
         if a["deadline"] is None:
             a["deadline"] = now + ALIGN_WAIT_S
         err = self._tag_err(a["tag"], arrived, now)
+        if err is not None:
+            a["own"] = True   # from here on only the own tag counts, also when it flickers
+        elif not a["done"] and not a.get("own"):
+            err = self._neighbour_err(arrived, now)
         if a["done"]:
             if a.get("centred") and err is not None and abs(err) > ALIGN_RETRIGGER_DEG:
                 self.log("[Arm] tag {} drifted {:+.1f}, centring again".format(a["tag"][0], err))

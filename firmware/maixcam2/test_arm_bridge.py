@@ -844,6 +844,66 @@ class TagCentring(unittest.TestCase):
         arm, _ = self.anorganik(45.0)
         self.assertEqual(arm.handle({"cmd": "DROP", "seq": 2}, "app")[0]["reason"], "bin_not_aligned")
 
+    def sort_with_all_tags(self, name, slip, per_deg=1.0, hide=()):
+        """MOVE_TO_BIN with the three bin tags where the saved poses put them; only a whole tag is read."""
+        seqs = ab.load_sequences(HERE / "bin_sequences.json")
+        lines = {m[-1][3][0]: (m[-1][0][ab.BASE], ab.saved_offset_deg(m[-1][3][1])) for m, _ in seqs.values()}
+        arm, clock, _, logs = rig(sequences=seqs)
+        arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": name}, "app")
+        f, out = 320 / math.tan(math.radians(ab.CAM_HFOV_DEG) / 2), []
+        while not out:
+            clock.t += ab.TICK_S
+            arm.handle({"cmd": "HEARTBEAT"})
+            seen = []
+            for tid, (at, line) in lines.items():
+                h = line - per_deg * ((arm.cmd[ab.BASE] - slip - at + 180) % 360 - 180)
+                if abs(h) < 37 and tid not in hide:
+                    seen.append({"id": tid, "cx": 320 + f * math.tan(math.radians(h))})
+            arm.on_tags(seen, 640)
+            out = arm.tick()
+        arm.on_tags(seen, 640)   # the app looks at the bin once more before DROP
+        return arm, out[0][1]["align"]
+
+    def test_a_neighbours_tag_brings_the_bins_own_tag_into_view(self):
+        # 0254, robot sort 17 Dec 00:06: 20 deg short of Anorganik, tag 3 read, tag 2 cut off at the edge
+        for per_deg in (0.9, 1.0, 1.22):
+            for slip in (-28.0, -20.0):
+                arm, align = self.sort_with_all_tags("anorganik", slip, per_deg)
+                self.assertEqual(align[-1]["note"], "centred", (per_deg, slip, align))
+                self.assertAlmostEqual(arm.base_corr, slip, delta=1.5)
+                self.assertEqual(arm.handle({"cmd": "DROP", "seq": 2}, "app")[0]["event"], "ack")
+        arm, align = self.sort_with_all_tags("organik", 28.0)
+        self.assertEqual(align[-1]["note"], "centred", align)
+        self.assertAlmostEqual(arm.base_corr, 28.0, delta=1.5)
+
+    def test_once_the_own_tag_was_seen_a_neighbours_no_longer_turns_the_base(self):
+        arm, clock, _, _ = rig(sequences=ab.load_sequences(HERE / "bin_sequences.json"))
+        arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "anorganik"}, "app")
+        while arm.align is None or arm.align["deadline"] is None:
+            run(arm, clock, ab.TICK_S)
+        run(arm, clock, ab.TAG_SETTLE_S + ab.TICK_S)
+        arm.on_tags([{"id": 2, "cx": 150.0}], 640)   # about 7 deg off its line: one small turn
+        run(arm, clock, ab.TICK_S)
+        corr = arm.base_corr
+        self.assertNotEqual(corr, 0.0)
+        for _ in range(35):   # the turn itself takes about 2 s; the own tag flickers out, tag 3 still says "far off"
+            run(arm, clock, 0.1)
+            arm.on_tags([{"id": 3, "cx": 192.0}], 640)
+        self.assertEqual(arm.base_corr, corr)
+
+    def test_the_robots_own_picture_of_that_sort(self):
+        arm, clock, _, _ = rig(sequences=ab.load_sequences(HERE / "bin_sequences.json"))
+        arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "anorganik"}, "app")
+        while arm.align is None or arm.align["deadline"] is None:
+            run(arm, clock, ab.TICK_S)
+        arm.on_tags([{"id": 3, "cx": 192.0}], 640, now=clock.t + ab.TAG_SETTLE_S)
+        self.assertAlmostEqual(arm._neighbour_err(clock.t, clock.t + ab.TAG_SETTLE_S), -21.0, delta=3.0)
+
+    def test_a_neighbours_tag_alone_never_drops(self):
+        arm, align = self.sort_with_all_tags("anorganik", -20.0, hide=(2,))
+        self.assertNotEqual(align[-1]["note"], "centred")
+        self.assertEqual(arm.handle({"cmd": "DROP", "seq": 2}, "app")[0]["reason"], "bin_not_confirmed")
+
     def test_near_its_end_the_base_goes_as_far_as_it_can(self):
         arm, _ = self.play(slip=17.0, pose=[75.0, 90.0, 179.8, 75.9, 76.4, 297.0], seconds=60)
         self.assertAlmostEqual(arm.base_corr, 3.0, places=6)
