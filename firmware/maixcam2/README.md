@@ -7,7 +7,7 @@ and HOME uses the base angle without it. Files installed over SSH 15 Dec 2026;
 they run after ELIOS is restarted on the robot. 1.4.9 is kept in
 `/root/backup/elios_clean_m2c_v1_2026-12-15_1.4.9` on the board.
 
-1.5.7 (0256): a sequence step with hold 0 is passed without stopping the base; one turn out, one back. Not installed yet.
+1.5.7 (0256): a sequence step with hold 0 is passed without stopping the base; one turn out, one back. Installed 17 Dec 2026.
 
 1.5.6 (0255): bin angles 20 degrees further left, Organik over its own bin, arm and base move together in front of the tank. Never installed, see 1.5.7.
 

@@ -1,6 +1,7 @@
 # 0256: The base turns once to the bin and once back
 
-Date: 17 Dec 2026. Status: firmware 1.5.7 built and tested on the Mac; **not installed** (owner decides). Replaces
+Date: 17 Dec 2026. Status: firmware 1.5.7 installed (owner's yes; 74 tests OK on the board), runs after ELIOS restarts on
+the robot; no sort with it yet. Backup: `/root/backup/elios_clean_m2c_v1_2026-12-17_1.5.5`. Replaces
 1.5.6 (0255), which was never installed; its bin angles stay.
 
 ## Why
