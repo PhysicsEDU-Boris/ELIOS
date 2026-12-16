@@ -36,6 +36,8 @@ short. The neighbour step did not run. Centring stopped at its 30 degree limit (
 the owner moved the arm by hand from the app, then HOME. 21 and 42 degrees on the same sort rule out a wrong scale as
 the only cause: something slips by a varying amount.
 
+Third sort, after another power reset: 14.9 degrees short, centred (-0.5), DROP and HOME accepted. So 21, 42 and 15.
+
 Open bug: a limp STOP sets `base_corr` to 0 while the ESP32 keeps its step count, so HOME after a corrected sort turns
 the base away from the front by that correction. Not fixed; switching the arm's power off and on with the base at the
 front resets the count.
