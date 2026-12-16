@@ -26,6 +26,11 @@ First Anorganik sort of the evening that got through: after the left turn the ba
 was centred (-0.3, and -0.2 with the gripper open; correction -20.8) and DROP and HOME were accepted. Tag 2 was in
 view by itself, so this was the normal centring at base -63 (0253); the neighbour step did not run.
 
+The owner's video of this sort has no clicking on either turn, yet the base was 21 degrees short going out and ended
+roughly 20 to 35 degrees off the front after HOME, although HOME kept the correction. A quiet shortfall both ways looks like a
+wrong turn scale (ESP32 `BASE_GEAR_RATIO` 92/60 = 1.533; this sort alone would need about 1.74) or a gear creeping on
+its shaft, next to the loud stalls of 0253. To settle: count the teeth, and mark shaft and gear. Not changed.
+
 ## Not proven
 
 The neighbour step has not run on the robot yet. It does not stop the base from slipping (0253), and the correcting turn can slip too.
