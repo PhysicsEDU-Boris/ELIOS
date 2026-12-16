@@ -206,7 +206,7 @@
       ],
       [
        "try",
-       "Open Control → Arm → Arm physics → Dashboard → Glass bottle. Open Torque and move the time to second 8, then 16. Compare the shoulder's and the elbow's share of their limit."
+       "Open Arm physics → Dashboard → Glass bottle. Open Torque and move the time to second 8, then 16. Compare the shoulder's and the elbow's share of their limit."
       ]
      ]
     },
@@ -244,7 +244,7 @@
       ],
       [
        "try",
-       "Open Control → Arm → Arm physics → Dashboard → AA battery → Kinematics. Find where the graph of α and γ is flat. Which step is the arm in?"
+       "Open Arm physics → Dashboard → AA battery → Kinematics. Find where the graph of α and γ is flat. Which step is the arm in?"
       ]
      ]
     },
@@ -297,7 +297,7 @@
       ],
       [
        "try",
-       "Open Control → Arm → Arm physics → Dashboard → Banana peel → Work & energy. At which second does the work turn from negative to positive? What is the arm doing then?"
+       "Open Arm physics → Dashboard → Banana peel → Work & energy. At which second does the work turn from negative to positive? What is the arm doing then?"
       ]
      ]
     },
@@ -349,7 +349,7 @@
       ],
       [
        "try",
-       "Open Control → Arm → Arm physics → Dashboard → Plastic bottle → PWM. Move the time to when the gripper opens. Which servo's pulse changes, and which stay the same?"
+       "Open Arm physics → Dashboard → Plastic bottle → PWM. Move the time to when the gripper opens. Which servo's pulse changes, and which stay the same?"
       ]
      ]
     },
@@ -359,7 +359,7 @@
      "b": [
       [
        "p",
-       "These five sorts are saved in the app and play without the robot. Each waste was picked for one physics topic."
+       "These five sorts are saved in the app and play without the robot: Scan → Robot scan → Use ELIOS → Arm physics without the robot → Dashboard. Each waste was picked for one physics topic."
       ],
       [
        "wastes",
@@ -621,7 +621,7 @@
       ],
       [
        "try",
-       "Buka Kontrol → Lengan → Fisika lengan → Dashboard → Botol kaca. Buka Torsi, lalu geser waktu ke detik 8 dan detik 16. Bandingkan persen maksimum bahu dan siku."
+       "Buka Fisika lengan → Dashboard → Botol kaca. Buka Torsi, lalu geser waktu ke detik 8 dan detik 16. Bandingkan persen maksimum bahu dan siku."
       ]
      ]
     },
@@ -659,7 +659,7 @@
       ],
       [
        "try",
-       "Buka Kontrol → Lengan → Fisika lengan → Dashboard → Baterai AA → Kinematika. Cari bagian grafik saat α dan γ datar. Langkah apa yang sedang terjadi?"
+       "Buka Fisika lengan → Dashboard → Baterai AA → Kinematika. Cari bagian grafik saat α dan γ datar. Langkah apa yang sedang terjadi?"
       ]
      ]
     },
@@ -712,7 +712,7 @@
       ],
       [
        "try",
-       "Buka Kontrol → Lengan → Fisika lengan → Dashboard → Kulit pisang → Usaha & energi. Pada detik berapa usahanya berubah dari negatif menjadi positif? Apa yang dilakukan lengan saat itu?"
+       "Buka Fisika lengan → Dashboard → Kulit pisang → Usaha & energi. Pada detik berapa usahanya berubah dari negatif menjadi positif? Apa yang dilakukan lengan saat itu?"
       ]
      ]
     },
@@ -764,7 +764,7 @@
       ],
       [
        "try",
-       "Buka Kontrol → Lengan → Fisika lengan → Dashboard → Botol plastik → PWM. Geser waktu ke saat penjepit membuka. Servo mana yang pulsanya berubah, dan mana yang tetap?"
+       "Buka Fisika lengan → Dashboard → Botol plastik → PWM. Geser waktu ke saat penjepit membuka. Servo mana yang pulsanya berubah, dan mana yang tetap?"
       ]
      ]
     },
@@ -774,7 +774,7 @@
      "b": [
       [
        "p",
-       "Lima pemilahan ini tersimpan di aplikasi dan bisa diputar tanpa robot. Setiap sampah dipilih untuk satu topik fisika."
+       "Lima pemilahan ini tersimpan di aplikasi dan bisa diputar tanpa robot: Pindai → Scan robot → Pakai ELIOS → Fisika lengan tanpa robot → Dashboard. Setiap sampah dipilih untuk satu topik fisika."
       ],
       [
        "wastes",
