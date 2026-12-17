@@ -478,11 +478,30 @@ class ArmBridge:
             return [self._reply("error", data, reason="no_sequence")]
         return self._play_steps(data, owner, "MOVE_TO_BIN", self.sequences[name][0], at_bin=name)
 
+    def _neighbour_confirms(self):
+        """0257: the bin's own tag can't be read, but the nearest other bin's tag, seen just now, sits where it
+        should with the base at this bin (within NEIGHBOUR_TOL_DEG)."""
+        now, best = self.clock(), None
+        for name, (move, _) in self.sequences.items():
+            pose, tag = move[-1][0], move[-1][3]
+            seen = self.tag_at.get(tag[0]) if tag is not None and name != self.at_bin else None
+            if seen is None or now - seen[0] > BIN_TAG_FRESH_S:
+                continue
+            away = (self.cmd[BASE] - self.base_corr - pose[BASE] + 180.0) % 360.0 - 180.0
+            off = h_angle(seen[1], seen[2]) - saved_offset_deg(tag[1]) + away
+            best = min(best or (999.0, 0.0, 0), (abs(away), off, tag[0]))
+        if best is None:
+            return False
+        ok = abs(best[1]) <= NEIGHBOUR_TOL_DEG
+        self.log("[Arm] {} tag not read, tag {} puts the base {:+.1f} deg off: {}".format(
+            self.at_bin, best[2], best[1], "confirmed" if ok else "not confirmed"))
+        return ok
+
     def _cmd_drop(self, data, owner):
         if self.at_bin is None:
             return [self._reply("error", data, reason="not_at_bin")]
         fresh = self.tag_seen is not None and self.clock() - self.tag_seen <= BIN_TAG_FRESH_S
-        if not fresh:
+        if not fresh and not self._neighbour_confirms():
             self.log("[Arm] DROP refused: {} tag {} not seen".format(self.at_bin, BIN_TAG_IDS[self.at_bin]))
             return [self._reply("error", data, reason="bin_not_confirmed")]
         # #159: the tag in view is not enough (take 3 dropped into B3 with the tag ~30 deg off): it must sit

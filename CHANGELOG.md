@@ -10,7 +10,7 @@ hashes updated after the history rewrite on 2026-10-08. The old-to-new map is
 kept outside the repo.
 
 ## [Unreleased]
-- Sorting positions corrected (0255, camera firmware 1.5.7): all three bins sit about 20 degrees further left, Organik no longer stops over the Anorganik bin, and B3 keeps its last turn before the drop. The arm now rises and folds while the base turns, as in the recorded movement, but stays up over the bins. The base makes one smooth turn to the bin and one back, without stopping in between (0256).
+- Sorting positions corrected (0255, camera firmware 1.5.7): all three bins sit about 20 degrees further left, Organik no longer stops over the Anorganik bin, and B3 keeps its last turn before the drop. The arm now rises and folds while the base turns, as in the recorded movement, but stays up over the bins. The base makes one smooth turn to the bin and one back, without stopping in between (0256). If a bin's own tag can't be read, a clearly placed neighbouring tag now allows the drop (0257, firmware 1.5.8, not on the robot yet).
 - If the arm stops short of a bin and only sees the tag of the bin next to it, it now uses that tag to turn the rest of the way (0254, camera firmware 1.5.5). It still drops only when it sees the right bin's own tag in the right place.
 - The arm turns left to the Anorganik bin instead of right (0253, camera firmware 1.5.4). Turning right, the base got stuck a quarter of the way at any speed. The left turn is shorter and leaves more room to line up with the bin's tag.
 - The arm's base turns during a sort the way it does on HOME (0252, camera firmware 1.5.3): faster, with even starts and stops. On video the slow turn got stuck a quarter of the way to the Anorganik bin, while HOME turned without slipping.

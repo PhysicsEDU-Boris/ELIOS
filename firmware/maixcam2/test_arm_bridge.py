@@ -900,10 +900,32 @@ class TagCentring(unittest.TestCase):
         arm.on_tags([{"id": 3, "cx": 192.0}], 640, now=clock.t + ab.TAG_SETTLE_S)
         self.assertAlmostEqual(arm._neighbour_err(clock.t, clock.t + ab.TAG_SETTLE_S), -21.0, delta=3.0)
 
-    def test_a_neighbours_tag_alone_never_drops(self):
-        arm, align = self.sort_with_all_tags("anorganik", -20.0, hide=(2,))
-        self.assertNotEqual(align[-1]["note"], "centred")
-        self.assertEqual(arm.handle({"cmd": "DROP", "seq": 2}, "app")[0]["reason"], "bin_not_confirmed")
+    def drop_at(self, name, tags):
+        """DROP at the bin with its own tag never read and [tags] (id, cx) in the picture."""
+        arm, clock, _, _ = rig(sequences=ab.load_sequences(HERE / "bin_sequences.json"))
+        arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": name}, "app")
+        run(arm, clock, 60)
+        arm.on_tags([{"id": i, "cx": cx} for i, cx in tags], 640)
+        return arm, clock, lambda: arm.handle({"cmd": "DROP", "seq": 2}, "app")[0]
+
+    def test_a_neighbours_tag_confirms_the_bin(self):
+        # 0257, robot sort 17 Dec 11:56: over Organik, tag 2 read all the time at x 68, tag 3 only now and then
+        self.assertEqual(self.drop_at("organik", [(2, 68.0)])[2]()["event"], "ack")
+        # the opening step then waits for tag 3 in vain, opens anyway and ends at home
+        arm, clock, drop = self.drop_at("organik", [(2, 68.0)])
+        drop()
+        self.assertEqual([r["event"] for _, r in run(arm, clock, 60)], ["motion_done"])
+
+    def test_a_neighbours_tag_does_not_confirm_a_wrong_place(self):
+        # 16 Dec: the gripper hung over Anorganik, 20 deg on: tag 2 under the gripper (x 206)
+        self.assertEqual(self.drop_at("organik", [(2, 206.0)])[2]()["reason"], "bin_not_confirmed")
+        # 17 Dec 11:57: B3 far short, no tag in the picture
+        self.assertEqual(self.drop_at("b3", [])[2]()["reason"], "bin_not_confirmed")
+        arm, clock, drop = self.drop_at("organik", [(2, 68.0)])
+        run(arm, clock, ab.BIN_TAG_FRESH_S + 0.1)
+        self.assertEqual(drop()["reason"], "bin_not_confirmed", "stale tag")
+        # the own tag, when it is read, still decides
+        self.assertEqual(self.drop_at("organik", [(2, 68.0), (3, 420.0)])[2]()["reason"], "bin_not_aligned")
 
     def test_near_its_end_the_base_goes_as_far_as_it_can(self):
         arm, _ = self.play(slip=17.0, pose=[75.0, 90.0, 179.8, 75.9, 76.4, 297.0], seconds=60)

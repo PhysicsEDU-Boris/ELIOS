@@ -122,3 +122,4 @@ their status changed.
 - [0254](0254-neighbour-tag-finds-the-bin.md) When the bin's own tag is out of view after a slip, a neighbouring bin's tag tells how far to turn (firmware 1.5.5)
 - [0255](0255-bin-angles-and-combined-motion.md) Bin angles 20 degrees further left, Organik over its own bin, B3 keeps its last turn, arm and base move together in front of the tank (firmware 1.5.6)
 - [0256](0256-one-base-turn.md) The base makes one turn to the bin and one back, without stopping in between (firmware 1.5.7)
+- [0257](0257-neighbour-tag-confirms-the-bin.md) A neighbouring bin's tag can confirm the bin for DROP (firmware 1.5.8)
