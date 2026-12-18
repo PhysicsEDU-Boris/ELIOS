@@ -106,6 +106,9 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
   Rect? _trackBox;
   DateTime? _trackSeenAt;
 
+  /// Its box while the gripper holds it and until the sort is over (0259).
+  final _heldBox = HeldBox();
+
   /// AprilTags (0182, 0183): on while R1 grips or a bin run plays; never for PICK UP or HOME.
   final _tagSwitch = ArmTagSwitch();
   bool _locking = false;
@@ -430,6 +433,15 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
             _trackSeenAt = now;
           }
         }
+        if (_locked != null) {
+          _heldBox.update(
+            sorting: _binRun?.pending ?? false,
+            width: _arm.known ? _arm.gripperWidth : null,
+            moving: _arm.movingSeq != null,
+            live: lockOverlayBox(aiBox: _locked!.box, trackBox: _trackBox, trackSeenAt: _trackSeenAt, now: now),
+            last: _trackBox ?? _locked!.box,
+          );
+        }
       });
 
       // Every frame, not only the R1 tick: a build without R1 has no tick (0183).
@@ -678,8 +690,9 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
       if (prev?.phase != next.phase) _liveScan?.onQuizPhase(next.phase);
       // 0243 (owner, 26 Nov): the arm sorts when the student taps Done on the result page (onDone), no
       // longer as soon as the last question is answered.
-      // Owner, 26 Nov: the lock ends with its quiz (finished or closed), so the next scan starts unlocked.
-      if (_locked != null && prev?.phase != next.phase && const {WasteQuizPhase.finished, WasteQuizPhase.idle}.contains(next.phase)) {
+      // Owner, 26 Nov: the lock ends with its quiz, so the next scan starts unlocked. 18 Dec (0259): with a
+      // sort it ends when that is over (_onBinRun).
+      if (_locked != null && prev?.phase != next.phase && next.phase == WasteQuizPhase.idle && !(_binRun?.pending ?? false)) {
         _lockOrUnlock();
       }
       // A new quiz: last run's "sorted" / "could not" is not this item's.
@@ -1145,7 +1158,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
       onScan: !_scanHeld(quizOpen) && !_locking && (_locked != null || (link == ControlLink.connected && _latestFrame != null)) ? _scan : null,
       lockBox: _locked == null
           ? null
-          : lockOverlayBox(aiBox: _locked!.box, trackBox: _trackBox, trackSeenAt: _trackSeenAt, now: DateTime.now()),
+          : _heldBox.box ?? lockOverlayBox(aiBox: _locked!.box, trackBox: _trackBox, trackSeenAt: _trackSeenAt, now: DateTime.now()),
       lockLabel: _locked == null ? null : ScannedWaste.fromLabel(_locked!.result.item!).displayName,
       tagText: _tagLine(),
       sortBubble: _sortBubble(),
@@ -1249,6 +1262,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
   Future<LockedItem?> _lockOrUnlock() async {
     if (_locked != null) {
       WebSocketService().sendRobotCommand(trackStopCommand);
+      _heldBox.clear();
       setState(() {
         _locked = null;
         _trackBox = null;
@@ -1314,6 +1328,8 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
     if (state == BinRunState.moving) _syncArmTags(DateTime.now());
     switch (state) {
       case BinRunState.moving:
+        // The held box no longer needs the tracker, and the board is busy finding the bin's tag.
+        if (_locked != null) WebSocketService().sendRobotCommand(trackStopCommand);
         final weighed = _weighed;
         _track.begin(
           bin: _binRun!.bin!,
@@ -1323,6 +1339,7 @@ class _ControlScreenState extends ConsumerState<ControlScreen> with WidgetsBindi
         );
       case BinRunState.done || BinRunState.failed:
         _track.end();
+        if (_locked != null) _lockOrUnlock();
       default:
     }
     if (state == BinRunState.done) {

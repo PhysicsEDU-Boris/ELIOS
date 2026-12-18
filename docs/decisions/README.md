@@ -123,3 +123,5 @@ their status changed.
 - [0255](0255-bin-angles-and-combined-motion.md) Bin angles 20 degrees further left, Organik over its own bin, B3 keeps its last turn, arm and base move together in front of the tank (firmware 1.5.6)
 - [0256](0256-one-base-turn.md) The base makes one turn to the bin and one back, without stopping in between (firmware 1.5.7)
 - [0257](0257-neighbour-tag-confirms-the-bin.md) A neighbouring bin's tag can confirm the bin for DROP (firmware 1.5.8)
+- [0258](0258-waste-drawing-in-the-gripper.md) The arm simulation holds a drawing of the scanned kind of waste
+- [0259](0259-held-box-stays.md) The box of a gripped item stands still until the sort is over
