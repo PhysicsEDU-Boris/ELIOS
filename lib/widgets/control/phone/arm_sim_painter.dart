@@ -1,14 +1,17 @@
 // The drawings of "Arm physics" (Figma 1076:65932, decision 0246): the arm from the side with the
 // vectors of the chosen concept, and the PWM illustration.
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../../services/robot/arm_kinematics.dart' show tankZMm;
 import '../../../services/robot/arm_physics.dart';
 import '../../../services/robot/arm_pose.dart';
+import '../../../services/robot/waste_picture.dart';
 import '../../../theme/elio_tokens.dart';
 import 'arm_model_painter.dart';
 
@@ -29,9 +32,22 @@ double _rad(double deg) => deg * math.pi / 180;
   return (c * x - s * y, s * x + c * y);
 }
 
+/// The waste drawings, read once from the app's files.
+abstract final class WastePictures {
+  static final loaded = <WastePicture, ui.Picture>{};
+  static Future<void> load() async {
+    for (final w in WastePicture.values) {
+      loaded[w] ??= (await vg.loadPicture(SvgAssetLoader(w.asset), null)).picture;
+    }
+  }
+}
+
 class ArmSimPainter extends CustomPainter {
-  ArmSimPainter({required this.physics, required this.home, required this.topic, required this.p, this.model, this.view = armSideView, this.overBar = false});
+  ArmSimPainter({required this.physics, required this.home, required this.topic, required this.p, this.model, this.view = armSideView, this.overBar = false, this.item});
   final ArmPhysics physics;
+
+  /// The gripped waste; a plain block when null (unknown kind, or its drawing is not read yet).
+  final ui.Picture? item;
 
   /// The 3D parts; null until they are read from the app's files.
   final ArmModel? model;
@@ -113,7 +129,7 @@ class ArmSimPainter extends CustomPainter {
         Rect.fromLTWH(size.width - 122, 0, 122, 74), // camera picture
         for (final c in [shoulder, elbow, wrist]) Rect.fromCircle(center: c, radius: 11),
         // The waste with its arrow and label.
-        if (topic == PhysicsTopic.torque) Rect.fromLTWH(hand.dx - 14, hand.dy - 12, 100, 112),
+        if (topic == PhysicsTopic.torque) Rect.fromLTWH(hand.dx - 28, hand.dy - 14, 114, 114),
       ];
       // The arm's weight and the lever: kept clear where there is room.
       final better = [
@@ -139,8 +155,8 @@ class ArmSimPainter extends CustomPainter {
       case PhysicsTopic.weight when !held:
         break;
       case PhysicsTopic.weight:
-        _item(canvas, hand);
         final tip = _force(canvas, hand, floorY);
+        _item(canvas, hand); // over the arrow's start
         labels
           ..add('m = ${fmtNum(physics.massGrams)} g', hand + const Offset(22, 8), p.tertiaryText)
           ..add('F = ${fmtNum(physics.weightN, 3)} N', tip + const Offset(14, -16), p.errorText);
@@ -154,9 +170,9 @@ class ArmSimPainter extends CustomPainter {
           ..add(l10n.armPhysArmForce(fmtNum(ArmPhysics.armGrams / 1000 * gravity, 2)), centre + const Offset(10, 30), p.secondaryText)
           ..add('τ', shoulder + const Offset(34, -34), p.secondaryText);
         if (!held) break;
-        _item(canvas, hand);
         _dash(canvas, hand, foot, p.textSecondary);
         final tip = _force(canvas, hand, floorY);
+        _item(canvas, hand);
         _line(canvas, shoulder, hand, p.tertiaryText, 3);
         _line(canvas, shoulder, foot, p.primaryText, 4);
         if (!overBar) labels.add('r', (shoulder + hand) / 2 - const Offset(8, 8), p.tertiaryText);
@@ -199,13 +215,23 @@ class ArmSimPainter extends CustomPainter {
     }
   }
 
-  void _item(Canvas canvas, Offset hand) => canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(hand.dx - 12, hand.dy - 8, 24, 48), const Radius.circular(8)),
-      Paint()..color = ElioTokens.answerBlue.withValues(alpha: 0.75));
+  void _item(Canvas canvas, Offset hand) {
+    if (item case final item?) {
+      canvas
+        ..save()
+        ..translate(hand.dx - 28, hand.dy - 10)
+        ..scale(56 / 64) // the drawings are 64 x 64
+        ..drawPicture(item)
+        ..restore();
+      return;
+    }
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(hand.dx - 12, hand.dy - 8, 24, 48), const Radius.circular(8)),
+        Paint()..color = ElioTokens.answerBlue.withValues(alpha: 0.75));
+  }
 
   /// The weight, from the item: longer for a heavier item. Returns the arrow's tip.
   Offset _force(Canvas canvas, Offset from, double floorY) {
-    final lowest = overBar ? math.max(floorY - 8, from.dy + 26) : floorY + 30;
+    final lowest = overBar ? math.max(floorY - 8, from.dy + 62) : floorY + 30;
     final tip = Offset(from.dx, math.min(from.dy + (70 + physics.massGrams * 0.5).clamp(70, 190), lowest));
     _arrow(canvas, from, tip, p.error);
     return tip;
@@ -292,6 +318,7 @@ class ArmSimPainter extends CustomPainter {
       old.p != p ||
       old.model != model ||
       old.view != view ||
+      old.item != item ||
       old.overBar != overBar;
 }
 

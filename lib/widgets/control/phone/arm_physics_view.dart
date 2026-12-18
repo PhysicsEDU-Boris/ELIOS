@@ -14,6 +14,7 @@ import '../../../services/robot/arm_pose.dart';
 import '../../../services/robot/arm_run.dart';
 import '../../../services/robot/example_sorts.dart';
 import '../../../services/robot/robot_settings.dart';
+import '../../../services/robot/waste_picture.dart';
 import '../../../theme/elio_tokens.dart';
 import '../../learn/learn_ui.dart' show LearnTheme;
 import '../r2_controls.dart' show controlFeedback, withFeedback;
@@ -168,6 +169,10 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> with SingleTickerProvid
   bool get _live => widget.source != ArmSimSource.simulation && widget.track.live != null;
   ServoPose get _pose => _live ? widget.track.live! : widget.servo;
 
+  /// What the gripper holds: the example, the recorded sort's item, else the scanned one.
+  WastePicture? get _picture =>
+      _example?.sort.picture ?? WastePicture.of(_replay || widget.track.recording ? _run?.item : widget.itemName);
+
   /// What every number shows.
   RunPoint get _now {
     final run = _run;
@@ -255,6 +260,11 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> with SingleTickerProvid
     super.initState();
     _ticker = createTicker(_tick);
     widget.track.addListener(_onTrack);
+    if (WastePictures.loaded.length < WastePicture.values.length) {
+      WastePictures.load().then((_) {
+        if (mounted) setState(() {});
+      });
+    }
     if (ArmModel.loaded == null) {
       ArmModel.load().then((_) {
         if (mounted) setState(() {});
@@ -526,7 +536,7 @@ class _ArmPhysicsViewState extends State<ArmPhysicsView> with SingleTickerProvid
           child: CustomPaint(
               key: const ValueKey('arm_sim'),
               size: Size.infinite,
-              painter: ArmSimPainter(physics: at, home: _home, topic: topic, p: p, model: ArmModel.loaded, view: _view, overBar: _dash && !_card)),
+              painter: ArmSimPainter(physics: at, home: _home, topic: topic, p: p, model: ArmModel.loaded, view: _view, overBar: _dash && !_card, item: WastePictures.loaded[_picture])),
         ),
       ),
     );
@@ -972,7 +982,7 @@ class _Explanation extends StatelessWidget {
         formula('${texIn(force, 'F')} = ${texIn(target, 'm')}\\,g', 'F = m × g'),
         row(l10n.armPhysMassRow, '$mass g = ${fmtNum(f.massKg, 3)} kg', target),
         row(l10n.armPhysGravityRow, '${fmtNum(gravity, 2)} m/s²'),
-        result('result_weight', 'F = ${fmtNum(f.weightN, 3)} N', aiItem == null ? l10n.armPhysWeightNote(mass) : l10n.armPhysWeightAi(aiItem!, mass)),
+        result('result_weight', 'F = ${fmtNum(f.weightN, 3)} N', aiItem == null ? l10n.armPhysWeightNote(mass) : l10n.armPhysWeightAi(mass, aiItem!)),
       ]),
       section(PhysicsTopic.torque, l10n.armPhysTorqueTitle, [
         body(l10n.armPhysTorqueBody),

@@ -12,6 +12,7 @@ import 'package:elio/services/robot/arm_run.dart';
 import 'package:elio/services/robot/example_sorts.dart';
 import 'package:elio/services/robot/robot_controller.dart' show Bin;
 import 'package:elio/services/robot/robot_settings.dart';
+import 'package:elio/services/robot/waste_picture.dart';
 import 'package:elio/l10n/l10n.dart';
 import 'package:elio/models/control_session.dart';
 import 'package:elio/services/elio_feedback.dart';
@@ -50,6 +51,7 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
     await loadFonts();
     await _loadKatex();
+    await WastePictures.load();
     ArmModel.loaded = ArmModel(readArmModel(ByteData.sublistView(File('assets/models/arm/arm.bin').readAsBytesSync())));
   });
   setUp(() {
@@ -169,11 +171,48 @@ void main() {
     await pumpPhone(t, _size, tab: ControlTab.arm, physicsOpen: true, weighed: ('Plastic bottle', 23));
     expect(find.text('23 g'), findsOneWidget);
     expect(find.text(l10n.armPhysMassAi), findsOneWidget);
-    expect(inside('result_weight', l10n.armPhysWeightAi('Plastic bottle', '23')), findsOneWidget);
+    expect(inside('result_weight', 'Gemini recognised Plastic bottle and gave its mass: 23 g.'), findsOneWidget);
     await t.tap(key('mass_more'));
     await t.pump();
     expect(find.text('28 g'), findsOneWidget);
     expect(find.text(l10n.armPhysMassAi), findsNothing);
+  });
+
+  testWidgets('the gripper holds a drawing of the scanned kind of waste', (t) async {
+    ArmSimPainter painter() => t.widget<CustomPaint>(key('arm_sim')).painter! as ArmSimPainter;
+    for (final (item, picture) in [
+      ('Botol plastik PET', WastePicture.plasticBottle),
+      ('Kaleng minuman', WastePicture.can),
+      ('Kulit pisang', WastePicture.bananaPeel),
+      ('Spons cuci', null),
+    ]) {
+      await pumpPhone(t, _size, tab: ControlTab.arm, physicsOpen: true, weighed: (item, 23));
+      expect(painter().item, picture == null ? isNull : same(WastePictures.loaded[picture]), reason: item);
+      await shot(t, 'held_${picture?.name ?? 'other'}');
+      await t.pumpWidget(const SizedBox());
+    }
+  });
+
+  test('the scan names find their drawing, Indonesian and English', () {
+    for (final (name, picture) in [
+      ('Botol kaca', WastePicture.glassBottle),
+      ('glass bottle', WastePicture.glassBottle),
+      ('Plastic bottle with cap', WastePicture.plasticBottle),
+      ('Baterai ponsel', WastePicture.battery),
+      ('Daun pisang', WastePicture.dryLeaf),
+      ('Paper cup', WastePicture.cup),
+      ('Kardus', WastePicture.cardboard),
+      ('Kertas', WastePicture.paper),
+      ('smartphone', WastePicture.phone),
+      ('Tutup botol', null),
+      ('phone charger', null),
+      ('Kantong kertas', null),
+      ('Karton minuman berlapis', null),
+      ('Plastik', null),
+      (null, null),
+    ]) {
+      expect(WastePicture.of(name), picture, reason: name);
+    }
   });
 
   test('the torque dials never cover each other, a joint, the waste or the camera, in any pose', () {

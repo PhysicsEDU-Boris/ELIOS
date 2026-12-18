@@ -9,20 +9,19 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import 'arm_run.dart';
 import 'robot_controller.dart' show Bin;
+import 'waste_picture.dart';
 
 enum ExampleSort {
-  leaf(Bin.organik, 3, 'dry_leaf'),
-  glass(Bin.anorganik, 120, 'glass_bottle'),
-  battery(Bin.b3, 23, 'battery'),
-  peel(Bin.organik, 40, 'banana_peel'),
-  plastic(Bin.anorganik, 15, 'plastic_bottle');
+  leaf(Bin.organik, 3, WastePicture.dryLeaf),
+  glass(Bin.anorganik, 120, WastePicture.glassBottle),
+  battery(Bin.b3, 23, WastePicture.battery),
+  peel(Bin.organik, 40, WastePicture.bananaPeel),
+  plastic(Bin.anorganik, 15, WastePicture.plasticBottle);
 
-  const ExampleSort(this.bin, this.grams, this._art);
+  const ExampleSort(this.bin, this.grams, this.picture);
   final Bin bin;
   final double grams;
-  final String _art;
-
-  String get art => 'assets/illustrations/waste/$_art.svg';
+  final WastePicture picture;
 
   Future<ArmRun> load() async => ArmRun.fromReports(
       jsonDecode(await rootBundle.loadString('assets/control/sorts/${bin.name}.json')) as List,

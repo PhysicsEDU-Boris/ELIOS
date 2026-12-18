@@ -74,7 +74,7 @@ class ExampleChooser extends StatelessWidget {
               decoration: _leaf(p.surface, p.borderMedium, 26),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  SvgPicture.asset(s.art, width: 38, height: 38),
+                  SvgPicture.asset(s.picture.asset, width: 38, height: 38),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
