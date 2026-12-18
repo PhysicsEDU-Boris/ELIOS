@@ -1,6 +1,7 @@
 # 0257: A neighbouring tag can confirm the bin for DROP
 
-Date: 17 Dec 2026. Status: firmware 1.5.8 built and tested on the Mac; **not installed** (owner decides).
+Date: 17 Dec 2026. Status: firmware 1.5.8 installed 18 Dec (owner's yes; 75 tests OK on the board), runs after ELIOS restarts on
+the robot; no sort with it yet. Backup: `/root/backup/elios_clean_m2c_v1_2026-12-18_1.5.7`.
 Changes 0254, where a neighbour's tag only steered the base and DROP always needed the bin's own tag.
 
 ## Robot test of 1.5.7 (17 Dec, robot clock)
