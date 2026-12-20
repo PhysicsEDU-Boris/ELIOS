@@ -7,6 +7,18 @@ import 'package:flutter_test/flutter_test.dart';
 ArmPose _arm() => ArmPose();
 
 void main() {
+  test('0248: home keeps the base correction the robot measured', () {
+    final arm = ArmPose()..readBaseCorr({'event': 'ack', 'base_corr': 5.2});
+    expect(arm.home().goal!.last, 95.2);
+    arm.markHome();
+    expect(arm.goal, [...armHome]..[5] = 95.2);
+    expect(arm.close().goal!.last, 95.2, reason: 'the next gripper press does not turn the base');
+    arm.readBaseCorr({'event': 'motion_done'});
+    expect(arm.baseCorr, 5.2, reason: 'a reply without it changes nothing');
+    arm.readBaseCorr({'event': 'ack', 'base_corr': 0.0}); // ESP32 restarted
+    expect(arm.homePose, armHome);
+  });
+
   test('STATUS says whether the arm\'s ESP32 is heard (0240)', () {
     expect(ArmPose.esp32SilentFrom({'event': 'ack'}), isNull, reason: 'older firmware: no warning');
     expect(ArmPose.esp32SilentFrom({'esp32_age_s': null}), isTrue, reason: 'never heard');

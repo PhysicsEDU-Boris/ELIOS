@@ -103,9 +103,9 @@ class _ConfigScreenState extends ConsumerState<ConfigScreen> {
     if (port > 0) _port.text = '$port';
   }
 
-  Future<void> _openControlScreen() {
+  Future<void> _openControlScreen({bool physicsOnly = false}) {
     elioFeedback(ElioSfx.blip, ElioHaptics.medium); // Figma 13 · 25
-    return pushLandscapeScreen(context, const ControlScreen());
+    return pushLandscapeScreen(context, ControlScreen(physicsOnly: physicsOnly));
   }
 
   Future<void> _connect() async {
@@ -592,6 +592,17 @@ class _ConfigScreenState extends ConsumerState<ConfigScreen> {
             ],
           ],
         ),
+        // Without a robot Control stays closed, but the arm's physics needs none (0251). Phones only.
+        if ((view == LinkView.notConnected || failed) &&
+            MediaQuery.sizeOf(context).shortestSide < 600) ...[
+          const SizedBox(height: 8),
+          ConfigButton(
+            label: l10n.setupArmPhysics,
+            icon: Icons.precision_manufacturing_outlined,
+            primary: false,
+            onPressed: () => _openControlScreen(physicsOnly: true),
+          ),
+        ],
       ],
     );
 

@@ -1,0 +1,842 @@
+[
+ {
+  "guideId": "robot_arm_physics",
+  "num": 6,
+  "module": "robot",
+  "cover": "robot_arm",
+  "k": 1,
+  "kN": 1,
+  "read": 12,
+  "bundled": true,
+  "en": {
+   "modName": "The ELIOS robot gripping a leaf",
+   "modShort": "Robot",
+   "stamp": "ROBOT · PHYSICS",
+   "chip": "Robot · Guide 1 of 1",
+   "title": "Physics of the Sorting Arm",
+   "short": "Robot Arm Physics",
+   "brand": "ELIOS · Robot Arm Physics",
+   "s1": "Weight, torque, kinematics, energy and PWM",
+   "pics": "pictures from the simulator",
+   "outLead": "After this guide, students will be able to:",
+   "outcomes": [
+    "Explain why the waste's weight does not change as the arm moves",
+    "Calculate torque from a force and its horizontal distance",
+    "Explain how a target point sets the shoulder and elbow angles",
+    "Link work, energy and pulse width to the arm's movement"
+   ],
+   "secs": [
+    {
+     "n": "6.1",
+     "t": "One Sort, Six Steps",
+     "b": [
+      [
+       "p",
+       "Every time it sorts, the ELIOS arm makes the same six moves. Each one has physics at work. This example takes a 23 g AA battery to the B3 bin."
+      ],
+      [
+       "armsteps",
+       "b3",
+       23,
+       [
+        [
+         6,
+         "Raise the arm",
+         "Shoulder, elbow and wrist move together.",
+         "Torque and potential energy change"
+        ],
+        [
+         28,
+         "Turn to the bin",
+         "The base turns the whole arm. The other joints hold.",
+         "Same torque, more kinetic energy"
+        ],
+        [
+         39,
+         "Line up",
+         "The camera finds the bin's tag. The base adjusts.",
+         "An offset in the picture becomes an angle"
+        ],
+        [
+         41.9,
+         "Open the gripper",
+         "The battery falls into the B3 bin.",
+         "The load on the arm drops to zero"
+        ],
+        [
+         56,
+         "Turn back",
+         "The empty arm returns to the front.",
+         "The motors hold only the arm"
+        ],
+        [
+         74,
+         "Lower the arm",
+         "The arm sinks slowly to its start.",
+         "Gravity helps, the motors hold back"
+        ]
+       ]
+      ],
+      [
+       "tip",
+       "In the app, the green card above the graphs names the step you are watching. Its arrows jump to the next step."
+      ]
+     ]
+    },
+    {
+     "n": "6.2",
+     "t": "Weight: the Force That Never Rests",
+     "b": [
+      [
+       "p",
+       "The Earth pulls everything down. That pull is called weight. Mass is how much matter there is (kg); weight is a force (N). The waste weighs the same at any height and whichever way the arm turns."
+      ],
+      [
+       "robot",
+       "weight",
+       "organik",
+       3,
+       16,
+       "Dry leaf, second 16",
+       "A 3 g leaf is barely felt",
+       "Before the release the shoulder holds 0.316 N·m. After the leaf falls it still holds 0.311 N·m. The difference is under 2%. Nearly all of the motors' effort goes into holding the arm itself."
+      ],
+      [
+       "eq",
+       "F = m × g",
+       "F weight (N)   ·   m mass (kg)   ·   g gravity = 9.81 m/s²",
+       "AA battery:  F = 0.023 kg × 9.81 m/s² = 0.226 N",
+       "The arm's moving parts weigh 5.62 N (573 g), about 25 times the battery."
+      ],
+      [
+       "table",
+       {
+        "h": [
+         "Waste",
+         "Mass",
+         "Weight",
+         "Bin"
+        ],
+        "w": [
+         1.6,
+         1,
+         1,
+         1.2
+        ],
+        "r": [
+         [
+          "Dry leaf",
+          "3 g",
+          "0.029 N",
+          "Organic"
+         ],
+         [
+          "Plastic bottle",
+          "15 g",
+          "0.147 N",
+          "Inorganic"
+         ],
+         [
+          "AA battery",
+          "23 g",
+          "0.226 N",
+          "B3"
+         ],
+         [
+          "Banana peel",
+          "40 g",
+          "0.392 N",
+          "Organic"
+         ],
+         [
+          "Glass bottle",
+          "120 g",
+          "1.177 N",
+          "Inorganic"
+         ]
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "n": "6.3",
+     "t": "Torque: a Force That Turns",
+     "b": [
+      [
+       "p",
+       "Torque measures how strongly a force turns something. Pushing a door near its hinge is hard; pushing near the handle is easy. The distance makes the difference."
+      ],
+      [
+       "robot",
+       "torque",
+       "anorganik",
+       120,
+       8,
+       "Glass bottle, second 8",
+       "The torque is largest when the arm reaches out",
+       "At second 8 the bottle is 27.2 cm in front of the shoulder, which holds 0.774 N·m. At second 16 the distance is only 19.5 cm and the torque 0.542 N·m. The bottle weighs the same; only the distance changed."
+      ],
+      [
+       "eq",
+       "τ = r × F",
+       "τ torque (N·m)   ·   r horizontal distance to the joint (m)   ·   F weight (N)",
+       "Glass bottle, second 8:  τ = 0.272 m × 1.177 N = 0.320 N·m",
+       "The other 0.454 N·m comes from the weight of the arm itself."
+      ],
+      [
+       "chart",
+       "Shoulder and elbow torque while sorting the glass bottle",
+       "anorganik",
+       120,
+       "torque"
+      ],
+      [
+       "h",
+       "Which motor works hardest?"
+      ],
+      [
+       "p",
+       "One MG996R servo stalls at 1.079 N·m (6 V, datasheet). The shoulder has two servos, the elbow only one. At second 8 the shoulder uses 36% of its limit and the elbow 66%. The elbow's torque is slightly smaller, but it holds it alone."
+      ],
+      [
+       "explain",
+       "Why is the graph flat while the base turns?",
+       "The base turns level, about an upright axis. The bottle stays 19.5 cm from the shoulder, so the torque stays the same. Gravity pulls down, so it cannot turn the arm sideways."
+      ],
+      [
+       "try",
+       "Open Arm physics → Dashboard → Glass bottle. Open Torque and move the time to second 8, then 16. Compare the shoulder's and the elbow's share of their limit."
+      ]
+     ]
+    },
+    {
+     "n": "6.4",
+     "t": "Kinematics: From a Point to Angles",
+     "b": [
+      [
+       "p",
+       "Kinematics studies movement without the forces. For a robot arm the question is simple: if the wrist must reach a point, what are the shoulder and elbow angles?"
+      ],
+      [
+       "robot",
+       "angles",
+       "b3",
+       23,
+       16,
+       "AA battery, second 16",
+       "Shoulder and elbow form a triangle",
+       "The upper arm L₁ = 200.2 mm and the forearm L₂ = 140.0 mm never change length. So the distance r from shoulder to wrist is enough to fix the elbow angle γ."
+      ],
+      [
+       "steps",
+       "Working back from the point to the angles",
+       [
+        "Straight distance (Pythagoras): r = √(x² + z²) = √(124.3² + 265.3²) = 293.0 mm",
+        "Elbow angle (law of cosines): cos γ = (r² − L₁² − L₂²) / (2 L₁ L₂) = 0.467, so γ = 62.2°",
+        "Shoulder angle: α = direction to the point + elbow correction = 64.9° + 25.0° = 89.9°"
+       ]
+      ],
+      [
+       "idea",
+       "When does the robot calculate this?",
+       "When you use the sliders, the robot works the angles out from the target point. While sorting, they are already saved. It only calculates the base's turn, from the tag in the camera picture."
+      ],
+      [
+       "try",
+       "Open Arm physics → Dashboard → AA battery → Kinematics. Find where the graph of α and γ is flat. Which step is the arm in?"
+      ]
+     ]
+    },
+    {
+     "n": "6.5",
+     "t": "Work and Energy",
+     "b": [
+      [
+       "p",
+       "Work is energy passed on when a force moves something. Against gravity, only the change in height counts. Moving sideways adds none of it."
+      ],
+      [
+       "robot",
+       "work",
+       "organik",
+       40,
+       8,
+       "Banana peel, second 8",
+       "Down first: gravity does the work",
+       "To get onto its path the arm lowers the banana peel by 7.2 cm. The work is negative: −28.2 mJ. Gravity gives the energy and the motors hold back, so it sinks slowly."
+      ],
+      [
+       "robot",
+       "work",
+       "organik",
+       40,
+       16,
+       "Banana peel, second 16",
+       "Then up: the motors do the work",
+       "At second 16 the peel is 4.5 cm above its HOME position. The work is +17.5 mJ. This energy is stored as potential energy until the gripper opens."
+      ],
+      [
+       "eq",
+       "W = m × g × Δh",
+       "W work (J)   ·   Δh change in height (m)   ·   1 J = 1000 mJ",
+       "Second 16:  W = 0.392 N × 0.0446 m = 0.0175 J = 17.5 mJ",
+       "This is the work on the waste alone. The motors use more energy to lift the arm."
+      ],
+      [
+       "chart",
+       "Potential energy of the banana peel, from the foot of the base",
+       "organik",
+       40,
+       "energy"
+      ],
+      [
+       "explain",
+       "Why is the kinetic energy almost zero?",
+       "Kinetic energy is ½ m v². With the peel in its gripper the arm moves at most about 6 cm/s, so this energy is only 0.075 mJ. The potential energy is 52.8 mJ, about 700 times more. The robot is slow on purpose, so the waste is not thrown."
+      ],
+      [
+       "try",
+       "Open Arm physics → Dashboard → Banana peel → Work & energy. At which second does the work turn from negative to positive? What is the arm doing then?"
+      ]
+     ]
+    },
+    {
+     "n": "6.6",
+     "t": "PWM: the Language of Servos",
+     "b": [
+      [
+       "p",
+       "PWM means pulse-width modulation. The controller sends a servo one electric pulse every 20 ms, 50 times a second. The width of the pulse tells the servo which angle to turn to."
+      ],
+      [
+       "robot",
+       "pwm",
+       "anorganik",
+       15,
+       8,
+       "Plastic bottle, second 8",
+       "Every joint has its own pulse",
+       "At second 8 the elbow gets a pulse of 1,853 µs and the gripper 1,333 µs. The elbow's pulse keeps changing while the arm rises. The gripper's pulse stays the same, so the bottle stays held."
+      ],
+      [
+       "eq",
+       "t = 500 + (θ / 180) × 2000",
+       "t pulse width (µs)   ·   θ servo angle (°)",
+       "Gripper closed, 75°:  t = 500 + (75 / 180) × 2000 = 1,333 µs",
+       "Gripper open, 180°:  t = 2,500 µs, which is 12.5% of 20 ms."
+      ],
+      [
+       "chart",
+       "Pulse width of elbow and gripper while sorting the plastic bottle",
+       "anorganik",
+       15,
+       "pwm"
+      ],
+      [
+       "steps",
+       "From an angle to a movement",
+       [
+        "The ESP32 works out the pulse width from the requested angle.",
+        "The PCA9685 module sends that pulse 50 times a second.",
+        "The servo compares the pulse with its position and turns until they match."
+       ]
+      ],
+      [
+       "idea",
+       "The base is different",
+       "The base uses a stepper motor that counts steps. That is why no servo pulse changes while the base turns."
+      ],
+      [
+       "try",
+       "Open Arm physics → Dashboard → Plastic bottle → PWM. Move the time to when the gripper opens. Which servo's pulse changes, and which stay the same?"
+      ]
+     ]
+    },
+    {
+     "n": "6.7",
+     "t": "Five Examples to Try",
+     "b": [
+      [
+       "p",
+       "These five sorts are saved in the app and play without the robot: Scan → Robot scan → Use ELIOS → Arm physics without the robot → Dashboard. Each waste was picked for one physics topic."
+      ],
+      [
+       "wastes",
+       [
+        [
+         "dry_leaf",
+         "Dry leaf",
+         "3 g → Organic",
+         "Weight",
+         "Watch the torque as the leaf is released. The drop is barely visible, because the arm mostly holds itself."
+        ],
+        [
+         "glass_bottle",
+         "Glass bottle",
+         "120 g → Inorganic",
+         "Torque",
+         "The elbow has one servo and reaches 66% of its limit. The shoulder has two and reaches 36%."
+        ],
+        [
+         "battery",
+         "AA battery",
+         "23 g → B3",
+         "Kinematics",
+         "While the base turns, the shoulder and elbow angles stay the same. Only the arm's direction changes."
+        ],
+        [
+         "banana_peel",
+         "Banana peel",
+         "40 g → Organic",
+         "Work & energy",
+         "The arm sinks first, so gravity does the work. Then the motors lift and the potential energy rises."
+        ],
+        [
+         "plastic_bottle",
+         "Plastic bottle",
+         "15 g → Inorganic",
+         "PWM",
+         "Watch the gripper. Its pulse widens from 1,333 to 2,500 µs as it opens."
+        ]
+       ]
+      ],
+      [
+       "h",
+       "Questions to discuss"
+      ],
+      [
+       "ul",
+       [
+        "In the glass bottle example, change the mass to 240 g. Does the shoulder torque double too? Why not?",
+        "In which step is the waste's potential energy largest?",
+        "Why does the shoulder torque rise again as the arm comes down, though the gripper is empty?",
+        "If you redesigned this robot, which joint would need a stronger motor?"
+       ]
+      ],
+      [
+       "warn",
+       "Limits of this model",
+       "The examples are calculated from the positions sent to the robot, not from sensors. Friction and acceleration are left out of the torque. The masses of the 3D-printed arm parts are estimates from their volume. The waste masses are example values, so weigh your own waste."
+      ]
+     ]
+    }
+   ]
+  },
+  "id": {
+   "modName": "Robot ELIOS menjepit daun",
+   "modShort": "Robot",
+   "stamp": "ROBOT · FISIKA",
+   "chip": "Robot · Panduan 1 dari 1",
+   "title": "Fisika Lengan Robot Pemilah",
+   "short": "Fisika Lengan Robot",
+   "brand": "ELIOS · Fisika Lengan Robot",
+   "s1": "Berat, torsi, kinematika, energi, dan PWM",
+   "pics": "gambar dari simulator",
+   "outLead": "Setelah panduan ini, mahasiswa dapat:",
+   "outcomes": [
+    "Menjelaskan mengapa berat sampah tidak berubah saat lengan bergerak",
+    "Menghitung torsi dari gaya dan jarak mendatar",
+    "Menjelaskan hubungan titik tujuan dengan sudut bahu dan siku",
+    "Menghubungkan usaha, energi, dan lebar pulsa dengan gerak lengan"
+   ],
+   "secs": [
+    {
+     "n": "6.1",
+     "t": "Satu Pemilahan, Enam Langkah",
+     "b": [
+      [
+       "p",
+       "Setiap kali memilah, lengan ELIOS melakukan enam langkah yang sama. Di setiap langkah ada fisika yang bekerja. Contoh ini memakai baterai AA 23 g menuju bak B3."
+      ],
+      [
+       "armsteps",
+       "b3",
+       23,
+       [
+        [
+         6,
+         "Angkat lengan",
+         "Bahu, siku, dan pergelangan bergerak bersama.",
+         "Torsi dan energi potensial berubah"
+        ],
+        [
+         28,
+         "Putar ke bak",
+         "Basis memutar seluruh lengan. Sendi lain diam.",
+         "Torsi tetap, energi kinetik naik"
+        ],
+        [
+         39,
+         "Sejajarkan",
+         "Kamera mencari tag bak. Basis menyesuaikan arahnya.",
+         "Selisih di gambar menjadi sudut"
+        ],
+        [
+         41.9,
+         "Buka penjepit",
+         "Baterai jatuh ke bak B3.",
+         "Berat pada lengan menjadi nol"
+        ],
+        [
+         56,
+         "Putar kembali",
+         "Lengan yang kosong kembali ke depan.",
+         "Motor hanya menahan lengan"
+        ],
+        [
+         74,
+         "Turunkan lengan",
+         "Lengan turun pelan ke posisi awal.",
+         "Gravitasi membantu, motor menahan"
+        ]
+       ]
+      ],
+      [
+       "tip",
+       "Di aplikasi, kartu hijau di atas grafik menyebut langkah yang sedang terjadi. Panah di kartu itu melompat ke langkah berikutnya."
+      ]
+     ]
+    },
+    {
+     "n": "6.2",
+     "t": "Berat: Gaya yang Selalu Ada",
+     "b": [
+      [
+       "p",
+       "Bumi menarik setiap benda ke bawah. Gaya tarik itu disebut berat. Massa adalah banyaknya materi (kg), sedangkan berat adalah gaya (N). Saat lengan bergerak, berat sampah tidak berubah."
+      ],
+      [
+       "robot",
+       "weight",
+       "organik",
+       3,
+       16,
+       "Daun kering, detik 16",
+       "Daun 3 g hampir tidak terasa",
+       "Sebelum dilepas, bahu menahan 0,316 N·m. Setelah daun jatuh, bahu tetap menahan 0,311 N·m. Selisihnya kurang dari 2%. Hampir seluruh kerja motor dipakai untuk menahan lengannya sendiri."
+      ],
+      [
+       "eq",
+       "F = m × g",
+       "F berat (N)   ·   m massa (kg)   ·   g percepatan gravitasi = 9,81 m/s²",
+       "Baterai AA:  F = 0,023 kg × 9,81 m/s² = 0,226 N",
+       "Bagian lengan yang bergerak beratnya 5,62 N (573 g), sekitar 25 kali baterai."
+      ],
+      [
+       "table",
+       {
+        "h": [
+         "Sampah",
+         "Massa",
+         "Berat",
+         "Bak"
+        ],
+        "w": [
+         1.6,
+         1,
+         1,
+         1.2
+        ],
+        "r": [
+         [
+          "Daun kering",
+          "3 g",
+          "0,029 N",
+          "Organik"
+         ],
+         [
+          "Botol plastik",
+          "15 g",
+          "0,147 N",
+          "Anorganik"
+         ],
+         [
+          "Baterai AA",
+          "23 g",
+          "0,226 N",
+          "B3"
+         ],
+         [
+          "Kulit pisang",
+          "40 g",
+          "0,392 N",
+          "Organik"
+         ],
+         [
+          "Botol kaca",
+          "120 g",
+          "1,177 N",
+          "Anorganik"
+         ]
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "n": "6.3",
+     "t": "Torsi: Gaya yang Memutar",
+     "b": [
+      [
+       "p",
+       "Torsi adalah ukuran seberapa kuat gaya memutar sesuatu. Mendorong pintu di dekat engselnya terasa berat, sedangkan mendorong di dekat gagangnya terasa ringan. Jaraknya yang membedakan."
+      ],
+      [
+       "robot",
+       "torque",
+       "anorganik",
+       120,
+       8,
+       "Botol kaca, detik 8",
+       "Saat menjulur, torsi paling besar",
+       "Pada detik 8 botol berada 27,2 cm di depan bahu dan bahu menahan 0,774 N·m. Pada detik 16 jaraknya tinggal 19,5 cm dan torsinya 0,542 N·m. Berat botol sama, hanya jaraknya yang berubah."
+      ],
+      [
+       "eq",
+       "τ = r × F",
+       "τ torsi (N·m)   ·   r jarak mendatar ke sendi (m)   ·   F berat (N)",
+       "Botol kaca, detik 8:  τ = 0,272 m × 1,177 N = 0,320 N·m",
+       "Sisanya, 0,454 N·m, berasal dari berat lengan sendiri."
+      ],
+      [
+       "chart",
+       "Torsi bahu dan siku selama pemilahan botol kaca",
+       "anorganik",
+       120,
+       "torque"
+      ],
+      [
+       "h",
+       "Motor mana yang bekerja paling keras?"
+      ],
+      [
+       "p",
+       "Satu servo MG996R macet pada 1,079 N·m (6 V, lembar data). Bahu memakai dua servo, siku hanya satu. Pada detik 8 bahu memakai 36% dari batasnya, sedangkan siku 66%. Torsi siku sedikit lebih kecil, tetapi ia menahannya sendirian."
+      ],
+      [
+       "explain",
+       "Mengapa grafiknya datar saat basis berputar?",
+       "Basis berputar mendatar pada sumbu tegak. Jarak mendatar botol ke bahu tetap 19,5 cm, jadi torsinya juga tetap. Gravitasi menarik ke bawah, sehingga tidak bisa memutar lengan ke samping."
+      ],
+      [
+       "try",
+       "Buka Fisika lengan → Dashboard → Botol kaca. Buka Torsi, lalu geser waktu ke detik 8 dan detik 16. Bandingkan persen maksimum bahu dan siku."
+      ]
+     ]
+    },
+    {
+     "n": "6.4",
+     "t": "Kinematika: Dari Titik ke Sudut",
+     "b": [
+      [
+       "p",
+       "Kinematika mempelajari gerak tanpa membahas gayanya. Pada lengan robot, pertanyaannya sederhana: jika pergelangan harus sampai di satu titik, berapa sudut bahu dan siku?"
+      ],
+      [
+       "robot",
+       "angles",
+       "b3",
+       23,
+       16,
+       "Baterai AA, detik 16",
+       "Bahu dan siku membentuk segitiga",
+       "Lengan atas L₁ = 200,2 mm dan lengan bawah L₂ = 140,0 mm tidak pernah berubah panjang. Karena itu, jarak r dari bahu ke pergelangan sudah cukup untuk menentukan sudut siku γ."
+      ],
+      [
+       "steps",
+       "Menghitung mundur dari titik ke sudut",
+       [
+        "Jarak lurus (Pythagoras): r = √(x² + z²) = √(124,3² + 265,3²) = 293,0 mm",
+        "Sudut siku (aturan cosinus): cos γ = (r² − L₁² − L₂²) / (2 L₁ L₂) = 0,467, jadi γ = 62,2°",
+        "Sudut bahu: α = arah ke titik + koreksi siku = 64,9° + 25,0° = 89,9°"
+       ]
+      ],
+      [
+       "idea",
+       "Kapan robot menghitung ini?",
+       "Saat kamu menggerakkan lengan dengan slider, robot menghitung sudutnya dari titik tujuan. Saat memilah, sudutnya sudah disimpan. Robot hanya menghitung putaran basis dari letak tag di gambar kamera."
+      ],
+      [
+       "try",
+       "Buka Fisika lengan → Dashboard → Baterai AA → Kinematika. Cari bagian grafik saat α dan γ datar. Langkah apa yang sedang terjadi?"
+      ]
+     ]
+    },
+    {
+     "n": "6.5",
+     "t": "Usaha dan Energi",
+     "b": [
+      [
+       "p",
+       "Usaha adalah energi yang dipindahkan saat gaya menggerakkan benda. Untuk melawan gravitasi, hanya perubahan tinggi yang dihitung. Jalur ke samping tidak menambah usaha ini."
+      ],
+      [
+       "robot",
+       "work",
+       "organik",
+       40,
+       8,
+       "Kulit pisang, detik 8",
+       "Turun dulu: gravitasi yang bekerja",
+       "Untuk masuk ke jalurnya, lengan menurunkan kulit pisang 7,2 cm. Usahanya negatif: −28,2 mJ. Gravitasi memberi energi dan motor menahan supaya turunnya pelan."
+      ],
+      [
+       "robot",
+       "work",
+       "organik",
+       40,
+       16,
+       "Kulit pisang, detik 16",
+       "Lalu naik: motor yang bekerja",
+       "Pada detik 16 kulit pisang berada 4,5 cm di atas posisi HOME. Usahanya +17,5 mJ. Energi ini tersimpan sebagai energi potensial sampai penjepit membuka."
+      ],
+      [
+       "eq",
+       "W = m × g × Δh",
+       "W usaha (J)   ·   Δh perubahan tinggi (m)   ·   1 J = 1000 mJ",
+       "Detik 16:  W = 0,392 N × 0,0446 m = 0,0175 J = 17,5 mJ",
+       "Ini usaha untuk sampahnya saja. Motor memakai energi lebih banyak untuk mengangkat lengan."
+      ],
+      [
+       "chart",
+       "Energi potensial kulit pisang, dihitung dari kaki basis",
+       "organik",
+       40,
+       "energy"
+      ],
+      [
+       "explain",
+       "Mengapa energi geraknya hampir nol?",
+       "Energi kinetik adalah ½ m v². Saat membawa kulit pisang, lengan bergerak paling cepat sekitar 6 cm/s, jadi energinya hanya 0,075 mJ. Energi potensialnya 52,8 mJ, sekitar 700 kali lebih besar. Robot memang dibuat pelan supaya sampah tidak terlempar."
+      ],
+      [
+       "try",
+       "Buka Fisika lengan → Dashboard → Kulit pisang → Usaha & energi. Pada detik berapa usahanya berubah dari negatif menjadi positif? Apa yang dilakukan lengan saat itu?"
+      ]
+     ]
+    },
+    {
+     "n": "6.6",
+     "t": "PWM: Bahasa Servo",
+     "b": [
+      [
+       "p",
+       "PWM berarti modulasi lebar pulsa. Pengendali mengirim satu pulsa listrik ke servo setiap 20 ms, atau 50 kali tiap detik. Lebar pulsa memberi tahu servo harus berputar ke sudut berapa."
+      ],
+      [
+       "robot",
+       "pwm",
+       "anorganik",
+       15,
+       8,
+       "Botol plastik, detik 8",
+       "Setiap sendi punya pulsanya sendiri",
+       "Pada detik 8, siku menerima pulsa 1.853 µs dan penjepit 1.333 µs. Pulsa siku berubah terus selama lengan naik. Pulsa penjepit tetap sama, jadi botol tetap terjepit."
+      ],
+      [
+       "eq",
+       "t = 500 + (θ / 180) × 2000",
+       "t lebar pulsa (µs)   ·   θ sudut servo (°)",
+       "Penjepit tertutup 75°:  t = 500 + (75 / 180) × 2000 = 1.333 µs",
+       "Penjepit terbuka 180°:  t = 2.500 µs, yaitu 12,5% dari 20 ms."
+      ],
+      [
+       "chart",
+       "Lebar pulsa siku dan penjepit selama pemilahan botol plastik",
+       "anorganik",
+       15,
+       "pwm"
+      ],
+      [
+       "steps",
+       "Dari sudut menjadi gerakan",
+       [
+        "ESP32 menghitung lebar pulsa dari sudut yang diminta.",
+        "Modul PCA9685 mengirim pulsa itu 50 kali tiap detik.",
+        "Servo membandingkan pulsa dengan posisinya, lalu berputar sampai cocok."
+       ]
+      ],
+      [
+       "idea",
+       "Basis berbeda",
+       "Basis memakai motor stepper yang menghitung langkah. Karena itu, pulsa servo tidak berubah saat basis berputar."
+      ],
+      [
+       "try",
+       "Buka Fisika lengan → Dashboard → Botol plastik → PWM. Geser waktu ke saat penjepit membuka. Servo mana yang pulsanya berubah, dan mana yang tetap?"
+      ]
+     ]
+    },
+    {
+     "n": "6.7",
+     "t": "Lima Contoh untuk Dicoba",
+     "b": [
+      [
+       "p",
+       "Lima pemilahan ini tersimpan di aplikasi dan bisa diputar tanpa robot: Pindai → Scan robot → Pakai ELIOS → Fisika lengan tanpa robot → Dashboard. Setiap sampah dipilih untuk satu topik fisika."
+      ],
+      [
+       "wastes",
+       [
+        [
+         "dry_leaf",
+         "Daun kering",
+         "3 g → Organik",
+         "Berat",
+         "Lihat torsi saat daun dilepas. Turunnya hampir tidak terlihat, karena lengan terutama menahan beratnya sendiri."
+        ],
+        [
+         "glass_bottle",
+         "Botol kaca",
+         "120 g → Anorganik",
+         "Torsi",
+         "Siku memakai satu servo dan mencapai 66% dari batasnya. Bahu memakai dua servo dan mencapai 36%."
+        ],
+        [
+         "battery",
+         "Baterai AA",
+         "23 g → B3",
+         "Kinematika",
+         "Saat basis berputar, sudut bahu dan siku tidak berubah. Hanya arah lengan yang berubah."
+        ],
+        [
+         "banana_peel",
+         "Kulit pisang",
+         "40 g → Organik",
+         "Usaha & energi",
+         "Lengan turun dulu, jadi gravitasi yang bekerja. Setelah itu motor mengangkat dan energi potensial naik."
+        ],
+        [
+         "plastic_bottle",
+         "Botol plastik",
+         "15 g → Anorganik",
+         "PWM",
+         "Perhatikan penjepit. Pulsanya melebar dari 1.333 menjadi 2.500 µs saat membuka."
+        ]
+       ]
+      ],
+      [
+       "h",
+       "Pertanyaan diskusi"
+      ],
+      [
+       "ul",
+       [
+        "Pada contoh botol kaca, ubah massanya menjadi 240 g. Apakah torsi bahu ikut menjadi dua kali? Mengapa tidak?",
+        "Di langkah mana energi potensial sampah paling besar?",
+        "Mengapa torsi bahu naik lagi saat lengan turun, padahal penjepitnya kosong?",
+        "Jika kamu merancang ulang robot ini, sendi mana yang perlu motor lebih kuat?"
+       ]
+      ],
+      [
+       "warn",
+       "Batas model ini",
+       "Contohnya dihitung dari posisi yang diperintahkan ke robot, bukan bacaan sensor. Gesekan dan percepatan tidak dihitung dalam torsi. Massa bagian lengan yang dicetak 3D adalah perkiraan dari volumenya. Massa sampah adalah nilai contoh, jadi timbanglah sampahmu sendiri."
+      ]
+     ]
+    }
+   ]
+  }
+ }
+]

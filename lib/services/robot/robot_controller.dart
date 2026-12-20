@@ -8,12 +8,15 @@ import 'r1_constants.dart';
 
 /// The robot's three bins, with their wire names (0023).
 enum Bin {
-  organik('organik', 3),
-  anorganik('anorganik', 2),
-  b3('b3', 4);
+  organik('organik', 3, 'Organik'),
+  anorganik('anorganik', 2, 'Anorganik'),
+  b3('b3', 4, 'B3');
 
-  const Bin(this.wire, this.tagId);
+  const Bin(this.wire, this.tagId, this.label);
   final String wire;
+
+  /// The name printed on the bin, the same in both app languages.
+  final String label;
 
   /// The tag36h11 id on this bin (docs/print/apriltags-bins-id2-id3-id4-A4.pdf, 0233).
   final int tagId;

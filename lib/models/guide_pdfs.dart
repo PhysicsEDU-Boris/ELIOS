@@ -76,6 +76,17 @@ const guidePdfs = <String, Map<String, Map<GuidePdfStyle, String>>>{
           'https://res.cloudinary.com/mrmo3iye/image/upload/v1796062283/elios/guides/module5_hazardous_b3_id_dark.pdf',
     },
   },
+  // Bundled with the app (decision 0251): opens without internet.
+  'robot_arm_physics': {
+    'en': {
+      GuidePdfStyle.light: 'assets/guides/pdf/robot_arm_physics_en_light.pdf',
+      GuidePdfStyle.dark: 'assets/guides/pdf/robot_arm_physics_en_dark.pdf',
+    },
+    'id': {
+      GuidePdfStyle.light: 'assets/guides/pdf/robot_arm_physics_id_light.pdf',
+      GuidePdfStyle.dark: 'assets/guides/pdf/robot_arm_physics_id_dark.pdf',
+    },
+  },
 };
 
 String? guidePdfUrl(

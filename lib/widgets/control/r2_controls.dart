@@ -570,10 +570,13 @@ class TransportKey extends StatelessWidget {
             ),
             if (showLabel) ...[
               const SizedBox(height: 6),
-              Text(
-                label,
-                maxLines: 1,
-                style: TextStyle(color: p.textSecondary, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(color: p.textSecondary, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1),
+                ),
               ),
             ],
           ],

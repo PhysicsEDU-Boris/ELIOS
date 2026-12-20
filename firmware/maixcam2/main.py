@@ -9,7 +9,7 @@ import fcntl, struct, termios
 sys.stdout.reconfigure(line_buffering=True)  # last_run.log shows each line as it happens (drive debugging)
 
 # vision_protocol 1 is kept, so older apps still pair clean_image (decision 0182).
-FIRMWARE_VERSION = "m2c-arm-v3"
+FIRMWARE_VERSION = "m2c-arm-v4"
 with open(__file__, "rb") as source:
     FIRMWARE_SHA256 = hashlib.sha256(source.read()).hexdigest()
 print("[Firmware]", FIRMWARE_VERSION, FIRMWARE_SHA256)
@@ -609,6 +609,7 @@ def arm_loop():
         try:
             with arm_lock:
                 out = arm.tick()
+                report = arm.report()
                 if arm_uart is not None:
                     chunk = uart_read_ready(arm_uart)
                     if chunk:
@@ -626,6 +627,8 @@ def arm_loop():
                         print("[Drive] Arduino:", line.decode("ascii", "replace").strip())
             if drive_expired(drive_state["c"], drive_state["t"], mtime.ticks_ms()):
                 _drive_write("S", "(watchdog: no motor message for {} ms)".format(DRIVE_TIMEOUT_MS))
+            if report is not None and not client_behind(report[0]):   # a late position is worth nothing
+                _arm_send(*report)
             for owner, reply in out:
                 _arm_send(owner, reply)
         except Exception as e:

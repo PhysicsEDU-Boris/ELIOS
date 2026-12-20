@@ -20,6 +20,7 @@ abstract final class LearnArt {
   static String guideThumb(String moduleId) => switch (moduleId) {
     'inorganic' => '$_dir/thumb_guide_anorganik.svg',
     'hazardous' => '$_dir/thumb_guide_b3.svg',
+    'robot' => '$_dir/sim_torsi.svg',
     _ => '$_dir/thumb_guide_organik.svg',
   };
   static const coverOrganik = '$_dir/cover_organik.svg';
@@ -42,6 +43,7 @@ abstract final class LearnArt {
         'organic' => alt ? coverBiogas : coverOrganik,
         'inorganic' => alt ? coverReuse : coverAnorganik,
         'hazardous' => alt ? coverSafeHandling : coverB3,
+        'robot' => '$_dir/sim_torsi.svg',
         _ => coverIntro,
       };
 
@@ -79,6 +81,7 @@ String binLabel(String moduleId) => switch (moduleId) {
   'organic' => 'Organik',
   'inorganic' => 'Anorganik',
   'hazardous' => 'B3',
+  'robot' => 'Robot',
   _ => moduleId,
 };
 

@@ -18,16 +18,18 @@ AprilTag centring (0240 section 5, the sim's _align_done / _slipped): the MaixCA
 camera (rides on Arm A, turns with Arm Base). When a sequence step saved with a tag arrives, Arm
 Base alone steers the live tag back onto its saved vertical line, then the step's hold starts. The
 correction found is kept in base_corr (the open-loop base slipped) and added to every later step
-until HOME or an ESP32 reset.
+HOME included (0248), until STOP or an ESP32 reset.
 
 Every field is always filled: an empty field releases (limps) that servo.
 """
 import json
 import math
+import re
 import os
 import time
 
 TICK_S = 0.05                 # hil/config.py TICK_MS: one frame per tick (20 Hz)
+REPORT_S = 0.1                # live position to the app while the arm moves (10 Hz, 0247)
 SPEED_MARGIN = 0.8            # hil/config.py: moves timed at 80 % of each axis' limit
 MIN_LEG_S = 0.15
 WATCHDOG_S = 1.0              # 0026: no app message this long -> arm holds
@@ -64,7 +66,7 @@ BASE = 5                      # Arm Base in AXES
 
 # Tag centring, robotic_hand_sim arm-hil-toolkit-2.py fce805d (0240 section 5).
 CAM_HFOV_DEG = 81.1           # robotic_hand_sim calibration/camera_model.json (958b185): 2*atan(644 / fx 752.9)
-AZ_SIGN = -1.0                # tag left of its line -> Arm Base plus (flipped live when it turns the wrong way, #159)
+AZ_SIGN = 1.0                 # tag right of its line -> Arm Base plus: it turns clockwise from above (0249); flipped live if wrong (#159)
 TAG_MAX_AGE_S = 1.0           # detection at most this old
 TAG_SETTLE_S = 0.4            # ...and taken this long after the arm stopped
 ALIGN_TOL_DEG = 1.0
@@ -73,6 +75,7 @@ ALIGN_MAX_STEP_DEG = 10.0
 ALIGN_MAX_MOVES = 8
 ALIGN_WAIT_S = 4.0            # no usable tag this long -> carry on uncentred
 ALIGN_RETRIGGER_DEG = 2.0     # a centred step drifting this far while it holds is centred again
+NEIGHBOUR_TOL_DEG = 4.0       # 0254: how well another bin's tag tells where this one is
 ALIGN_MAX_CORR_DEG = 30.0       # also how far centring may take the base past its -90..270 ends (#159)
 _D = ((0.0, 5.0, 35.5), (0.0, -47.5, 194.5), (0.0, 0.0, -140.0), (0.0, -24.5, 0.0))
 
@@ -213,18 +216,16 @@ def complete_profile(d=None):
 
 DEFAULT_PROFILE = complete_profile()
 
-# #159: the NEMA17 lacks the torque to swing the base (and the arm on it) fast; it slipped and stopped
-# short of the bin. Bin sequences turn the base at most this fast, with gentle starts and stops.
-BASE_SEQ_VMAX = 15.0
-BASE_SEQ_RAMP = 0.4
+# 0252: sorts turn the base like HOME. On video HOME (up to 32 deg/s) did not slip and the slow sort turn
+# (15 deg/s cap, #159) stalled at about 10 deg/s. This is how hard HOME speeds up and brakes from Anorganik.
+BASE_TURN_ACCEL = 10.0   # deg/s2
 
 
-def slow_base(profile):
-    """[profile] with Arm Base capped at BASE_SEQ_VMAX and ramps of at least BASE_SEQ_RAMP."""
+def home_turn(profile, degrees):
+    """[profile] with Arm Base turning [degrees] like HOME; a shorter turn peaks lower, not harder."""
     p = complete_profile(profile)
-    b = p[AXES[BASE][0]]
-    p[AXES[BASE][0]] = clean_axis(BASE, min(b["vmax"], BASE_SEQ_VMAX),
-                                  max(b["accel"], BASE_SEQ_RAMP), max(b["decel"], BASE_SEQ_RAMP))
+    peak = math.sqrt(BASE_TURN_ACCEL * abs(degrees) * FRAC_DEFAULT / (1.0 - FRAC_DEFAULT))
+    p[AXES[BASE][0]] = clean_axis(BASE, min(vmax_cap(BASE), peak), FRAC_DEFAULT, FRAC_DEFAULT)
     return p
 
 
@@ -256,8 +257,40 @@ def h_angle(u, w):
 
 
 def saved_offset_deg(norm):
-    """A step's saved tag offset_norm as an angle with today's CAM_HFOV_DEG (the sim's saved_offset_deg)."""
-    return math.degrees(math.atan(norm * math.tan(math.radians(CAM_HFOV_DEG) / 2.0)))
+    """A step's saved tag offset_norm as an angle in the live picture. The sequences were saved in the sim's
+    sense, where the base turns the other way than on the robot, so left and right swap (0249)."""
+    return -math.degrees(math.atan(norm * math.tan(math.radians(CAM_HFOV_DEG) / 2.0)))
+
+
+def ramp_time(share, ta, td):
+    """The time share at which ramp() has done [share] of the way."""
+    lo, hi = 0.0, 1.0
+    for _ in range(30):
+        mid = (lo + hi) / 2.0
+        lo, hi = (mid, hi) if ramp(mid, ta, td) < share else (lo, mid)
+    return hi
+
+
+def through(at, via, goal, prof_via, prof_goal):
+    """0256: (profile, [(starts at s, lasts s) per axis]) to go at -> via -> goal with one turn of the base, or None.
+    The arm moves only while the base is on the home side of [via], in front of the tank: it rises first and the
+    base joins so that it passes [via] as the arm is up, or the base goes first and the arm folds from [via] on."""
+    rises = all(abs(a - b) < 0.05 for a, b in zip(via[:BASE], goal[:BASE]))
+    folds = all(abs(a - b) < 0.05 for a, b in zip(at[:BASE], via[:BASE]))
+    turn = goal[BASE] - at[BASE]
+    near, share = (at, goal)[folds], (via[BASE] - at[BASE]) / turn if turn else 0.0
+    if rises == folds or not 0.0 < share < 1.0 or max(abs(p[BASE] - HOME[BASE]) for p in (near, via)) >= 90.0:
+        return None
+    prof = dict(prof_via if rises else prof_goal)
+    prof[AXES[BASE][0]] = home_turn(prof, turn)[AXES[BASE][0]]
+    base_s = leg_seconds([0.0] * BASE + [at[BASE]], [0.0] * BASE + [goal[BASE]], prof)
+    arm_s = leg_seconds(list(at[:BASE]) + [0.0], list(goal[:BASE]) + [0.0], prof)
+    _, ta, td = _axes(prof)[BASE]
+    passes = base_s * ramp_time(share, ta, td)
+    if rises and passes > arm_s:
+        return None
+    arm, base = ((0.0, arm_s), (arm_s - passes, base_s)) if rises else ((passes, arm_s), (0.0, base_s))
+    return prof, [arm] * BASE + [base]
 
 
 def _step_tag(s):
@@ -272,7 +305,8 @@ def _step_tag(s):
 def load_sequences(path):
     """{bin: (move legs, drop legs)}; a leg is (servo pose, hold s, speed profile, tag). The profile is
     the step's saved "motion", completed; a step without one plays at the defaults, as in the sim (0240).
-    tag is (id, offset_norm) for steps saved with one, else None. Bins without a sequence are left out."""
+    tag is (id, offset_norm) for steps saved with one, else None. Bins without a sequence are left out.
+    A step with hold 0 is passed without stopping the base (0256, through())."""
     with open(path) as f:
         data = json.load(f)
     seqs = {q["name"]: q["steps"] for q in data["sequences"]}
@@ -322,7 +356,9 @@ class ArmBridge:
         self.started = clock()
         self.boot, self.stat = None, None
         self.esp32_at = None          # when the ESP32 last sent a line (BOOT, STAT, anything)
+        self.esp32_rx = None          # frames it had received at its last STAT (0250)
         self.silent_logged = False
+        self.report_at = None         # when the position was last reported in this motion
         self._load_config()
 
     # -- app commands --
@@ -341,7 +377,7 @@ class ArmBridge:
         return r
 
     def _cmd_status(self, data, owner):
-        return [self._reply("ack", data, at_home=self.known and self._at(HOME),
+        return [self._reply("ack", data, at_home=self.known and self._at(self._home()),
                             servo=self.cmd if self.known else None, esp32_boot=self.boot, esp32_stat=self.stat,
                             trims=self.trims, inverted=self.inverted,
                             profile=self.profile, base_corr=round(self.base_corr, 2), esp32_age_s=self.esp32_age())]
@@ -421,18 +457,18 @@ class ArmBridge:
     def _cmd_home(self, data, owner):
         if self.motion is not None and self.motion[2] not in MANUAL_KINDS:
             return [self._reply("error", data, reason="busy")]
-        self.base_corr = 0.0   # home is the base's reference again (the sim's Zero slip)
+        home = self._home()
         if not self.known:
             # After an ESP32 reset the arm's pose is unknown: home directly; the ESP32 limits the speed.
-            self.cmd = list(HOME)
+            self.cmd = list(home)
             self.known = True
             # ponytail: motion_done after the slowest full travel (Arm B 180 deg at 30 deg/s), not a measured arrival.
-            return [self._reply("ack", data, motion_s=self._start(owner, data, "HOME", [(list(HOME), UNKNOWN_HOME_S)]))]
-        way = plan(to_sim(self.cmd), to_sim(HOME))
+            return [self._reply("ack", data, motion_s=self._start(owner, data, "HOME", [(home, UNKNOWN_HOME_S)]))]
+        way = self._plan(self.cmd, home)
         if way is None:
             return [self._reply("error", data, reason="tank")]
         # motion_s: the app waits that long (+5 s) for motion_done before calling HOME failed (0241)
-        return [self._reply("ack", data, motion_s=self._start(owner, data, "HOME", [(from_sim(w, HOME[0]), 0.0) for w in way]))]
+        return [self._reply("ack", data, motion_s=self._start(owner, data, "HOME", [(w, 0.0) for w in way]))]
 
     def _cmd_move_to_bin(self, data, owner):
         name = data.get("bin")
@@ -442,11 +478,30 @@ class ArmBridge:
             return [self._reply("error", data, reason="no_sequence")]
         return self._play_steps(data, owner, "MOVE_TO_BIN", self.sequences[name][0], at_bin=name)
 
+    def _neighbour_confirms(self):
+        """0257: the bin's own tag can't be read, but the nearest other bin's tag, seen just now, sits where it
+        should with the base at this bin (within NEIGHBOUR_TOL_DEG)."""
+        now, best = self.clock(), None
+        for name, (move, _) in self.sequences.items():
+            pose, tag = move[-1][0], move[-1][3]
+            seen = self.tag_at.get(tag[0]) if tag is not None and name != self.at_bin else None
+            if seen is None or now - seen[0] > BIN_TAG_FRESH_S:
+                continue
+            away = (self.cmd[BASE] - self.base_corr - pose[BASE] + 180.0) % 360.0 - 180.0
+            off = h_angle(seen[1], seen[2]) - saved_offset_deg(tag[1]) + away
+            best = min(best or (999.0, 0.0, 0), (abs(away), off, tag[0]))
+        if best is None:
+            return False
+        ok = abs(best[1]) <= NEIGHBOUR_TOL_DEG
+        self.log("[Arm] {} tag not read, tag {} puts the base {:+.1f} deg off: {}".format(
+            self.at_bin, best[2], best[1], "confirmed" if ok else "not confirmed"))
+        return ok
+
     def _cmd_drop(self, data, owner):
         if self.at_bin is None:
             return [self._reply("error", data, reason="not_at_bin")]
         fresh = self.tag_seen is not None and self.clock() - self.tag_seen <= BIN_TAG_FRESH_S
-        if not fresh:
+        if not fresh and not self._neighbour_confirms():
             self.log("[Arm] DROP refused: {} tag {} not seen".format(self.at_bin, BIN_TAG_IDS[self.at_bin]))
             return [self._reply("error", data, reason="bin_not_confirmed")]
         # #159: the tag in view is not enough (take 3 dropped into B3 with the tag ~30 deg off): it must sit
@@ -467,17 +522,25 @@ class ArmBridge:
             return [self._reply("error", data, reason="pose_unknown")]
         if self.motion is not None and self.motion[2] != "ARM_POSE":
             return [self._reply("error", data, reason="busy")]
-        legs, at = [], to_sim(self.cmd)
+        legs, at = [], self.cmd
         lo, hi = base_range_centred()   # later steps keep the correction, even past the ends
         for goal, hold, prof, tag in steps:   # each step through the planner, as the sim plays a sequence
-            goal, prof = list(goal), slow_base(prof)
+            goal = list(goal)
             goal[BASE] = min(hi, max(lo, goal[BASE] + self.base_corr))   # every later step keeps the slip correction
-            way = plan(at, to_sim(goal))
+            prof = home_turn(prof, goal[BASE] - at[BASE])
+            way = self._plan(at, goal)
             if way is None:
                 return [self._reply("error", data, reason="tank")]
             # the planner's extra legs (arm first / base first) move at the step's profile too
-            legs += [(from_sim(w, goal[0]), 0.0, prof, None) for w in way[:-1]] + [(goal, hold, prof, tag)]
-            at = to_sim(goal)
+            legs += [(w, 0.0, prof, None) for w in way[:-1]] + [(goal, hold, prof, tag)]
+            at = goal
+        at, k = self.cmd, 0
+        while k < len(legs) - 1:   # 0256: every stop and start of the base is a chance to slip
+            (via, held, prof, tag), (goal, hold, prof2, tag2) = legs[k][:4], legs[k + 1][:4]
+            one = through(at, via, goal, prof, prof2) if held == 0.0 and tag is None else None
+            if one is not None:
+                legs[k:k + 2] = [(goal, hold, one[0], tag2, one[1])]
+            at, k = legs[k][0], k + 1
         self._start(owner, data, kind, legs)
         self.pending_bin = at_bin
         return [self._reply("ack", data)]
@@ -507,11 +570,13 @@ class ArmBridge:
         prof = rest[0] if rest else self.profile
         tag = rest[1] if len(rest) > 1 else None
         self.align = None if tag is None else {"tag": tag, "moves": 0, "deadline": None, "done": False}
-        self._leg_to(goal, hold, prof, now)
+        self._leg_to(goal, hold, prof, now, rest[2] if len(rest) > 2 else None)
 
-    def _leg_to(self, goal, hold, prof, now):
+    def _leg_to(self, goal, hold, prof, now, spans=None):
         # (start, goal, t0, duration, hold, per-axis ramps, profile, hold starts at; None until it arrives)
-        self.leg = (list(self.cmd), list(goal), now, leg_seconds(self.cmd, goal, prof), hold, _axes(prof), prof, None)
+        dur = leg_seconds(self.cmd, goal, prof) if spans is None else max(t + s for t, s in spans)
+        self.spans = spans or [(0.0, dur)] * len(AXES)   # when each axis starts and how long it moves (0256)
+        self.leg = (list(self.cmd), list(goal), now, dur, hold, _axes(prof), prof, None)
 
     def _freeze(self):
         self.legs, self.leg, self.motion, self.align = [], None, None, None
@@ -526,6 +591,31 @@ class ArmBridge:
         if f is None or f[0] < arrived + TAG_SETTLE_S or now - f[0] > TAG_MAX_AGE_S or tag[0] not in f[1]:
             return None
         return self.az_sign * (h_angle(f[1][tag[0]], f[2]) - saved_offset_deg(tag[1]))
+
+    def _neighbour_err(self, arrived, now):
+        """0254: on the way to a bin whose own tag is out of view, the error read off another bin's tag; None
+        without one. Rough (a few degrees): it only brings the own tag into view, which then takes over.
+        ponytail: a tag moves 1 deg in the picture per base degree (tags 2, 3 and 4 in the robot's pictures of
+        16 Dec fit within 3 deg); measure it per bin if the own tag ever stays out of view."""
+        if self.pending_bin is None or self.tag_frame is None:
+            return None
+        goal = self.leg[1][BASE] - self.base_corr
+        errs = []
+        for name, (move, _) in self.sequences.items():
+            pose, tag = move[-1][0], move[-1][3]
+            if name == self.pending_bin or tag is None or tag[0] not in self.tag_frame[1]:
+                continue
+            away = (goal - pose[BASE] + 180.0) % 360.0 - 180.0
+            err = self._tag_err(tag, arrived, now)
+            if err is not None:
+                errs.append((abs(away), err + self.az_sign * away, tag[0]))
+        if not errs:
+            return None
+        _, err, tid = min(errs)
+        if abs(err) <= NEIGHBOUR_TOL_DEG:   # about right by this tag, the own one still unseen: never "centred"
+            return None
+        self.log("[Arm] tag {} not in view, tag {} says {:+.1f}".format(self.align["tag"][0], tid, err))
+        return err
 
     def _shift(self, delta, now):
         """Turn the step being held (and every later leg) by delta on Arm Base; False if it can't go."""
@@ -543,7 +633,7 @@ class ArmBridge:
             at = to_sim(p)
         self.base_corr += delta
         self.legs = [(p,) + tuple(l[1:]) for p, l in zip(moved[1:], self.legs)]
-        self._leg_to(moved[0], hold, prof, now)
+        self._leg_to(moved[0], hold, home_turn(prof, delta), now)
         return True
 
     def _align_end(self, a, note, err=None):
@@ -560,6 +650,10 @@ class ArmBridge:
         if a["deadline"] is None:
             a["deadline"] = now + ALIGN_WAIT_S
         err = self._tag_err(a["tag"], arrived, now)
+        if err is not None:
+            a["own"] = True   # from here on only the own tag counts, also when it flickers
+        elif not a["done"] and not a.get("own"):
+            err = self._neighbour_err(arrived, now)
         if a["done"]:
             if a.get("centred") and err is not None and abs(err) > ALIGN_RETRIGGER_DEG:
                 self.log("[Arm] tag {} drifted {:+.1f}, centring again".format(a["tag"][0], err))
@@ -584,6 +678,9 @@ class ArmBridge:
             return self._align_end(a, "max_moves", err)
         step = max(-ALIGN_MAX_STEP_DEG, min(ALIGN_MAX_STEP_DEG, ALIGN_GAIN * err))
         new = max(-ALIGN_MAX_CORR_DEG, min(ALIGN_MAX_CORR_DEG, self.base_corr + step))
+        lo, hi = base_range_centred()   # 0250: near an end, turn as far as it goes instead of not at all
+        bases = [g[BASE] for g in [self.leg[1]] + [l[0] for l in self.legs]]
+        new = max(self.base_corr + min(0.0, lo - min(bases)), min(self.base_corr + max(0.0, hi - max(bases)), new))
         if abs(new - self.base_corr) < 0.05:
             return self._align_end(a, "corr_limit", err)
         old = self.base_corr
@@ -591,6 +688,27 @@ class ArmBridge:
             return self._align_end(a, "blocked", err)
         a.update(moves=a["moves"] + 1, last_err=err, last_step=new - old, deadline=now + ALIGN_WAIT_S)
         return False
+
+    def _home(self):
+        """HOME with the base's slip correction (0248): the step count is off by it at home too, so going
+        back to a plain 90 turned a correctly returned base away from home after every sort."""
+        home = list(HOME)
+        home[BASE] += self.base_corr
+        return home
+
+    def _plan(self, start, goal):
+        """plan() for servo poses that carry base_corr (0248): the tank stands where the base really points, so
+        it is checked without the correction. With it, a 14 deg slip refused every next sort ("tank")."""
+        true = [list(start), list(goal)]
+        for p in true:
+            p[BASE] -= self.base_corr
+        way = plan(to_sim(true[0]), to_sim(true[1]))
+        if way is None:
+            return None
+        way = [from_sim(w, goal[0]) for w in way]
+        for p in way:
+            p[BASE] += self.base_corr
+        return way
 
     def _at(self, pose):
         return all(abs(a - b) < 0.05 for a, b in zip(self.cmd, pose))
@@ -622,7 +740,8 @@ class ArmBridge:
             start, goal, t0, dur, hold, axes, _, hold_from = self.leg
             u = 1.0 if dur <= 0 else (now - t0) / dur
             if u < 1.0:
-                self.cmd = [a + (b - a) * ramp(u, ta, td) for a, b, (_, ta, td) in zip(start, goal, axes)]
+                self.cmd = [a + (b - a) * ramp(min(1.0, max(0.0, (now - t0 - wait) / span)), ta, td)
+                            for a, b, (_, ta, td), (wait, span) in zip(start, goal, axes, self.spans)]
             else:
                 self.cmd = list(goal)
                 arrived = t0 + dur
@@ -646,14 +765,30 @@ class ArmBridge:
                             extra["paused_s"] = round(self.paused_s, 2)
                         out.append((owner, self._reply("motion_done", data, servo=self.cmd, **extra)))
         if self.streaming:
-            self.write(make_frame(to_wire(self.cmd, self.trims, self.inverted)))
+            # 0250: an arm at rest whose ESP32 went quiet gets no frames: it may be off, and on power-up the old
+            # pose would turn the base at full speed before its first STAT tells of the restart.
             age = self.esp32_age()
+            if self.motion is not None or age is None or age <= ESP32_SILENT_S:
+                self.write(make_frame(to_wire(self.cmd, self.trims, self.inverted)))
             if (age is None or age > ESP32_SILENT_S) and not self.silent_logged and now - self.started > ESP32_SILENT_S:
                 self.silent_logged = True
                 self.log("[Arm] ESP32 silent on its UART ({}): arm frames go out, nothing comes back. "
                          "Check ESP32 TX0/RX0 to the MaixCAM2, GND, power, and that no PC holds its USB.".format(
                              "never heard" if age is None else "{:.0f} s".format(age)))
         return out
+
+    def report(self):
+        """(owner, message) with the pose commanded by the last tick while a motion plays, at most every
+        REPORT_S; else None. Commanded, not measured: the servos send no angle back. [t] is this board's
+        clock, so the app can work out speeds without the network's jitter. It has no seq: it is no reply."""
+        if self.motion is None or self.motion[2] == "HOME" and self.leg[4] == UNKNOWN_HOME_S:
+            self.report_at = None     # homing from an unknown pose: where the arm is, nobody knows
+            return None
+        now = self.clock()
+        if self.report_at is not None and now - self.report_at < REPORT_S - TICK_S / 2:
+            return None
+        self.report_at = now
+        return self.motion[0], {"event": "arm_pose", "t": round(now, 3), "servo": [round(v, 3) for v in self.cmd]}
 
     def esp32_age(self):
         """Seconds since the ESP32's last line, or None if it never sent one."""
@@ -681,16 +816,26 @@ class ArmBridge:
         if line:
             self.esp32_at, self.silent_logged = self.clock(), False
         if line.startswith("BOOT"):
-            # The ESP32 restarted: its servos are released until the next frame and the arm may have
-            # dropped. Stop streaming; only HOME moves it again.
-            self.log("[Arm] ESP32 " + line + ": arm pose unknown, HOME first")
-            self.boot = line[5:]
-            self._freeze()
-            self.streaming = False
-            self.known = False
-            self.base_corr = 0.0
+            self._esp32_restarted(line)
+            self.boot, self.esp32_rx = line[5:], None
         elif line.startswith("STAT"):
             self.stat = line[5:]
+            rx = re.match(r"rx=(\d+)", self.stat)
+            if rx:
+                # 0250: rx counts frames since power-up, so a lower one is a restart whose BOOT line was lost
+                rx, last = int(rx.group(1)), self.esp32_rx
+                self.esp32_rx = rx
+                if last is not None and rx < last:
+                    self._esp32_restarted("restarted (rx {} -> {})".format(last, rx))
+
+    def _esp32_restarted(self, why):
+        """Its servos are released until the next frame, the arm may have dropped and the base's step count is
+        back at home. Stop streaming; only HOME moves it again."""
+        self.log("[Arm] ESP32 " + why + ": arm pose unknown, HOME first")
+        self._freeze()
+        self.streaming = False
+        self.known = False
+        self.base_corr = 0.0
 
     def client_gone(self):
         """The app disconnected: the arm holds where it is (0023)."""

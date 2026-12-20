@@ -42,3 +42,33 @@ Rect? lockOverlayBox({Rect? aiBox, Rect? trackBox, DateTime? trackSeenAt, requir
   if (trackSeenAt == null) return aiBox;
   return now.difference(trackSeenAt) < trackLostAfter ? trackBox : null;
 }
+
+/// The box of an item in the gripper (0259). The camera rides on the arm, so a gripped item stays at one
+/// place in the picture, while the tracker wanders with the background. So the box freezes once the
+/// gripper has closed, and stays until the gripper changes or, during a sort, until the sort is over.
+class HeldBox {
+  /// ponytail: closed this far (0 open .. 100) counts as holding; there is no sensor in the gripper.
+  static const closedFrom = 25.0;
+
+  Rect? box;
+  double _width = 0;
+  bool _closing = false;
+
+  void clear() => box = null;
+
+  /// Each frame. [live]: the box shown without a grip; [last]: the last known one, also when the camera
+  /// has lost the item. [width]: the gripper, null while its pose is unknown. [moving]: not arrived yet.
+  void update({required bool sorting, required double? width, required bool moving, Rect? live, Rect? last}) {
+    if (!sorting) {
+      if (width == null) return;
+      if ((width - _width).abs() > 1) {
+        _width = width;
+        _closing = true;
+        box = null;
+      }
+      if (width < closedFrom || (_closing && moving)) return clear();
+      _closing = false;
+    }
+    box ??= live ?? last;
+  }
+}

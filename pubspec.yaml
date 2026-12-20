@@ -56,6 +56,8 @@ dependencies:
   barcode: ^2.2.9
   flutter_localizations:
     sdk: flutter
+  # LaTeX equations in the arm physics (0247).
+  flutter_math_fork: ^0.7.4
   intl: any
   audioplayers: ^6.8.1
   image_picker: ^1.2.4
@@ -85,12 +87,16 @@ flutter:
     - assets/illustrations/guides/
     - assets/models/robot-elio.glb
     - assets/models/mobilElios5.glb
+    - assets/models/arm/
     - assets/module/
     - assets/quiz/
     - assets/illustrations/home/
     - assets/illustrations/control/
     - assets/illustrations/scan/
     - assets/illustrations/history/
+    - assets/illustrations/waste/
+    - assets/control/sorts/
+    - assets/guides/pdf/
     - assets/sounds/
     # Static Google Sans Flex weights for the PDF export (the pdf package
     # cannot use the variable font's weight axis; decision 0228).

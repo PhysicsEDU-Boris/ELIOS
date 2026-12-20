@@ -110,6 +110,40 @@ class ArmPose(unittest.TestCase):
         self.assertEqual(wire(frames[-1]), RAISED)
         self.assertEqual(len(frames), len({id(f) for f in frames}), "one frame per tick")
 
+    def test_reports_the_live_pose_only_while_it_moves(self):
+        arm, clock, frames, _ = rig()
+        self.assertIsNone(arm.report(), "at rest")
+        arm.handle({"cmd": "ARM_POSE", "seq": 7, "path": [RAISED]}, "app")
+        seen, frames_at = [], []
+        for _ in range(20):           # 1 s
+            clock.t += ab.TICK_S
+            arm.handle({"cmd": "HEARTBEAT"})
+            arm.tick()
+            r = arm.report()
+            if r is not None:
+                seen.append(r)
+                frames_at.append(wire(frames[-1]))
+        self.assertEqual(len(seen), 10, "10 Hz")
+        for (owner, msg), sent in zip(seen, frames_at):
+            self.assertEqual(owner, "app")
+            self.assertNotIn("seq", msg, "not a reply to a command")
+            for a, b in zip(msg["servo"], sent):
+                self.assertAlmostEqual(a, b, delta=0.06, msg="the pose the ESP32 got in that tick")
+        self.assertAlmostEqual(seen[-1][1]["t"] - seen[0][1]["t"], 0.9, delta=0.01)
+        run(arm, clock, 10)
+        self.assertIsNone(arm.report(), "arrived")
+
+    def test_no_report_while_homing_from_an_unknown_pose(self):
+        arm, clock, _, _ = rig()
+        arm.on_line("BOOT 1")
+        arm.handle({"cmd": "HOME", "seq": 1}, "app")
+        run(arm, clock, 1)
+        self.assertIsNone(arm.report())
+        run(arm, clock, 10)
+        arm.handle({"cmd": "ARM_POSE", "seq": 2, "path": [RAISED]}, "app")
+        run(arm, clock, 0.5)
+        self.assertIsNotNone(arm.report(), "known again after HOME")
+
     def test_refuses_bad_paths_without_moving(self):
         arm, clock, frames, _ = rig()
         for path, why in (([[1, 2, 3]], "invalid_path"), ("x", "invalid_path"),
@@ -136,7 +170,7 @@ class ArmPose(unittest.TestCase):
         run(arm, clock, 30)
         self.assertEqual(wire(frames[-1])[5], 260)
         arm.handle({"cmd": "HOME", "seq": 2}, "app")
-        out = run(arm, clock, 40)
+        out = run(arm, clock, 60)
         self.assertEqual(out[-1][1]["event"], "motion_done")
         self.assertEqual(wire(frames[-1]), ab.HOME)
         for f in frames:
@@ -195,7 +229,7 @@ class BinsAndDrop(unittest.TestCase):
     def at_bin(self):
         arm, clock, frames, logs = rig()
         self.assertEqual(arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "b3"}, "app")[0]["event"], "ack")
-        out = run(arm, clock, 40)
+        out = run(arm, clock, 60)
         self.assertEqual([r["event"] for _, r in out], ["motion_done"])
         move, _ = ab.load_sequences(HERE / "bin_sequences.json")["b3"]
         self.assertEqual(wire(frames[-1]), [round(v, 1) for v in move[-1][0]], "stops at the state point (Pose 2)")
@@ -221,8 +255,21 @@ class BinsAndDrop(unittest.TestCase):
             self.assertEqual([r["event"] for _, r in run(arm, clock, 60)], ["motion_done"], name)
             self.assertIn(180.0, [wire(f)[0] for f in frames], name + " opens the gripper")
 
-    def test_bin_sequences_turn_the_base_slowly(self):
-        # #159: at the recorded 32 deg/s the NEMA17 slipped and the base stopped short of the bin
+    def test_anorganik_turns_left_away_from_where_the_base_sticks(self):
+        # 0253: on two videos the base stuck a quarter turn to the right, at 15 and at 32 deg/s
+        arm, clock, frames, _ = rig()
+        arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "anorganik"}, "app")
+        run(arm, clock, 60)
+        self.assertEqual(arm.cmd[ab.BASE], -83.0)
+        arm.on_tags([ab.BIN_TAG_IDS["anorganik"]])
+        arm.handle({"cmd": "DROP", "seq": 2}, "app")
+        run(arm, clock, 60)
+        arm.handle({"cmd": "HOME", "seq": 3}, "app")
+        run(arm, clock, 60)
+        self.assertLessEqual(max(wire(f)[ab.BASE] for f in frames), ab.HOME[ab.BASE])
+
+    def test_sorts_turn_the_base_like_home(self):
+        # 0252: HOME (32 deg/s, 10 deg/s2) did not slip on video; the 15 deg/s turn stalled, the recorded one braked at 45
         for name in ("anorganik", "organik", "b3"):
             arm, clock, frames, _ = rig()
             arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": name}, "app")
@@ -231,9 +278,38 @@ class BinsAndDrop(unittest.TestCase):
             arm.handle({"cmd": "DROP", "seq": 2}, "app")
             run(arm, clock, 60)
             base = [wire(f)[ab.BASE] for f in frames]
-            step = max(abs(b - a) for a, b in zip(base, base[1:]))
-            self.assertLessEqual(step, ab.BASE_SEQ_VMAX * ab.TICK_S + 0.11, name)   # + the wire's 0.1 rounding
+            n = int(round(0.5 / ab.TICK_S))   # speed over half seconds: the wire rounds to 0.1 deg
+            speed = [(b - a) / (n * ab.TICK_S) for a, b in zip(base, base[n:])]
+            self.assertGreater(max(map(abs, speed)), 18, name + " is not the 15 deg/s turn again")   # 0255: shorter turns peak lower
+            self.assertLessEqual(max(map(abs, speed)), 32.3, name)
+            accel = max(abs(b - a) / (n * ab.TICK_S) for a, b in zip(speed, speed[n:]))
+            self.assertLessEqual(accel, 11, name + " starts and brakes no harder than HOME")
             self.assertGreater(max(base) - min(base), 90, name + " really turned")
+
+    def test_every_sequence_passes_well_over_the_tank(self):
+        # 0250: the arm was still rising while the base reached the tank: 0.2 mm left at Anorganik, 1.8 at B3 (joints only; the fingertips hang about 40 mm lower)
+        for name, (move, drop) in ab.load_sequences(HERE / "bin_sequences.json").items():
+            at = ab.to_sim(ab.HOME)
+            for goal, *_ in move + drop:
+                for to in ab.plan(at, ab.to_sim(goal)):
+                    for k in range(201):
+                        pts = ab.joint_points([a + (b - a) * k / 200 for a, b in zip(at, to)])
+                        for p in pts[2:]:
+                            if p[1] > 1e-3:
+                                self.assertGreater(p[2] - ab.TANK_Z_MM, 50, (name, goal))
+                    at = to
+
+    def test_the_raise_and_the_lowering_at_home_are_slow(self):
+        # owner, 16 Dec: without the base to wait for, the wrist rose at 36 deg/s (20 before); halved
+        for name in ("anorganik", "b3"):
+            arm, clock, frames, _ = rig()
+            arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": name}, "app")
+            run(arm, clock, 60)
+            arm.on_tags([ab.BIN_TAG_IDS[name]])
+            arm.handle({"cmd": "DROP", "seq": 2}, "app")
+            run(arm, clock, 60)
+            pitch = [wire(f)[2] for f in frames]
+            self.assertLessEqual(max(abs(b - a) for a, b in zip(pitch, pitch[1:])), 18 * ab.TICK_S + 0.11, name)
 
     def test_drop_needs_the_bin_and_its_tag(self):
         arm, clock, _, _ = rig()
@@ -247,7 +323,7 @@ class BinsAndDrop(unittest.TestCase):
         self.assertEqual(arm.handle({"cmd": "DROP", "seq": 4})[0]["reason"], "bin_not_confirmed", "stale tag")
         arm.on_tags([4])
         self.assertEqual(arm.handle({"cmd": "DROP", "seq": 5}, "app"), [{"event": "ack", "seq": 5}])
-        out = run(arm, clock, 40)
+        out = run(arm, clock, 60)
         self.assertEqual([(o, r["event"], r["servo"]) for o, r in out], [("app", "motion_done", ab.HOME)], "the last step is home")
         grips = [wire(f)[0] for f in frames]
         self.assertIn(180.0, grips, "the release step opens the gripper")
@@ -267,25 +343,25 @@ class BinsAndDrop(unittest.TestCase):
         self.assertEqual(arm.handle({"cmd": "DROP", "seq": 4})[0]["event"], "ack")
 
     def test_over_a_bin_the_stick_may_pass_the_base_end_until_home(self):
-        # #159: at Anorganik (270) the base stopped short and the student could not turn it further right
+        # #159: a base that stopped short must be able to turn on past its end (Anorganik is on the left, 0253)
         arm, clock, frames, _ = rig()
         arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "anorganik"}, "app")
         run(arm, clock, 60)
         past = list(arm.cmd)
-        past[ab.BASE] = 290.0
+        past[ab.BASE] = -110.0
         self.assertEqual(arm.handle({"cmd": "ARM_POSE", "seq": 2, "path": [past]})[0]["event"], "ack")
         run(arm, clock, 5)
-        self.assertEqual(arm.cmd[ab.BASE], 290.0)
-        past[ab.BASE] = 301.0
+        self.assertEqual(arm.cmd[ab.BASE], -110.0)
+        past[ab.BASE] = -121.0
         self.assertEqual(arm.handle({"cmd": "ARM_POSE", "seq": 3, "path": [past]})[0]["reason"], "out_of_range")
         past[0] = 180.0   # RELEASE where it is
-        past[ab.BASE] = 290.0
+        past[ab.BASE] = -110.0
         self.assertEqual(arm.handle({"cmd": "ARM_POSE", "seq": 4, "path": [past]})[0]["event"], "ack")
         run(arm, clock, 5)
         arm.handle({"cmd": "HOME", "seq": 5})
         run(arm, clock, 30)
         away = list(ab.HOME)
-        away[ab.BASE] = 271.0
+        away[ab.BASE] = -91.0
         self.assertEqual(arm.handle({"cmd": "ARM_POSE", "seq": 6, "path": [away]})[0]["reason"], "out_of_range",
                          "after HOME the old limit is back")
 
@@ -527,10 +603,11 @@ class SpeedProfile(unittest.TestCase):
         arm, clock, _, _ = rig(sequences=seqs)
         arm.profile = slow                                 # the live (CONFIG) profile
         arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "b3"})
-        played = ab.slow_base(step)                        # #159: the step's profile, base slowed
+        played = ab.home_turn(step, lifted[5] - ab.HOME[5])   # 0252: the step's profile, the base like HOME
         self.assertAlmostEqual(arm.leg[3], ab.leg_seconds(ab.HOME, lifted, played))
         self.assertEqual(arm.leg[5], ab._axes(played))
-        self.assertTrue(all(len(l) == 4 and l[2] == played for l in arm.legs), "planner legs keep the step's profile")
+        turn = ab.home_turn(step, turned[5] - lifted[5])
+        self.assertEqual([l[2] for l in arm.legs], [turn] * len(arm.legs), "planner legs keep the step's profile")
         self.assertEqual([r["event"] for _, r in run(arm, clock, 60)], ["motion_done"])
         arm.handle({"cmd": "ARM_POSE", "seq": 2, "path": [turned[:5] + [190.0]]})
         self.assertEqual(arm.leg[5], ab._axes(slow), "manual moves use the live profile again")
@@ -558,9 +635,9 @@ class TagCentring(unittest.TestCase):
     """0240 section 5: Arm Base steers a tagged step's live tag back onto its saved line."""
     TAG = (4, 0.1)
 
-    def play(self, slip, sign=1.0, seen=True, seconds=30, camera=None, pose=RAISED):
-        """One tagged step to RAISED. The hand camera turns with the base: turning it plus moves the tag
-        right in the image (sign=-1: a camera that turns the other way, i.e. a wrong AZ_SIGN)."""
+    def play(self, slip, sign=-1.0, seen=True, seconds=30, camera=None, pose=RAISED):
+        """One tagged step to RAISED. The hand camera turns with the base: turning it plus (clockwise) moves
+        the tag left in the image (sign=1: a camera that turns the other way, i.e. a wrong AZ_SIGN)."""
         seqs = {"b3": ([(list(pose), 0.2, ab.DEFAULT_PROFILE, self.TAG)], [(list(ab.HOME), 0.0, ab.DEFAULT_PROFILE, None)])}
         arm, clock, _, _ = rig(sequences=seqs)
         arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "b3"}, "app")
@@ -585,12 +662,107 @@ class TagCentring(unittest.TestCase):
         self.assertAlmostEqual(done["base_corr"], 6.0, delta=ab.ALIGN_TOL_DEG)
         self.assertAlmostEqual(done["servo"][ab.BASE], RAISED[ab.BASE] + arm.base_corr, places=6)
         self.assertEqual(arm.handle({"cmd": "STATUS", "seq": 2})[0]["base_corr"], round(arm.base_corr, 2))
-        arm.handle({"cmd": "HOME", "seq": 3})
-        self.assertEqual(arm.base_corr, 0.0, "HOME clears the slip correction")
+
+    def sort_home(self, slip):
+        """A sort of a base that slipped, ended as the app ends it: DROP, then HOME."""
+        arm, _ = self.play(slip=slip)
+        corr = arm.base_corr
+        arm.on_tags([4])
+        arm.handle({"cmd": "DROP", "seq": 2}, "app")
+        self.finish(arm)
+        arm.handle({"cmd": "HOME", "seq": 3}, "app")
+        self.finish(arm)
+        return arm, corr
+
+    def finish(self, arm):
+        for _ in range(int(60 / ab.TICK_S)):
+            arm.clock.t += ab.TICK_S
+            arm.handle({"cmd": "HEARTBEAT"})
+            if any(r["event"] == "motion_done" for _, r in arm.tick()):
+                return
+        self.fail("no motion_done")
+
+    def test_the_small_line_up_turn_is_gentle_too(self):
+        # 0252: 5 degrees at the step's own speed would start and brake far harder than HOME
+        seqs = {"b3": ([(list(RAISED), 0.2, ab.DEFAULT_PROFILE, self.TAG)], [])}
+        arm, clock, _, _ = rig(sequences=seqs)
+        arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "b3"}, "app")
+        run(arm, clock, arm.leg[3] + 0.1)
+        self.assertTrue(arm._shift(5.0, clock.t))
+        self.assertGreater(arm.leg[3], 1.4)
+
+    def test_home_after_a_sort_keeps_the_correction(self):
+        for slip in (6.0, -6.0):
+            arm, corr = self.sort_home(slip)
+            self.assertAlmostEqual(corr, slip, delta=ab.ALIGN_TOL_DEG)
+            self.assertAlmostEqual(arm.cmd[ab.BASE], ab.HOME[ab.BASE] + corr, places=6, msg="the real home")
+            self.assertEqual(arm.cmd[:ab.BASE], ab.HOME[:ab.BASE])
+            st = arm.handle({"cmd": "STATUS", "seq": 4})[0]
+            self.assertTrue(st["at_home"])
+            self.assertEqual(st["base_corr"], round(corr, 2))
+
+    def test_the_next_sort_starts_from_the_correction_without_adding_it_twice(self):
+        arm, corr = self.sort_home(6.0)
+        arm.handle({"cmd": "MOVE_TO_BIN", "seq": 5, "bin": "b3"}, "app")
+        goal = arm.legs[-1][0] if arm.legs else arm.leg[1]
+        self.assertAlmostEqual(goal[ab.BASE], RAISED[ab.BASE] + corr, places=6)
+
+    def test_no_correction_makes_the_saved_sorts_refuse(self):
+        seqs = ab.load_sequences(HERE / "bin_sequences.json")
+        for name in seqs:
+            for corr in range(-30, 31, 5):
+                arm, clock, _, _ = rig(sequences=seqs)
+                arm.base_corr = float(corr)
+                arm.cmd = arm._home()
+                for cmd in ("MOVE_TO_BIN", "DROP", "HOME"):
+                    arm.on_tags([ab.BIN_TAG_IDS[name]])
+                    r = arm.handle({"cmd": cmd, "seq": 1, "bin": name}, "app")[0]
+                    self.assertEqual(r["event"], "ack", (name, corr, cmd, r))
+                    self.finish(arm)
+                self.assertAlmostEqual(arm.cmd[ab.BASE], ab.HOME[ab.BASE] + corr, places=6)
+
+    def test_an_esp32_restart_without_its_boot_line_is_noticed(self):
+        # 0250, robot test 16 Dec: the arm's power was cycled, no BOOT line came, the old +16.5 deg stayed
+        arm, _ = self.sort_home(6.0)
+        stat = "STAT rx={} bad=0 i2c=0 fix=0 reinit=0 spike=0 out=-,-,-,-,-,-"
+        arm.on_line(stat.format(500))
+        arm.on_line(stat.format(520))
+        self.assertTrue(arm.known, "a rising count is no restart")
+        frames = []
+        arm.write = frames.append
+        run(arm, arm.clock, ab.ESP32_SILENT_S + 1)
+        n = len(frames)
+        run(arm, arm.clock, 5)
+        self.assertEqual(len(frames), n, "nothing sent to an arm that may be off")
+        arm.on_line(stat.format(0))
+        run(arm, arm.clock, 1)
+        self.assertEqual(len(frames), n, "no jump to the old pose on power-up")
+        self.assertEqual(arm.handle({"cmd": "MOVE_TO_BIN", "seq": 5, "bin": "b3"})[0]["reason"], "pose_unknown")
+        arm.handle({"cmd": "HOME", "seq": 6}, "app")
+        self.assertEqual((arm.base_corr, arm.cmd), (0.0, ab.HOME))
+
+    def test_an_esp32_that_was_only_quiet_keeps_the_pose(self):
+        arm, corr = self.sort_home(6.0)
+        stat = "STAT rx={} bad=0 i2c=0 fix=0 reinit=0 spike=0 out=-,-,-,-,-,-"
+        arm.on_line(stat.format(500))
+        frames = []
+        arm.write = frames.append
+        run(arm, arm.clock, ab.ESP32_SILENT_S + 1)
+        n = len(frames)
+        arm.on_line(stat.format(500))
+        run(arm, arm.clock, 1)
+        self.assertGreater(len(frames), n, "streams again")
+        self.assertEqual((arm.known, arm.base_corr), (True, corr))
+
+    def test_an_esp32_reset_clears_the_correction(self):
+        arm, _ = self.sort_home(6.0)
+        arm.on_line("BOOT POWERON")
+        arm.handle({"cmd": "HOME", "seq": 5}, "app")
+        self.assertEqual((arm.base_corr, arm.cmd), (0.0, ab.HOME))
 
     def test_a_turn_the_wrong_way_is_undone_and_it_turns_the_other_way(self):
         # #159 take 3: a wrong AZ_SIGN turned the base away from the bin and centring gave up (diverged)
-        arm, done = self.play(slip=6.0, sign=-1.0)
+        arm, done = self.play(slip=6.0, sign=1.0)
         self.assertEqual(done["align"][-1]["note"], "centred")
         self.assertAlmostEqual(done["base_corr"], 6.0, delta=ab.ALIGN_TOL_DEG)
         self.assertEqual(arm.az_sign, -ab.AZ_SIGN, "the sign it learned is kept for the next steps")
@@ -606,6 +778,158 @@ class TagCentring(unittest.TestCase):
         self.assertAlmostEqual(done["servo"][ab.BASE], -110.0, delta=ab.ALIGN_TOL_DEG)
         arm, done = self.play(slip=50.0, pose=end, seconds=60)
         self.assertLessEqual(done["servo"][ab.BASE], 270.0 + ab.ALIGN_MAX_CORR_DEG)
+
+    def test_every_tag_of_a_sort_finds_the_same_slip(self):
+        # 0249, robot sort 15 Dec: the saved lines were read mirrored, so one Anorganik sort "found" a slip of
+        # -20.1, +18.7 and +30 deg. The base turns clockwise: the room moves left in the picture as it goes up.
+        for slip in (-10.0, 0.0, 10.0):
+            seqs = ab.load_sequences(HERE / "bin_sequences.json")
+            saved = {}   # tag -> [(base it was saved at, saved angle in the sim's sense)]
+            for goal, _, _, tag in seqs["anorganik"][0] + seqs["anorganik"][1]:
+                if tag is not None:
+                    at = math.degrees(math.atan(tag[1] * math.tan(math.radians(ab.CAM_HFOV_DEG) / 2)))
+                    saved.setdefault(tag[0], []).append((goal[ab.BASE], at))
+            arm, clock, _, logs = rig(sequences=seqs)
+            f = 320 / math.tan(math.radians(ab.CAM_HFOV_DEG) / 2)
+            found = []
+            for cmd in ("MOVE_TO_BIN", "DROP"):
+                r = arm.handle({"cmd": cmd, "seq": 1, "bin": "anorganik"}, "app")[0]
+                self.assertEqual(r["event"], "ack", (slip, r))
+                out = []
+                while not out:
+                    clock.t += ab.TICK_S
+                    arm.handle({"cmd": "HEARTBEAT"})
+                    base, seen = arm.cmd[ab.BASE] - slip, []
+                    for tid, views in saved.items():
+                        b0, a0 = min(views, key=lambda v: abs(v[0] - base))
+                        h = -(a0 + 1.22 * (base - b0))   # 1.22: how far a tag moves per base degree, from the saved poses
+                        if abs(h) < ab.CAM_HFOV_DEG / 2:
+                            seen.append({"id": tid, "cx": 320 + f * math.tan(math.radians(h))})
+                    arm.on_tags(seen, 640)
+                    out = arm.tick()
+                self.assertEqual(out[0][1]["event"], "motion_done", out)
+                arm.on_tags(seen, 640)   # the app looks at the bin once more before DROP
+                found += [(a["tag"], a["note"], a["base_corr"]) for a in out[0][1]["align"]]
+            self.assertEqual({n for _, n, _ in found}, {"centred"}, found)
+            for tag, _, corr in found:
+                self.assertAlmostEqual(corr, slip, delta=1.5, msg=str(found))
+            self.assertEqual(arm.az_sign, ab.AZ_SIGN, "no turn went the wrong way")
+
+    def anorganik(self, slip):
+        """MOVE_TO_BIN Anorganik with a base [slip] deg short; tag 2 is under the gripper at a true base of -83."""
+        arm, clock, _, _ = rig()
+        arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "anorganik"}, "app")
+        f, out = 320 / math.tan(math.radians(ab.CAM_HFOV_DEG) / 2), []
+        while not out:
+            clock.t += ab.TICK_S
+            arm.handle({"cmd": "HEARTBEAT"})
+            h = -17.0 - (arm.cmd[ab.BASE] - slip + 83.0)
+            seen = [{"id": 2, "cx": 320 + f * math.tan(math.radians(h))}] if abs(h) < 40 else []
+            arm.on_tags(seen, 640)
+            out = arm.tick()
+        arm.on_tags(seen, 640)   # the app looks at the bin once more before DROP
+        return arm, h
+
+    def test_anorganik_drops_with_its_tag_under_the_gripper(self):
+        # 0250, robot sort 16 Dec 01:14: it opened with tag 2 16 deg right of centre, the gripper over B3's tag
+        arm, h = self.anorganik(0.0)
+        self.assertAlmostEqual(h, -17.0, delta=ab.ALIGN_TOL_DEG)
+        self.assertEqual(arm.handle({"cmd": "DROP", "seq": 2}, "app")[0]["event"], "ack")
+
+    def test_anorganik_has_room_to_line_up_after_a_slip(self):
+        for slip in (17.0, -17.0):   # 17: the slip of that sort; at 297 only 3 were left to the end
+            arm, _ = self.anorganik(slip)
+            self.assertAlmostEqual(arm.base_corr, slip, delta=ab.ALIGN_TOL_DEG)
+            self.assertEqual(arm.handle({"cmd": "DROP", "seq": 2}, "app")[0]["event"], "ack")
+        arm, _ = self.anorganik(45.0)
+        self.assertEqual(arm.handle({"cmd": "DROP", "seq": 2}, "app")[0]["reason"], "bin_not_aligned")
+
+    def sort_with_all_tags(self, name, slip, per_deg=1.0, hide=()):
+        """MOVE_TO_BIN with the three bin tags where the saved poses put them; only a whole tag is read."""
+        seqs = ab.load_sequences(HERE / "bin_sequences.json")
+        lines = {m[-1][3][0]: (m[-1][0][ab.BASE], ab.saved_offset_deg(m[-1][3][1])) for m, _ in seqs.values()}
+        arm, clock, _, logs = rig(sequences=seqs)
+        self.clock = clock
+        arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": name}, "app")
+        f, out = 320 / math.tan(math.radians(ab.CAM_HFOV_DEG) / 2), []
+        while not out:
+            clock.t += ab.TICK_S
+            arm.handle({"cmd": "HEARTBEAT"})
+            seen = []
+            for tid, (at, line) in lines.items():
+                h = line - per_deg * ((arm.cmd[ab.BASE] - slip - at + 180) % 360 - 180)
+                if abs(h) < 37 and tid not in hide:
+                    seen.append({"id": tid, "cx": 320 + f * math.tan(math.radians(h))})
+            arm.on_tags(seen, 640)
+            out = arm.tick()
+        arm.on_tags(seen, 640)   # the app looks at the bin once more before DROP
+        return arm, out[0][1]["align"]
+
+    def test_a_neighbours_tag_brings_the_bins_own_tag_into_view(self):
+        # 0254, robot sort 17 Dec 00:06: 20 deg short of Anorganik, tag 3 read, tag 2 cut off at the edge
+        for per_deg in (0.9, 1.0, 1.22):
+            for slip in (-28.0, -20.0):
+                arm, align = self.sort_with_all_tags("anorganik", slip, per_deg)
+                self.assertEqual(align[-1]["note"], "centred", (per_deg, slip, align))
+                self.assertAlmostEqual(arm.base_corr, slip, delta=1.5)
+                self.assertEqual(arm.handle({"cmd": "DROP", "seq": 2}, "app")[0]["event"], "ack")
+        arm, align = self.sort_with_all_tags("organik", 28.0)
+        self.assertEqual(align[-1]["note"], "centred", align)
+        self.assertAlmostEqual(arm.base_corr, 28.0, delta=1.5)
+
+    def test_once_the_own_tag_was_seen_a_neighbours_no_longer_turns_the_base(self):
+        arm, clock, _, _ = rig(sequences=ab.load_sequences(HERE / "bin_sequences.json"))
+        arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "anorganik"}, "app")
+        while arm.align is None or arm.align["deadline"] is None:
+            run(arm, clock, ab.TICK_S)
+        run(arm, clock, ab.TAG_SETTLE_S + ab.TICK_S)
+        arm.on_tags([{"id": 2, "cx": 150.0}], 640)   # about 7 deg off its line: one small turn
+        run(arm, clock, ab.TICK_S)
+        corr = arm.base_corr
+        self.assertNotEqual(corr, 0.0)
+        for _ in range(35):   # the turn itself takes about 2 s; the own tag flickers out, tag 3 still says "far off"
+            run(arm, clock, 0.1)
+            arm.on_tags([{"id": 3, "cx": 192.0}], 640)
+        self.assertEqual(arm.base_corr, corr)
+
+    def test_the_robots_own_picture_of_that_sort(self):
+        arm, clock, _, _ = rig(sequences=ab.load_sequences(HERE / "bin_sequences.json"))
+        arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": "anorganik"}, "app")
+        while arm.align is None or arm.align["deadline"] is None:
+            run(arm, clock, ab.TICK_S)
+        arm.on_tags([{"id": 3, "cx": 192.0}], 640, now=clock.t + ab.TAG_SETTLE_S)
+        self.assertAlmostEqual(arm._neighbour_err(clock.t, clock.t + ab.TAG_SETTLE_S), -21.0, delta=3.0)
+
+    def drop_at(self, name, tags):
+        """DROP at the bin with its own tag never read and [tags] (id, cx) in the picture."""
+        arm, clock, _, _ = rig(sequences=ab.load_sequences(HERE / "bin_sequences.json"))
+        arm.handle({"cmd": "MOVE_TO_BIN", "seq": 1, "bin": name}, "app")
+        run(arm, clock, 60)
+        arm.on_tags([{"id": i, "cx": cx} for i, cx in tags], 640)
+        return arm, clock, lambda: arm.handle({"cmd": "DROP", "seq": 2}, "app")[0]
+
+    def test_a_neighbours_tag_confirms_the_bin(self):
+        # 0257, robot sort 17 Dec 11:56: over Organik, tag 2 read all the time at x 68, tag 3 only now and then
+        self.assertEqual(self.drop_at("organik", [(2, 68.0)])[2]()["event"], "ack")
+        # the opening step then waits for tag 3 in vain, opens anyway and ends at home
+        arm, clock, drop = self.drop_at("organik", [(2, 68.0)])
+        drop()
+        self.assertEqual([r["event"] for _, r in run(arm, clock, 60)], ["motion_done"])
+
+    def test_a_neighbours_tag_does_not_confirm_a_wrong_place(self):
+        # 16 Dec: the gripper hung over Anorganik, 20 deg on: tag 2 under the gripper (x 206)
+        self.assertEqual(self.drop_at("organik", [(2, 206.0)])[2]()["reason"], "bin_not_confirmed")
+        # 17 Dec 11:57: B3 far short, no tag in the picture
+        self.assertEqual(self.drop_at("b3", [])[2]()["reason"], "bin_not_confirmed")
+        arm, clock, drop = self.drop_at("organik", [(2, 68.0)])
+        run(arm, clock, ab.BIN_TAG_FRESH_S + 0.1)
+        self.assertEqual(drop()["reason"], "bin_not_confirmed", "stale tag")
+        # the own tag, when it is read, still decides
+        self.assertEqual(self.drop_at("organik", [(2, 68.0), (3, 420.0)])[2]()["reason"], "bin_not_aligned")
+
+    def test_near_its_end_the_base_goes_as_far_as_it_can(self):
+        arm, _ = self.play(slip=17.0, pose=[75.0, 90.0, 179.8, 75.9, 76.4, 297.0], seconds=60)
+        self.assertAlmostEqual(arm.base_corr, 3.0, places=6)
 
     def test_off_both_ways_is_undone_and_ends_diverged(self):
         arm, done = self.play(slip=0.0, camera=lambda d: -6.0 - 2 * abs(d))   # every turn pushes the tag off
@@ -632,14 +956,88 @@ class TagCentring(unittest.TestCase):
 
     def test_the_bins_saved_tags_load(self):
         seqs = ab.load_sequences(HERE / "bin_sequences.json")
-        self.assertEqual(seqs["b3"][0][-1][3], (4, -0.0859), "Left-Tank-New Pose 2")
+        self.assertEqual(seqs["b3"][0][-1][3], (4, 0.2229), "Left-Tank-New Pose 2")
         self.assertIsNone(seqs["b3"][0][0][3], "Pose 1 has no tag")
 
-    def test_b3_turns_15_deg_right_before_the_gripper_opens(self):
-        # owner, 1 Dec 2026: B3 only; the tag check stays at 243, the release happens at 258
+    def test_b3_does_not_undo_its_last_turn(self):
+        # 0255, robot sort 17 Dec: the line saved for the release ignored the 15 deg turn, so centring turned back
+        arm, align = self.sort_with_all_tags("b3", 0.0)
+        self.assertEqual(align[-1]["note"], "centred")
+        arm.handle({"cmd": "DROP", "seq": 2}, "app")
+        at, line = (lambda m: (m[0][ab.BASE], ab.saved_offset_deg(m[3][1])))(arm.sequences["b3"][0][-1])
+        f, out = 320 / math.tan(math.radians(ab.CAM_HFOV_DEG) / 2), []
+        while not out:
+            self.clock.t += ab.TICK_S
+            arm.handle({"cmd": "HEARTBEAT"})
+            h = line - (arm.cmd[ab.BASE] - at)
+            arm.on_tags([{"id": 4, "cx": 320 + f * math.tan(math.radians(h))}] if abs(h) < 37 else [], 640)
+            out = arm.tick()
+        self.assertAlmostEqual(arm.base_corr, 0.0, delta=ab.ALIGN_TOL_DEG)
+
+    def test_the_robots_own_picture_over_the_wrong_bin(self):
+        # 0255, 17 Dec 00:54: the base at a true -102, the gripper over Anorganik, tags 4, 2 and 3 at these columns
+        seqs = ab.load_sequences(HERE / "bin_sequences.json")
+        for name, tid, x in (("organik", 3, 465.0), ("anorganik", 2, 308.0), ("b3", 4, 66.0)):
+            goal, _, _, (tag, norm) = seqs[name][0][-1]
+            self.assertEqual(tag, tid)
+            err = ab.AZ_SIGN * (ab.h_angle(x, 640) - ab.saved_offset_deg(norm))
+            off = (goal[ab.BASE] + 102.0 + 180) % 360 - 180
+            self.assertAlmostEqual(err, off, delta=5.0, msg=name)
+
+    def played(self, name, corr=0.0):
+        """Every pose of a whole sort: to the bin, drop, HOME; the tag is always on its line."""
+        arm, clock, _, _ = rig()
+        arm.base_corr, arm.cmd = corr, [75.0] + list(ab.HOME[1:5]) + [ab.HOME[5] + corr]
+        poses = []
+        for cmd in ("MOVE_TO_BIN", "DROP", "HOME"):
+            self.assertEqual(arm.handle({"cmd": cmd, "seq": 1, "bin": name}, "app")[0]["event"], "ack", (name, cmd))
+            out = []
+            while not out:
+                clock.t += ab.TICK_S
+                arm.handle({"cmd": "HEARTBEAT"})
+                if arm.align is not None:
+                    tid, norm = arm.align["tag"]
+                    f = 320 / math.tan(math.radians(ab.CAM_HFOV_DEG) / 2)
+                    arm.on_tags([{"id": tid, "cx": 320 + f * math.tan(math.radians(ab.saved_offset_deg(norm)))}], 640)
+                out = arm.tick()
+                poses.append(list(arm.cmd))
+            self.assertEqual(out[0][1]["event"], "motion_done")
+            if cmd == "MOVE_TO_BIN":   # the app looks at the bin once more before DROP
+                tid, norm = arm.sequences[name][0][-1][3]
+                arm.on_tags([{"id": tid, "cx": 320 + f * math.tan(math.radians(ab.saved_offset_deg(norm)))}], 640)
+        return poses
+
+    def test_the_base_starts_only_twice_in_a_sort(self):
+        # 0256, owner: a base that turns, stops and turns again slips more often
+        for name in ("anorganik", "organik", "b3"):
+            for corr in (0.0, -20.0, 20.0):
+                base = [p[ab.BASE] for p in self.played(name, corr)]
+                moving = [abs(b - a) > 1.0 * ab.TICK_S for a, b in zip(base, base[1:])]   # under 1 deg/s is a stop
+                starts = sum(b and not a for a, b in zip([False] + moving, moving))
+                self.assertEqual(starts, 2, (name, corr))
+                self.assertAlmostEqual(base[-1], ab.HOME[ab.BASE] + corr, places=6)
+
+    def test_the_arm_is_up_whenever_the_fingertips_are_behind_the_base(self):
+        # 0255, 0256: rising and folding overlap the turn, but only in front, also with the base 30 deg too far out.
+        # 122 mm: pitch joint to fingertips, fitted to the gaps of 0250 (29 and -9 mm, robotic_hand_sim's gripper)
+        for name in ("anorganik", "organik", "b3"):
+            poses = self.played(name)
+            together = sum(abs(b[ab.BASE] - a[ab.BASE]) > 0.05 and abs(b[3] - a[3]) > 0.05 for a, b in zip(poses, poses[1:]))
+            self.assertGreater(together * ab.TICK_S, 4.0, name + ": base and arm move together")
+            for p in poses:
+                for extra in (0.0, 30.0):
+                    j = ab.to_sim(p)
+                    j[0] += math.copysign(extra, j[0]) if abs(j[0]) > 1e-6 else 0
+                    v = ab._rot(j[0], j[1] + j[2] + j[3], (0.0, -122.0, 0.0))
+                    tip = [a + b for a, b in zip(ab.joint_points(j)[3], v)]
+                    if tip[1] > 1e-3:
+                        self.assertGreater(tip[2] - ab.TANK_Z_MM, 10, (name, p, extra))
+
+    def test_b3_tilts_the_wrist_before_the_gripper_opens(self):
+        # owner, 1 Dec 2026: B3 only. 0256: the base goes straight to the release angle, no second start
         seqs = ab.load_sequences(HERE / "bin_sequences.json")
         check, (line_up, open_) = seqs["b3"][0][-1][0], seqs["b3"][1][:2]
-        self.assertEqual(line_up[0][ab.BASE] - check[ab.BASE], 15.0)
+        self.assertEqual(line_up[0][ab.BASE], check[ab.BASE])
         self.assertEqual(line_up[0][0], check[0], "still holding while it turns")
         self.assertEqual(line_up[0][2] - check[2], 20.0, "wrist pitch 20 the other way (owner, 1 Dec)")
         self.assertEqual(ab.to_wire(line_up[0], [0.0] * 6, [False] * 6)[2], 199.75, "past 180 reaches the ESP32")

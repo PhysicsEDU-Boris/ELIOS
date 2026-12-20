@@ -111,3 +111,17 @@ their status changed.
 - [0243](0243-sort-on-done-and-manual-release.md) Sort on Done, sorting bubble on the camera, manual RELEASE after a failed drop (at most 2 sorts in a row)
 - [0244](0244-guide-pdf-restyle.md) Module guide PDFs: 4 per guide (EN/ID x light/dark) chosen by guide language and PDF page style, bundled B3 guide, registry replaces `_indonesianGuides`
 - [0245](0245-base-line-up-before-drop.md) Line up the base by hand before the drop: DROP needs the bin tag near its saved line (8°), centring turns the other way once, any gripper opening is the RELEASE (#159)
+- [0246](0246-control-tabs-and-arm-physics.md) Control screen tabs (Wheels, Arm), direction and Spin buttons, APPROACH, full-screen arm physics (weight, torque, IK, work, PWM)
+- [0247](0247-live-arm-position-and-dashboard.md) Live arm position from the MaixCAM2 (10 Hz, commanded), physics Dashboard with graphs, energies, LaTeX and replay of the last sort
+- [0248](0248-home-keeps-the-base-correction.md) HOME keeps the base slip correction measured at the bin tag (robot and app); the tank check of sorts uses the real base angle
+- [0249](0249-base-turns-clockwise.md) The robot's base turns clockwise: the 3D arm follows, and tag centring swaps left and right of the saved lines (firmware 1.5.1)
+- [0250](0250-raise-then-turn.md) Bin sequences raise the arm before the base turns, Anorganik's tag goes under the gripper, a lost ESP32 restart is noticed (firmware 1.5.2)
+- [0251](0251-example-sorts-and-arm-guide.md) Five example sorts that play without the robot, a card that explains each step of a replay, and a bundled PDF guide on the arm's physics
+- [0252](0252-sorts-turn-the-base-like-home.md) Sorts turn the base with HOME's speed and braking instead of the 15 degrees/s cap (firmware 1.5.3)
+- [0253](0253-anorganik-turns-left.md) Anorganik is reached by turning left (base -63 instead of 297), away from where the base sticks (firmware 1.5.4)
+- [0254](0254-neighbour-tag-finds-the-bin.md) When the bin's own tag is out of view after a slip, a neighbouring bin's tag tells how far to turn (firmware 1.5.5)
+- [0255](0255-bin-angles-and-combined-motion.md) Bin angles 20 degrees further left, Organik over its own bin, B3 keeps its last turn, arm and base move together in front of the tank (firmware 1.5.6)
+- [0256](0256-one-base-turn.md) The base makes one turn to the bin and one back, without stopping in between (firmware 1.5.7)
+- [0257](0257-neighbour-tag-confirms-the-bin.md) A neighbouring bin's tag can confirm the bin for DROP (firmware 1.5.8)
+- [0258](0258-waste-drawing-in-the-gripper.md) The arm simulation holds a drawing of the scanned kind of waste
+- [0259](0259-held-box-stays.md) The box of a gripped item stands still until the sort is over

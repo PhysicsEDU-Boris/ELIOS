@@ -94,6 +94,22 @@ void main() {
     b.dispose();
   });
 
+  test("wire angles match the MaixCAM2's to_wire", () {
+    void same(List<double> got, List<double> want) {
+      for (var i = 0; i < 6; i++) {
+        expect(got[i], closeTo(want[i], 1e-9), reason: 'F$i');
+      }
+    }
+
+    const pose = [75.0, 90.0, 179.75, 75.93, 76.4, 243.0];
+    same(const RobotSettings().wire(pose), pose);
+    // Expected values printed by arm_bridge.to_wire.
+    const s = RobotSettings(trims: [4, -2, 15, 15, -3], inverted: [false, true, false, false, false], gripInverted: true);
+    same(s.wire(pose), [105, 87, 194.75, 90.93, 105.6, 247]);
+    const far = RobotSettings(trims: [15, -15, 15, 15, 15]);
+    same(far.wire([180, 180, 200, 190, -10, 310]), [180, 195, 200, 195, -15, 300]);
+  });
+
   test('a new config applies on the next tick without a jump', () {
     final drive = <(double, double)>[];
     final j = JoystickController(

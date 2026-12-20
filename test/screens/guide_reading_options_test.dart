@@ -11,6 +11,7 @@ import 'package:elio/services/guide_progress.dart';
 import 'package:elio/services/quiz_pdf_service.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -93,7 +94,11 @@ void main() {
       final organic = await s.watchGuideLessons(moduleId: 'organic').first;
       expect(organic, isEmpty);
       final all = await s.watchGuideLessons().first;
-      expect(all.last.id, 'module5_hazardous_b3');
+      expect(all.map((g) => g.id), [
+        'h1',
+        'module5_hazardous_b3',
+        'robot_arm_physics',
+      ]);
     });
 
     test('a Firestore doc with the same id replaces it', () async {
@@ -101,6 +106,38 @@ void main() {
       final list = await s.watchGuideLessons(moduleId: 'hazardous').first;
       expect(list.map((g) => g.id), ['h1', 'module5_hazardous_b3']);
       expect(list.last.title, 'From Firestore');
+    });
+  });
+
+  group('robot arm guide (0251)', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    test('its four PDFs ship with the app', () async {
+      for (final lang in ['en', 'id']) {
+        for (final style in GuidePdfStyle.values) {
+          final url = GuideLesson.bundledRobotArm.pdfUrlFor(lang, style);
+          final pdf = await rootBundle.load(url);
+          expect(
+            String.fromCharCodes(pdf.buffer.asUint8List(0, 5)),
+            '%PDF-',
+            reason: url,
+          );
+        }
+      }
+    });
+
+    test('belongs to no waste module', () async {
+      final s = ElearningContentService(firestore: await _db());
+      for (final (id, has) in [
+        ('robot', true),
+        ('organic', false),
+        ('inorganic', false),
+        ('hazardous', false),
+      ]) {
+        final ids = (await s.watchGuideLessons(
+          moduleId: id,
+        ).first).map((g) => g.id);
+        expect(ids.contains('robot_arm_physics'), has, reason: id);
+      }
     });
   });
 
@@ -170,6 +207,16 @@ void main() {
       await pump(t, LearnLesson.guide(_guide('h1')));
       expect(QuizPdfService.darkTheme.value, isTrue);
       QuizPdfService.darkTheme.value = false;
+    });
+
+    testWidgets('the robot arm guide opens like any guide', (t) async {
+      await pump(
+        t,
+        const LearnLesson.guide(GuideLesson.bundledRobotArm),
+      );
+      expect(t.takeException(), isNull);
+      expect(find.text('Page style'), findsOneWidget);
+      expect(find.textContaining('Physics of the Sorting Arm'), findsWidgets);
     });
 
     testWidgets('a video has no Reading options', (t) async {

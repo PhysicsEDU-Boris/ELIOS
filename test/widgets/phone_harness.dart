@@ -10,11 +10,14 @@ import 'package:elio/providers/robot_provider.dart';
 import 'package:elio/providers/waste_quiz_provider.dart';
 import 'package:elio/services/robot/joystick_controller.dart';
 import 'package:elio/services/robot/motion_gate.dart';
+import 'package:elio/services/robot/robot_settings.dart';
 import 'package:elio/theme/elio_dark_theme.dart';
 import 'package:elio/theme/elio_light_theme.dart';
+import 'package:elio/widgets/control/phone/arm_physics_view.dart';
 import 'package:elio/widgets/control/phone/phone_control.dart';
 import 'package:elio/widgets/control/phone/phone_guide.dart';
 import 'package:elio/widgets/waste_quiz_popup.dart';
+import 'package:elio/services/robot/arm_run.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +39,9 @@ export 'r2_control_harness.dart'
         tap;
 
 const phoneSizes = [Size(915, 412), Size(800, 360), Size(932, 430)];
+
+/// Left-Tank-New / Pose 2 (bin_sequences.json), servo degrees.
+const pose2 = [75.0, 90.0, 179.75, 75.93, 76.4, 243.0];
 
 final _mcq = const GeneratedQuestion(
   type: QuizQuestionType.multipleChoice,
@@ -174,12 +180,24 @@ Future<Rig> pumpPhone(
   bool locking = false,
   Widget? sortBubble,
   bool? esp32Linked,
+  ControlTab tab = ControlTab.wheels,
+  bool dpad = false,
+  bool physicsOpen = false,
+  ArmSimSource armSource = ArmSimSource.robot,
+  (String, double)? weighed,
+  ArmTrack? track,
+  RobotSettings settings = const RobotSettings(),
+  bool canApproach = true,
+  bool approaching = false,
+  EdgeInsets padding = EdgeInsets.zero,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
+  tester.view.padding = FakeViewPadding(left: padding.left, right: padding.right);
   addTearDown(tester.view.reset);
   taps.clear();
   final robot = RecordingRobot();
+  final shownTrack = track ?? ArmTrack();
   final gate = MotionGate(
     robot: robot,
     sendServo: (part, v) => robot.sent.add('servo $part=$v'),
@@ -196,6 +214,8 @@ Future<Rig> pumpPhone(
   final joystick = harnessJoystick(gate, () => pwm);
   final keys = List.generate(4, (_) => GlobalKey());
   var guideOpen = guideStep != null;
+  var shownTab = guideStep == 2 ? ControlTab.arm : tab;
+  var dpadOn = dpad, physics = physicsOpen;
   final wrap = dark ? ElioDarkTheme.wrap : ElioLightTheme.wrap;
   await tester.pumpWidget(
     _Disposes(
@@ -227,6 +247,20 @@ Future<Rig> pumpPhone(
                       builder: (context, _) => Scaffold(
                         body: PhoneControlLayout(
                           link: link,
+                          tab: shownTab,
+                          onTab: (t) => setState(() => shownTab = t),
+                          dpad: dpadOn,
+                          onDpad: (on) => setState(() => dpadOn = on),
+                          onApproach: canApproach ? () => tap('approach') : null,
+                          approaching: approaching,
+                          physicsOpen: physics,
+                          onPhysics: (on) => setState(() => physics = on),
+                          armPose: pose2,
+                          track: shownTrack,
+                          itemName: weighed?.$1,
+                          itemMassGrams: weighed?.$2,
+                          settings: settings,
+                          armSource: link == ControlLink.connected ? armSource : ArmSimSource.simulation,
                           esp32Linked: esp32Linked,
                           stopped: gate.stopped,
                           stopReason: gate.stopReason,
@@ -321,6 +355,7 @@ Future<Rig> pumpPhone(
                                   actionKey: keys[2],
                                   quizKey: keys[3],
                                   initialStep: guideStep ?? 0,
+                                  onStep: (s) => setState(() => shownTab = s == 2 ? ControlTab.arm : ControlTab.wheels),
                                   onStop: stop,
                                   onClose: () =>
                                       setState(() => guideOpen = false),

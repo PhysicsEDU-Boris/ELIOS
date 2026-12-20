@@ -9001,6 +9001,12 @@ abstract class AppLocalizations {
   /// **'Open control'**
   String get setupOpenControl;
 
+  /// No description provided for @setupArmPhysics.
+  ///
+  /// In en, this message translates to:
+  /// **'Arm physics without the robot'**
+  String get setupArmPhysics;
+
   /// No description provided for @setupVideoStream.
   ///
   /// In en, this message translates to:
@@ -12072,6 +12078,1362 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap a scan to open its photo, questions and score.'**
   String get tipTl3B;
+
+  /// No description provided for @ctlWheelsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Wheels'**
+  String get ctlWheelsTab;
+
+  /// No description provided for @ctlArmTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Arm'**
+  String get ctlArmTab;
+
+  /// No description provided for @ctlSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'SETTINGS'**
+  String get ctlSettings;
+
+  /// No description provided for @ctlApproach.
+  ///
+  /// In en, this message translates to:
+  /// **'APPROACH'**
+  String get ctlApproach;
+
+  /// No description provided for @ctlApproachStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop approaching'**
+  String get ctlApproachStop;
+
+  /// No description provided for @ctlApproachReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Close enough. Now pick it up with the arm.'**
+  String get ctlApproachReached;
+
+  /// No description provided for @ctlApproachLost.
+  ///
+  /// In en, this message translates to:
+  /// **'ELIOS lost sight of the item, so it stopped. Lock it again.'**
+  String get ctlApproachLost;
+
+  /// No description provided for @ctlApproachTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'ELIOS could not get close enough, so it stopped. Drive closer yourself.'**
+  String get ctlApproachTimeout;
+
+  /// No description provided for @ctlJoystick.
+  ///
+  /// In en, this message translates to:
+  /// **'Joystick'**
+  String get ctlJoystick;
+
+  /// No description provided for @ctlDpad.
+  ///
+  /// In en, this message translates to:
+  /// **'Direction buttons'**
+  String get ctlDpad;
+
+  /// No description provided for @ctlSpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Spin'**
+  String get ctlSpin;
+
+  /// No description provided for @ctlSpinLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Spin left on the spot'**
+  String get ctlSpinLeft;
+
+  /// No description provided for @ctlSpinRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Spin right on the spot'**
+  String get ctlSpinRight;
+
+  /// No description provided for @armPhysOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Arm physics'**
+  String get armPhysOpen;
+
+  /// No description provided for @armPhysClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close arm physics'**
+  String get armPhysClose;
+
+  /// No description provided for @armPhysShowArm.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the arm controls'**
+  String get armPhysShowArm;
+
+  /// No description provided for @armPhysHideArm.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the arm controls'**
+  String get armPhysHideArm;
+
+  /// No description provided for @armPhysFollowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Following the robot'**
+  String get armPhysFollowing;
+
+  /// No description provided for @armPhysMoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Arm moving'**
+  String get armPhysMoving;
+
+  /// No description provided for @armPhysUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Arm position unknown. Press HOME'**
+  String get armPhysUnknown;
+
+  /// No description provided for @armPhysSimOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulation only'**
+  String get armPhysSimOnly;
+
+  /// No description provided for @armPhysCameraOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera offline'**
+  String get armPhysCameraOff;
+
+  /// No description provided for @armPhysMass.
+  ///
+  /// In en, this message translates to:
+  /// **'Waste mass'**
+  String get armPhysMass;
+
+  /// No description provided for @armPhysMassLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Less mass'**
+  String get armPhysMassLess;
+
+  /// No description provided for @armPhysMassMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More mass'**
+  String get armPhysMassMore;
+
+  /// No description provided for @armPhysTabWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get armPhysTabWeight;
+
+  /// No description provided for @armPhysTabTorque.
+  ///
+  /// In en, this message translates to:
+  /// **'Torque'**
+  String get armPhysTabTorque;
+
+  /// No description provided for @armPhysTabIk.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinematics'**
+  String get armPhysTabIk;
+
+  /// No description provided for @armPhysTabWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get armPhysTabWork;
+
+  /// No description provided for @armPhysTabPwm.
+  ///
+  /// In en, this message translates to:
+  /// **'PWM'**
+  String get armPhysTabPwm;
+
+  /// No description provided for @armPhysShoulder.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulder'**
+  String get armPhysShoulder;
+
+  /// No description provided for @armPhysElbow.
+  ///
+  /// In en, this message translates to:
+  /// **'Elbow'**
+  String get armPhysElbow;
+
+  /// No description provided for @armPhysPulse.
+  ///
+  /// In en, this message translates to:
+  /// **'Pulse t'**
+  String get armPhysPulse;
+
+  /// No description provided for @armPhysLever.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance r⊥'**
+  String get armPhysLever;
+
+  /// No description provided for @armPhysNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get armPhysNow;
+
+  /// No description provided for @armPhysWeightTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight of the waste'**
+  String get armPhysWeightTitle;
+
+  /// No description provided for @armPhysWeightBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Earth pulls everything down. This pull is called weight. The bigger the mass, the bigger the force the arm must hold.'**
+  String get armPhysWeightBody;
+
+  /// No description provided for @armPhysMassRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Waste mass  m'**
+  String get armPhysMassRow;
+
+  /// No description provided for @armPhysGravityRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Gravity  g'**
+  String get armPhysGravityRow;
+
+  /// No description provided for @armPhysWeightNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Example for {mass} g of waste. Weigh yours, then change the mass in the simulator.'**
+  String armPhysWeightNote(String mass);
+
+  /// No description provided for @armPhysMassAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Mass from Gemini'**
+  String get armPhysMassAi;
+
+  /// No description provided for @armPhysWeightAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Gemini recognised {item} and gave its mass: {mass} g.'**
+  String armPhysWeightAi(String mass, String item);
+
+  /// No description provided for @armPhysTorqueWaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Torque from the waste'**
+  String get armPhysTorqueWaste;
+
+  /// No description provided for @armPhysTorqueArm.
+  ///
+  /// In en, this message translates to:
+  /// **'Torque from the arm'**
+  String get armPhysTorqueArm;
+
+  /// No description provided for @armPhysArmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The arm has weight too'**
+  String get armPhysArmTitle;
+
+  /// No description provided for @armPhysArmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The shoulder also holds up every moving part, {mass} g in all. Each part gets its own distance and its own torque. The printed parts are split by their 3D volume, so this is an estimate. A negative value means the part hangs behind the shoulder and helps to lift.'**
+  String armPhysArmBody(String mass);
+
+  /// No description provided for @armPhysPartUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'Upper arm'**
+  String get armPhysPartUpper;
+
+  /// No description provided for @armPhysPartFore.
+  ///
+  /// In en, this message translates to:
+  /// **'Forearm'**
+  String get armPhysPartFore;
+
+  /// No description provided for @armPhysPartServos.
+  ///
+  /// In en, this message translates to:
+  /// **'4 servos'**
+  String get armPhysPartServos;
+
+  /// No description provided for @armPhysPartGripper.
+  ///
+  /// In en, this message translates to:
+  /// **'Gripper'**
+  String get armPhysPartGripper;
+
+  /// No description provided for @armPhysArmForce.
+  ///
+  /// In en, this message translates to:
+  /// **'Arm {force} N'**
+  String armPhysArmForce(String force);
+
+  /// No description provided for @armPhysServoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Are the servos strong enough?'**
+  String get armPhysServoTitle;
+
+  /// No description provided for @armPhysServoMax.
+  ///
+  /// In en, this message translates to:
+  /// **'At most'**
+  String get armPhysServoMax;
+
+  /// No description provided for @armPhysServoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'One MG996R stalls at 11 kgf·cm on 6 V, which is {one} N·m (datasheet). The two shoulder servos together reach {pair} N·m. Holding this pose takes {percent}% of that. Stall is the point where a servo cannot turn any more, so keep well below it: moving the arm takes more torque than holding it still.'**
+  String armPhysServoBody(String one, String pair, String percent);
+
+  /// No description provided for @armPhysWrist.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrist'**
+  String get armPhysWrist;
+
+  /// No description provided for @armPhysMotorsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Torque of every motor'**
+  String get armPhysMotorsTitle;
+
+  /// No description provided for @armPhysMotorsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Each joint holds up everything beyond it: the shoulder carries the whole arm, the wrist only the gripper and the waste. The needles on the drawing show how much of each motor\'s most is in use.'**
+  String get armPhysMotorsBody;
+
+  /// No description provided for @armPhysMotorWaste.
+  ///
+  /// In en, this message translates to:
+  /// **'from the waste'**
+  String get armPhysMotorWaste;
+
+  /// No description provided for @armPhysMotorsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The waste is light, so the needles move little when it changes; the arm\'s own weight is most of the load. The base and the yaw joint read almost zero: gravity does not turn the arm around their axes.'**
+  String get armPhysMotorsNote;
+
+  /// No description provided for @armPhysView3d.
+  ///
+  /// In en, this message translates to:
+  /// **'3D view (drag to turn)'**
+  String get armPhysView3d;
+
+  /// No description provided for @armPhysViewSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the side view'**
+  String get armPhysViewSide;
+
+  /// No description provided for @armPhysTorqueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Torque needed'**
+  String get armPhysTorqueTitle;
+
+  /// No description provided for @armPhysTorqueBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Torque measures how strongly a force turns the arm at the shoulder joint. It depends on the force and on the horizontal distance to the shoulder.'**
+  String get armPhysTorqueBody;
+
+  /// No description provided for @armPhysLeverRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Horizontal distance  r⊥'**
+  String get armPhysLeverRow;
+
+  /// No description provided for @armPhysForceRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight  F'**
+  String get armPhysForceRow;
+
+  /// No description provided for @armPhysTorqueNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The arm and the waste together. This is what the shoulder must hold to stay still.'**
+  String get armPhysTorqueNote;
+
+  /// No description provided for @armPhysTorqueWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Why this much?'**
+  String get armPhysTorqueWhy;
+
+  /// No description provided for @armPhysTorqueWhyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The weight pulls straight down and tries to turn the arm downwards. To keep the arm still, the servos must turn it back equally hard. Two shoulder servos share the load, about {each} N·m each.'**
+  String armPhysTorqueWhyBody(String each);
+
+  /// No description provided for @armPhysTorqueFar.
+  ///
+  /// In en, this message translates to:
+  /// **'What if the arm reaches further?'**
+  String get armPhysTorqueFar;
+
+  /// No description provided for @armPhysTorqueFarBody.
+  ///
+  /// In en, this message translates to:
+  /// **'These are for the waste alone. Twice the distance means twice the torque. Lifting the arm straight up does not change the torque, because the horizontal distance stays the same.'**
+  String get armPhysTorqueFarBody;
+
+  /// No description provided for @armPhysIkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Inverse kinematics'**
+  String get armPhysIkTitle;
+
+  /// No description provided for @armPhysIkBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The sliders only give a target point. The robot works backwards: which shoulder and elbow angles put the wrist exactly there?'**
+  String get armPhysIkBody;
+
+  /// No description provided for @armPhysIkTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target from the shoulder'**
+  String get armPhysIkTarget;
+
+  /// No description provided for @armPhysIkLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Arm lengths  L₁ ; L₂'**
+  String get armPhysIkLinks;
+
+  /// No description provided for @armPhysIk1.
+  ///
+  /// In en, this message translates to:
+  /// **'Straight distance from shoulder to target (Pythagoras)'**
+  String get armPhysIk1;
+
+  /// No description provided for @armPhysIk2.
+  ///
+  /// In en, this message translates to:
+  /// **'Elbow angle (law of cosines)'**
+  String get armPhysIk2;
+
+  /// No description provided for @armPhysIk3.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulder angle (direction + elbow correction)'**
+  String get armPhysIk3;
+
+  /// No description provided for @armPhysIk4.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn them into servo angles'**
+  String get armPhysIk4;
+
+  /// No description provided for @armPhysIkNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{shoulder} and {elbow} are the arm\'s angles at HOME.'**
+  String armPhysIkNote(String shoulder, String elbow);
+
+  /// No description provided for @armPhysWorkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Work to lift the waste'**
+  String get armPhysWorkTitle;
+
+  /// No description provided for @armPhysWorkBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Work is the energy passed on when a force moves something. Against gravity, only the gain in height counts.'**
+  String get armPhysWorkBody;
+
+  /// No description provided for @armPhysWorkHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Height at HOME'**
+  String get armPhysWorkHome;
+
+  /// No description provided for @armPhysWorkNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Height now'**
+  String get armPhysWorkNow;
+
+  /// No description provided for @armPhysWorkLift.
+  ///
+  /// In en, this message translates to:
+  /// **'Change in height  Δh'**
+  String get armPhysWorkLift;
+
+  /// No description provided for @armPhysWorkNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The least work for the waste alone, without the arm\'s weight.'**
+  String get armPhysWorkNote;
+
+  /// No description provided for @armPhysWorkDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Negative: the waste is lower than at HOME, so gravity does the work.'**
+  String get armPhysWorkDown;
+
+  /// No description provided for @armPhysWorkZero.
+  ///
+  /// In en, this message translates to:
+  /// **'No change in height, so no work against gravity. Try raising HEIGHT.'**
+  String get armPhysWorkZero;
+
+  /// No description provided for @armPhysWorkWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where does the energy go?'**
+  String get armPhysWorkWhere;
+
+  /// No description provided for @armPhysWorkWhereBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The work is stored as potential energy. When the waste is released, it becomes energy of motion.'**
+  String get armPhysWorkWhereBody;
+
+  /// No description provided for @armPhysPwmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PWM: how a servo knows its angle'**
+  String get armPhysPwmTitle;
+
+  /// No description provided for @armPhysPwmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The servo gets one electric pulse every 20 ms, or 50 times a second. The width of the pulse tells it which angle to turn to.'**
+  String get armPhysPwmBody;
+
+  /// No description provided for @armPhysPwmScale.
+  ///
+  /// In en, this message translates to:
+  /// **'The start of each pulse, drawn to the same scale.'**
+  String get armPhysPwmScale;
+
+  /// No description provided for @armPhysPwmAngle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulder servo angle  θ'**
+  String get armPhysPwmAngle;
+
+  /// No description provided for @armPhysPwmWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Pulse width  t'**
+  String get armPhysPwmWidth;
+
+  /// No description provided for @armPhysPwmNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A bigger angle means a wider pulse.'**
+  String get armPhysPwmNote;
+
+  /// No description provided for @armPhysPitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrist pitch'**
+  String get armPhysPitch;
+
+  /// No description provided for @armPhysYaw.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrist yaw'**
+  String get armPhysYaw;
+
+  /// No description provided for @armPhysPwmAll.
+  ///
+  /// In en, this message translates to:
+  /// **'The pulse of every servo'**
+  String get armPhysPwmAll;
+
+  /// No description provided for @armPhysPwmAllBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Move a slider and watch that servo\'s pulse change. The angles include the calibration from Advanced settings. The base has no pulse here: its stepper motor counts steps.'**
+  String get armPhysPwmAllBody;
+
+  /// No description provided for @armPhysPwmUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'These are the pulses of the last pose sent. After STOP the servos get no pulse at all until HOME.'**
+  String get armPhysPwmUnknown;
+
+  /// No description provided for @armPhysPwmSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'How it works, step by step'**
+  String get armPhysPwmSteps;
+
+  /// No description provided for @armPhysPwm1.
+  ///
+  /// In en, this message translates to:
+  /// **'The ESP32 turns the angle from the kinematics into a pulse width.'**
+  String get armPhysPwm1;
+
+  /// No description provided for @armPhysPwm2.
+  ///
+  /// In en, this message translates to:
+  /// **'The PCA9685 module sends that pulse 50 times a second.'**
+  String get armPhysPwm2;
+
+  /// No description provided for @armPhysPwm3.
+  ///
+  /// In en, this message translates to:
+  /// **'The servo compares the pulse with its position and turns until they match.'**
+  String get armPhysPwm3;
+
+  /// No description provided for @armPhysSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'Signal to the shoulder servo'**
+  String get armPhysSignal;
+
+  /// No description provided for @armPhysEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'{ms} ms every 20 ms'**
+  String armPhysEvery(String ms);
+
+  /// No description provided for @armPhysServoAngle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulder servo θ = {deg}°'**
+  String armPhysServoAngle(String deg);
+
+  /// No description provided for @armPhysSimLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Robot arm seen from the side. Wrist {reach} cm in front of the shoulder and {height} cm high.'**
+  String armPhysSimLabel(String reach, String height);
+
+  /// No description provided for @dashTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard'**
+  String get dashTitle;
+
+  /// No description provided for @dashExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Explanation'**
+  String get dashExplain;
+
+  /// No description provided for @dashHintAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All the data in graphs'**
+  String get dashHintAll;
+
+  /// No description provided for @dashHintTap.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a graph for its details'**
+  String get dashHintTap;
+
+  /// No description provided for @dashHintBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Dashboard to go back'**
+  String get dashHintBack;
+
+  /// No description provided for @dashTabEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Work & energy'**
+  String get dashTabEnergy;
+
+  /// No description provided for @dashWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Waste weight'**
+  String get dashWeight;
+
+  /// No description provided for @dashAngles.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinematics'**
+  String get dashAngles;
+
+  /// No description provided for @dashPotential.
+  ///
+  /// In en, this message translates to:
+  /// **'Potential energy'**
+  String get dashPotential;
+
+  /// No description provided for @dashKinetic.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinetic energy'**
+  String get dashKinetic;
+
+  /// No description provided for @dashPwm.
+  ///
+  /// In en, this message translates to:
+  /// **'PWM, 6 servos'**
+  String get dashPwm;
+
+  /// No description provided for @dashWrist.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrist'**
+  String get dashWrist;
+
+  /// No description provided for @dashReleased.
+  ///
+  /// In en, this message translates to:
+  /// **'Released'**
+  String get dashReleased;
+
+  /// No description provided for @dashHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'{grams} g'**
+  String dashHeld(String grams);
+
+  /// No description provided for @dashPickServo.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to choose a servo'**
+  String get dashPickServo;
+
+  /// No description provided for @dashReleaseMark.
+  ///
+  /// In en, this message translates to:
+  /// **'released'**
+  String get dashReleaseMark;
+
+  /// No description provided for @dashNoRun.
+  ///
+  /// In en, this message translates to:
+  /// **'No recording yet. Sort one item and its graphs appear here.'**
+  String get dashNoRun;
+
+  /// No description provided for @dashWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the arm\'s position from the robot'**
+  String get dashWaiting;
+
+  /// No description provided for @dashSorting.
+  ///
+  /// In en, this message translates to:
+  /// **'Robot sorting · {seconds} s'**
+  String dashSorting(String seconds);
+
+  /// No description provided for @dashLastRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sort · {item} → {bin}'**
+  String dashLastRun(String item, String bin);
+
+  /// No description provided for @dashRunInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} seconds · {grams} g'**
+  String dashRunInfo(String seconds, String grams);
+
+  /// No description provided for @dashItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Waste'**
+  String get dashItem;
+
+  /// No description provided for @dashReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay'**
+  String get dashReplay;
+
+  /// No description provided for @dashReplaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay · the robot is not following this'**
+  String get dashReplaying;
+
+  /// No description provided for @dashPhaseBin.
+  ///
+  /// In en, this message translates to:
+  /// **'To the bin'**
+  String get dashPhaseBin;
+
+  /// No description provided for @dashPhaseRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Release'**
+  String get dashPhaseRelease;
+
+  /// No description provided for @dashPhaseHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Going home'**
+  String get dashPhaseHome;
+
+  /// No description provided for @dashToStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the start'**
+  String get dashToStart;
+
+  /// No description provided for @dashBack5.
+  ///
+  /// In en, this message translates to:
+  /// **'Back 5 seconds'**
+  String get dashBack5;
+
+  /// No description provided for @dashNext5.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward 5 seconds'**
+  String get dashNext5;
+
+  /// No description provided for @dashPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get dashPlay;
+
+  /// No description provided for @dashPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get dashPause;
+
+  /// No description provided for @dashSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed {times}×'**
+  String dashSpeed(String times);
+
+  /// No description provided for @dashCloseReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get dashCloseReplay;
+
+  /// No description provided for @dashTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get dashTime;
+
+  /// No description provided for @dashForceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight force'**
+  String get dashForceTitle;
+
+  /// No description provided for @dashMass.
+  ///
+  /// In en, this message translates to:
+  /// **'Mass'**
+  String get dashMass;
+
+  /// No description provided for @dashMassAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Mass from Gemini'**
+  String get dashMassAi;
+
+  /// No description provided for @dashAfterRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'After the release the arm no longer holds the waste, so the graph falls to zero.'**
+  String get dashAfterRelease;
+
+  /// No description provided for @dashTorqueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Torque at this moment'**
+  String get dashTorqueTitle;
+
+  /// No description provided for @dashOfMost.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of max.'**
+  String dashOfMost(String percent);
+
+  /// No description provided for @dashTorqueNote.
+  ///
+  /// In en, this message translates to:
+  /// **'One MG996R holds at most {stall} N·m at 6 V. The shoulder has two.'**
+  String dashTorqueNote(String stall);
+
+  /// No description provided for @dashIkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Inverse kinematics'**
+  String get dashIkTitle;
+
+  /// No description provided for @dashEnergyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Work and energy of the waste'**
+  String get dashEnergyTitle;
+
+  /// No description provided for @dashHeightRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Height above the base\'s foot  h'**
+  String get dashHeightRow;
+
+  /// No description provided for @dashSpeedRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed  v'**
+  String get dashSpeedRow;
+
+  /// No description provided for @dashEnergyRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'The robot moves slowly. Eₚ is about {times} times as large as Eₖ.'**
+  String dashEnergyRatio(String times);
+
+  /// No description provided for @dashEnergyStill.
+  ///
+  /// In en, this message translates to:
+  /// **'The waste is not moving now, so Eₖ is zero.'**
+  String get dashEnergyStill;
+
+  /// No description provided for @dashEnergyReleased.
+  ///
+  /// In en, this message translates to:
+  /// **'The waste has been released, so the arm no longer gives it energy.'**
+  String get dashEnergyReleased;
+
+  /// No description provided for @dashServoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Servo: {name}'**
+  String dashServoTitle(String name);
+
+  /// No description provided for @dashChangeMass.
+  ///
+  /// In en, this message translates to:
+  /// **'Change mass'**
+  String get dashChangeMass;
+
+  /// No description provided for @dashServoAngle.
+  ///
+  /// In en, this message translates to:
+  /// **'Servo angle'**
+  String get dashServoAngle;
+
+  /// No description provided for @dashServoHolds.
+  ///
+  /// In en, this message translates to:
+  /// **'Torque it holds'**
+  String get dashServoHolds;
+
+  /// No description provided for @dashServoTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'The shoulder uses 2 servos with the same pulse, so there are 6 in all. The base is a stepper motor.'**
+  String get dashServoTwo;
+
+  /// No description provided for @dashCommanded.
+  ///
+  /// In en, this message translates to:
+  /// **'The position is the one the robot was told to take, not a sensor reading.'**
+  String get dashCommanded;
+
+  /// No description provided for @dashKineticBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinetic energy is the energy of motion. It grows with the square of the speed and is zero while the arm stands still.'**
+  String get dashKineticBody;
+
+  /// No description provided for @exTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Five example sorts'**
+  String get exTitle;
+
+  /// No description provided for @exSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Made with the robot\'s real code, so they play without the robot.'**
+  String get exSub;
+
+  /// No description provided for @exHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an example to start'**
+  String get exHint;
+
+  /// No description provided for @exNoRun.
+  ///
+  /// In en, this message translates to:
+  /// **'No recording yet'**
+  String get exNoRun;
+
+  /// No description provided for @exNoRunSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an example on the right. This arm will play it.'**
+  String get exNoRunSub;
+
+  /// No description provided for @exButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Examples'**
+  String get exButton;
+
+  /// No description provided for @exPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated example · not a robot recording'**
+  String get exPlaying;
+
+  /// No description provided for @exLeaf.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry leaf'**
+  String get exLeaf;
+
+  /// No description provided for @exGlass.
+  ///
+  /// In en, this message translates to:
+  /// **'Glass bottle'**
+  String get exGlass;
+
+  /// No description provided for @exBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'AA battery'**
+  String get exBattery;
+
+  /// No description provided for @exPeel.
+  ///
+  /// In en, this message translates to:
+  /// **'Banana peel'**
+  String get exPeel;
+
+  /// No description provided for @exPlastic.
+  ///
+  /// In en, this message translates to:
+  /// **'Plastic bottle'**
+  String get exPlastic;
+
+  /// No description provided for @exLeafAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Does the arm feel a leaf this light?'**
+  String get exLeafAsk;
+
+  /// No description provided for @exGlassAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Which motor works hardest?'**
+  String get exGlassAsk;
+
+  /// No description provided for @exBatteryAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'How does each joint\'s angle change?'**
+  String get exBatteryAsk;
+
+  /// No description provided for @exPeelAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'When do the motors give energy, and when does gravity?'**
+  String get exPeelAsk;
+
+  /// No description provided for @exPlasticAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'How does a servo know where to stop?'**
+  String get exPlasticAsk;
+
+  /// No description provided for @stepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'step {n} of 6'**
+  String stepOf(int n);
+
+  /// No description provided for @stepPrev.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous step'**
+  String get stepPrev;
+
+  /// No description provided for @stepNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next step'**
+  String get stepNext;
+
+  /// No description provided for @stepRaise.
+  ///
+  /// In en, this message translates to:
+  /// **'Raise the arm'**
+  String get stepRaise;
+
+  /// No description provided for @stepRaiseWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulder, elbow and wrist lift the waste over the bin\'s edge. On the Organic path the base already turns along.'**
+  String get stepRaiseWhat;
+
+  /// No description provided for @stepRaiseWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'The waste weighs the same on the way up, because its mass stays the same. The motors must keep holding it.'**
+  String get stepRaiseWeight;
+
+  /// No description provided for @stepRaiseTorque.
+  ///
+  /// In en, this message translates to:
+  /// **'The arm first reaches out: the waste is farther from the shoulder, so the torque rises. Then it shrinks again.'**
+  String get stepRaiseTorque;
+
+  /// No description provided for @stepRaiseAngles.
+  ///
+  /// In en, this message translates to:
+  /// **'The robot changes the shoulder angle α and the elbow angle γ bit by bit. Together they decide where the wrist is.'**
+  String get stepRaiseAngles;
+
+  /// No description provided for @stepRaiseWork.
+  ///
+  /// In en, this message translates to:
+  /// **'The waste sinks a little, then rises. On the way up the motors give it potential energy.'**
+  String get stepRaiseWork;
+
+  /// No description provided for @stepRaisePwm.
+  ///
+  /// In en, this message translates to:
+  /// **'The pulse widths of elbow and pitch keep changing while the arm rises. Each pulse width means one angle.'**
+  String get stepRaisePwm;
+
+  /// No description provided for @stepTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn to the bin'**
+  String get stepTurn;
+
+  /// No description provided for @stepTurnWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'The base turns the whole arm towards the bin. The other joints hold still.'**
+  String get stepTurnWhat;
+
+  /// No description provided for @stepTurnWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning level does not change the weight. Gravity always pulls straight down.'**
+  String get stepTurnWeight;
+
+  /// No description provided for @stepTurnTorque.
+  ///
+  /// In en, this message translates to:
+  /// **'The graph is flat: the waste stays as far from the shoulder, and gravity cannot turn the arm sideways.'**
+  String get stepTurnTorque;
+
+  /// No description provided for @stepTurnAngles.
+  ///
+  /// In en, this message translates to:
+  /// **'α and γ stay the same. Only the base\'s angle changes, so the arm keeps its shape.'**
+  String get stepTurnAngles;
+
+  /// No description provided for @stepTurnWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Same height, so the same potential energy. The kinetic energy rises while the base is fast and falls as it slows.'**
+  String get stepTurnWork;
+
+  /// No description provided for @stepTurnPwm.
+  ///
+  /// In en, this message translates to:
+  /// **'The servo pulses do not change: the other joints hold their place. The base uses a stepper motor that counts steps.'**
+  String get stepTurnPwm;
+
+  /// No description provided for @stepAim.
+  ///
+  /// In en, this message translates to:
+  /// **'Line up with the tag'**
+  String get stepAim;
+
+  /// No description provided for @stepAimWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera looks for the bin\'s tag. The base turns slowly until the tag is in the right place.'**
+  String get stepAimWhat;
+
+  /// No description provided for @stepAimWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'The waste is still gripped. The arm still holds all of its weight.'**
+  String get stepAimWeight;
+
+  /// No description provided for @stepAimTorque.
+  ///
+  /// In en, this message translates to:
+  /// **'The arm is almost still, but the motors keep working. Holding a load takes torque too.'**
+  String get stepAimTorque;
+
+  /// No description provided for @stepAimAngles.
+  ///
+  /// In en, this message translates to:
+  /// **'How far the tag is off in the picture is turned into an angle for the base.'**
+  String get stepAimAngles;
+
+  /// No description provided for @stepAimWork.
+  ///
+  /// In en, this message translates to:
+  /// **'The waste is almost still, so its kinetic energy is almost zero. Its potential energy is still stored.'**
+  String get stepAimWork;
+
+  /// No description provided for @stepAimPwm.
+  ///
+  /// In en, this message translates to:
+  /// **'A servo gets a pulse 50 times a second even when still. That pulse makes it hold its place.'**
+  String get stepAimPwm;
+
+  /// No description provided for @stepRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the gripper'**
+  String get stepRelease;
+
+  /// No description provided for @stepReleaseWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'The gripper opens and the waste falls into the bin.'**
+  String get stepReleaseWhat;
+
+  /// No description provided for @stepReleaseWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'The waste\'s weight leaves the arm, so the graph drops to zero. Gravity still pulls the waste into the bin.'**
+  String get stepReleaseWeight;
+
+  /// No description provided for @stepReleaseTorque.
+  ///
+  /// In en, this message translates to:
+  /// **'The torque drops suddenly. What is left is the torque that holds the arm itself.'**
+  String get stepReleaseTorque;
+
+  /// No description provided for @stepReleaseAngles.
+  ///
+  /// In en, this message translates to:
+  /// **'The shoulder and elbow angles stay the same. Only the gripper moves.'**
+  String get stepReleaseAngles;
+
+  /// No description provided for @stepReleaseWork.
+  ///
+  /// In en, this message translates to:
+  /// **'The waste\'s potential energy turns into kinetic energy as it falls. The arm no longer holds that energy.'**
+  String get stepReleaseWork;
+
+  /// No description provided for @stepReleasePwm.
+  ///
+  /// In en, this message translates to:
+  /// **'The gripper\'s pulse widens to about 2,500 µs, and the servo opens to 180°.'**
+  String get stepReleasePwm;
+
+  /// No description provided for @stepTurnBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn back'**
+  String get stepTurnBack;
+
+  /// No description provided for @stepTurnBackWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'The empty arm turns back to the front.'**
+  String get stepTurnBackWhat;
+
+  /// No description provided for @stepTurnBackWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'No waste any more, so F = 0. The arm carries only its own weight.'**
+  String get stepTurnBackWeight;
+
+  /// No description provided for @stepTurnBackTorque.
+  ///
+  /// In en, this message translates to:
+  /// **'The torque that is left comes from the arm itself. Compare it with the graph before the release line.'**
+  String get stepTurnBackTorque;
+
+  /// No description provided for @stepTurnBackAngles.
+  ///
+  /// In en, this message translates to:
+  /// **'The base turns back. The angles α and γ barely change.'**
+  String get stepTurnBackAngles;
+
+  /// No description provided for @stepTurnBackWork.
+  ///
+  /// In en, this message translates to:
+  /// **'The waste\'s energy graphs stay at zero because the waste is in the bin.'**
+  String get stepTurnBackWork;
+
+  /// No description provided for @stepTurnBackPwm.
+  ///
+  /// In en, this message translates to:
+  /// **'The pulses barely change. The gripper holds its open position.'**
+  String get stepTurnBackPwm;
+
+  /// No description provided for @stepLower.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower the arm'**
+  String get stepLower;
+
+  /// No description provided for @stepLowerWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'The arm sinks slowly to its start, ready for the next item.'**
+  String get stepLowerWhat;
+
+  /// No description provided for @stepLowerWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'The arm sinks without waste. Its own weight must still be held.'**
+  String get stepLowerWeight;
+
+  /// No description provided for @stepLowerTorque.
+  ///
+  /// In en, this message translates to:
+  /// **'The arm reaches out again as it sinks, so the shoulder torque rises for a moment although the gripper is empty.'**
+  String get stepLowerTorque;
+
+  /// No description provided for @stepLowerAngles.
+  ///
+  /// In en, this message translates to:
+  /// **'α and γ return to their HOME angles. The movement is the raising in reverse.'**
+  String get stepLowerAngles;
+
+  /// No description provided for @stepLowerWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Gravity helps the arm down. The motors hold back so it sinks slowly.'**
+  String get stepLowerWork;
+
+  /// No description provided for @stepLowerPwm.
+  ///
+  /// In en, this message translates to:
+  /// **'All servo pulses return to their HOME values, except the gripper, which stays open.'**
+  String get stepLowerPwm;
 }
 
 class _AppLocalizationsDelegate

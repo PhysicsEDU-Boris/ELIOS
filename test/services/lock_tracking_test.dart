@@ -40,4 +40,35 @@ void main() {
     expect(lockOverlayBox(aiBox: ai, trackBox: tracked, trackSeenAt: t0, now: t0.add(const Duration(seconds: 1))), tracked);
     expect(lockOverlayBox(aiBox: ai, trackBox: tracked, trackSeenAt: t0, now: t0.add(trackLostAfter)), isNull);
   });
+
+  group('0259: the box of a gripped item', () {
+    const a = Rect.fromLTRB(.1, .1, .2, .2), b = Rect.fromLTRB(.3, .3, .4, .4), c = Rect.fromLTRB(.5, .5, .9, .9);
+    Rect? see(HeldBox h, {double? width = 0, bool moving = false, bool sorting = false, Rect? live, Rect? last}) {
+      h.update(sorting: sorting, width: width, moving: moving, live: live, last: last);
+      return h.box;
+    }
+
+    test('follows the tracker until the gripper has closed, then stands still, also while the arm moves', () {
+      final h = HeldBox();
+      expect(see(h, live: a), isNull, reason: 'open: the tracker shows');
+      expect(see(h, width: 42, moving: true, live: a), isNull, reason: 'still closing');
+      expect(see(h, width: 42, live: b), b);
+      expect(see(h, width: 42, live: c), b);
+      expect(see(h, width: 42, moving: true, live: c), b, reason: 'the arm moves, the grip does not');
+      expect(see(h, width: 42), b, reason: 'the camera lost it');
+      expect(see(h, width: null, live: c), b, reason: 'pose unknown');
+      expect(see(h, width: 0, live: c), isNull, reason: 'let go');
+    });
+
+    test('stays through the whole sort, whatever the gripper and the tracker do', () {
+      final h = HeldBox();
+      see(h, width: 100, live: a);
+      for (final width in [100.0, null, 0.0]) {
+        expect(see(h, sorting: true, width: width, live: c), a);
+      }
+      expect(see(HeldBox(), sorting: true, width: null, last: b), b, reason: 'lost just before the sort');
+      h.clear();
+      expect(see(h, live: c), isNull);
+    });
+  });
 }

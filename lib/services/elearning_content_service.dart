@@ -14,7 +14,12 @@ final elearningContentServiceProvider = Provider<ElearningContentService>(
 );
 
 class ElearningContentService {
-  static const _validModuleIds = {'organic', 'inorganic', 'hazardous'};
+  static const _validModuleIds = {
+    'organic',
+    'inorganic',
+    'hazardous',
+    'robot',
+  };
 
   final FirebaseFirestore _firestore;
 
@@ -78,17 +83,21 @@ class ElearningContentService {
         .map((guides) => _withBundled(guides, validatedModuleId));
   }
 
-  /// Adds the bundled Module 5 guide unless Firestore has a doc with its id.
+  /// Adds the bundled guides unless Firestore has a doc with the same id.
   static List<GuideLesson> _withBundled(
     List<GuideLesson> guides,
     String? moduleId,
   ) {
-    const b3 = GuideLesson.bundledB3;
-    if ((moduleId != null && moduleId != b3.moduleId) ||
-        guides.any((g) => g.id == b3.id)) {
-      return guides;
-    }
-    return [...guides, b3];
+    return [
+      ...guides,
+      for (final b in const [
+        GuideLesson.bundledB3,
+        GuideLesson.bundledRobotArm,
+      ])
+        if ((moduleId == null || moduleId == b.moduleId) &&
+            !guides.any((g) => g.id == b.id))
+          b,
+    ];
   }
 
   Stream<List<QuizSet>> watchQuizSets({String? moduleId}) {
@@ -165,7 +174,7 @@ class ElearningContentService {
       throw ArgumentError.value(
         moduleId,
         'moduleId',
-        'Must be organic, inorganic, or hazardous.',
+        'Must be organic, inorganic, hazardous, or robot.',
       );
     }
     return normalized;

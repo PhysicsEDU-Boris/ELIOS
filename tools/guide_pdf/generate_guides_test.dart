@@ -4,14 +4,22 @@
 //
 //   flutter test tools/guide_pdf/generate_guides_test.dart
 //
-// Writes build/guide_pdfs/<guideId>_<lang>_<light|dark>.pdf for upload.
+// Writes build/guide_pdfs/<guideId>_<lang>_<light|dark>.pdf for upload. A guide marked "bundled"
+// (guides_6.json, 0251) goes to assets/guides/pdf/ instead: it ships with the app and opens offline.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data' show ByteData;
+import 'dart:ui' show Size;
 
+import 'package:elio/services/robot/arm_physics.dart';
+import 'package:elio/services/robot/arm_run.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+
+import 'arm_pictures.dart';
 
 const _w = 595.0, _pad = 40.0, _body = _w - 2 * _pad;
 
@@ -84,6 +92,13 @@ const _en = _Labels({
   'tip': 'Tip from ELIOS',
   'idea': 'Key idea',
   'photos': 'illustrative photos',
+  'robot': 'What the robot is doing',
+  'eq': 'Formula',
+  'try': 'Try it in the app',
+  'shoulder': 'Shoulder',
+  'elbow': 'Elbow',
+  'gripper': 'Gripper',
+  'released': 'released',
 });
 const _id = _Labels({
   'mod': 'Modul',
@@ -108,6 +123,13 @@ const _id = _Labels({
   'tip': 'Tips dari ELIOS',
   'idea': 'Ide utama',
   'photos': 'foto ilustrasi',
+  'robot': 'Yang terjadi di robot',
+  'eq': 'Rumus',
+  'try': 'Coba di aplikasi',
+  'shoulder': 'Bahu',
+  'elbow': 'Siku',
+  'gripper': 'Penjepit',
+  'released': 'dilepas',
 });
 
 /// Fonts, art and photos, read from the repo once.
@@ -122,8 +144,14 @@ class _Assets {
         File(
           'assets/fonts/GoogleSansCode-Variable.ttf',
         ).readAsBytesSync().buffer.asByteData(),
-      );
+      ),
+      // Neither app font has Greek letters; the equations' fonts do.
+      maths = [
+        for (final f in ['Main-Regular', 'Math-Italic'])
+          pw.Font.ttf(ByteData.sublistView(katexFont(f))),
+      ];
   final pw.Font regular, medium, semi, bold, symbols;
+  final List<pw.Font> maths;
   static pw.Font _font(String w) => pw.Font.ttf(
     File(
       'assets/fonts/pdf/GoogleSansFlex-$w.ttf',
@@ -168,7 +196,7 @@ class _Guide {
   PdfColor get tone => switch (g['module']) {
     'inorganic' => _hex('#0e7490'),
     'hazardous' => _hex('#dc2626'),
-    _ => _leafInk,
+    _ => _leafInk, // organic and robot
   };
   String get bin => switch (g['module']) {
     'inorganic' => 'home/bin_anorganik',
@@ -192,7 +220,7 @@ class _Guide {
         : w >= 500
         ? a.medium
         : a.regular,
-    fontFallback: [a.symbols],
+    fontFallback: [a.symbols, ...a.maths],
     fontSize: size,
     color: color,
     letterSpacing: sp,
@@ -657,6 +685,240 @@ class _Guide {
     ),
   );
 
+  // ── The robot's blocks (0251) ───────────────────────────────────────────
+
+  final _pictures = <String, pw.MemoryImage>{};
+
+  /// Every picture of the arm the guide shows; the PDF widgets cannot wait for them.
+  Future<void> drawPictures() async {
+    Future<void> draw(String bin, num grams, num at, Figure f) async {
+      final size = f == Figure.step ? const Size(300, 240) : const Size(340, 240);
+      final png = await armPicture(exampleRun(bin, grams.toDouble()), at.toDouble(), f, lang: lang, dark: p.dark, size: size);
+      _pictures['$bin $grams $at ${f.name}'] = pw.MemoryImage(img.encodeJpg(img.decodePng(png)!, quality: 88));
+    }
+
+    for (final sc in secs) {
+      for (final b in (sc['b'] as List).cast<List>()) {
+        if (b[0] == 'robot') await draw(b[2], b[3], b[4], Figure.values.byName(b[1]));
+        if (b[0] == 'armsteps') {
+          for (final st in b[3] as List) {
+            await draw(b[1], b[2], st[0], Figure.step);
+          }
+        }
+      }
+    }
+  }
+
+  pw.Widget picture(String key, double w, double h) => pw.ClipRRect(
+    horizontalRadius: 9,
+    verticalRadius: 9,
+    child: pw.Image(_pictures[key]!, width: w, height: h, fit: pw.BoxFit.cover),
+  );
+
+  /// ['robot', figure, bin, grams, second, caption, title, text]
+  pw.Widget robot(List b) => pw.Container(
+    padding: const pw.EdgeInsets.fromLTRB(12, 12, 16, 12),
+    decoration: card(p.tint(p.g, .04), p.edge(p.g), shape: _leaf),
+    child: pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.center,
+      children: [
+        pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            picture('${b[2]} ${b[3]} ${b[4]} ${b[1]}', 204, 144),
+            pw.SizedBox(height: 5),
+            tx('${b[5]}', s(9.5, 500, p.text2)),
+          ],
+        ),
+        pw.SizedBox(width: 16),
+        pw.Expanded(
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              over(l['robot'], p.ok),
+              pw.SizedBox(height: 5),
+              tx('${b[6]}', s(13.5, 700, p.text, lead: 2)),
+              pw.SizedBox(height: 5),
+              tx('${b[7]}', s(11, 400, p.text, lead: 4)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  /// ['armsteps', bin, grams, [[second, title, what happens, physics]]]
+  pw.Widget armSteps(List b) {
+    final st = b[3] as List;
+    pw.Widget one(int i) => pw.Container(
+      width: 163,
+      height: 210,
+      padding: const pw.EdgeInsets.all(10),
+      decoration: card(p.card, p.edge(p.g), shape: _leaf),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          picture('${b[1]} ${b[2]} ${st[i][0]} step', 143, 92),
+          pw.SizedBox(height: 7),
+          pw.Row(children: [
+            circleText('${i + 1}', 19, _green, _ink),
+            pw.SizedBox(width: 6),
+            pw.Expanded(child: tx('${st[i][1]}', s(11.5, 700, p.text))),
+          ]),
+          pw.SizedBox(height: 5),
+          tx('${st[i][2]}', s(10, 400, p.text, lead: 2)),
+          pw.SizedBox(height: 4),
+          tx('${st[i][3]}', s(10, 600, p.ok, lead: 2)),
+        ],
+      ),
+    );
+    pw.Widget row(int from) => pw.Row(
+      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+      children: [for (var i = from; i < from + 3; i++) one(i)],
+    );
+    return pw.Column(children: [row(0), pw.SizedBox(height: 12), row(3)]);
+  }
+
+  /// ['eq', formula, what the letters mean, with the robot's numbers, note]
+  pw.Widget equation(List b) => pw.Container(
+    width: _body,
+    padding: const pw.EdgeInsets.fromLTRB(18, 13, 18, 13),
+    decoration: card(p.tint(p.c, .07), p.edge(p.c)),
+    child: pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        over(l['eq'], p.info),
+        pw.SizedBox(height: 6),
+        tx('${b[1]}', s(21, 700, p.text)),
+        pw.SizedBox(height: 7),
+        tx('${b[2]}', s(10, 500, p.text2, lead: 3)),
+        pw.SizedBox(height: 7),
+        tx('${b[3]}', s(11.5, 600, p.text, lead: 3)),
+        pw.SizedBox(height: 5),
+        tx('${b[4]}', s(11, 400, p.text, lead: 4)),
+      ],
+    ),
+  );
+
+  pw.Widget tryIt(String text) => pw.Row(
+    crossAxisAlignment: pw.CrossAxisAlignment.center,
+    children: [
+      svg('robot/robot_excited', 42, 48),
+      pw.SizedBox(width: 14),
+      pw.Expanded(
+        child: pw.Container(
+          padding: const pw.EdgeInsets.fromLTRB(16, 12, 16, 12),
+          decoration: card(p.tint(p.a, .06), p.edge(p.a)),
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [over(l['try'], p.warn), pw.SizedBox(height: 4), tx(text, s(11, 500, p.text, lead: 4))],
+          ),
+        ),
+      ),
+    ],
+  );
+
+  /// ['chart', title, bin, grams, kind]: the app's own numbers over the whole sort.
+  pw.Widget chart(List b) {
+    final run = exampleRun('${b[2]}', (b[3] as num).toDouble());
+    final (lines, low, high, unit) = switch (b[4]) {
+      'torque' => (
+        [(l['shoulder'], p.g, (RunPoint q) => q.torqueNm[0]), (l['elbow'], p.c, (RunPoint q) => q.torqueNm[1])],
+        0.0, .8, 'N·m',
+      ),
+      'energy' => ([('Ep', p.g, (RunPoint q) => q.potentialMj)], 0.0, 60.0, 'mJ'),
+      _ => (
+        [(l['elbow'], p.c, (RunPoint q) => servoPulseUs(q.servo[3])), (l['gripper'], p.r, (RunPoint q) => servoPulseUs(q.servo[0]))],
+        500.0, 2500.0, 'µs',
+      ),
+    };
+    const w = 412.0, h = 96.0;
+    double x(double t) => t / run.seconds * w;
+    double y(double v) => 4 + (h - 8) * (1 - (v - low) / (high - low));
+    String n(double v) => v < 1 && v > 0 ? v.toStringAsFixed(1).replaceAll('.', lang == 'id' ? ',' : '.') : v.toStringAsFixed(0);
+    String c(PdfColor v) => v.toHex().substring(0, 7);
+    final svg = StringBuffer('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $w $h">');
+    for (final v in [low, (low + high) / 2, high]) {
+      svg.write('<path d="M0 ${y(v)}H$w" stroke="${c(p.border)}" stroke-width="1" fill="none"/>');
+    }
+    final off = x(run.releasedAt!);
+    svg.write('<path d="M$off 0V$h" stroke="${c(p.text3)}" stroke-width="1" stroke-dasharray="3 3" fill="none"/>');
+    for (final (_, color, value) in lines) {
+      final d = [for (final (i, q) in run.points.indexed) '${i == 0 ? 'M' : 'L'}${x(q.t).toStringAsFixed(1)} ${y(value(q)).toStringAsFixed(1)}'];
+      svg.write('<path d="${d.join()}" stroke="${c(color)}" stroke-width="2" stroke-linejoin="round" fill="none"/>');
+    }
+    svg.write('</svg>');
+    final small = s(8.5, 500, p.text3);
+    return pw.Container(
+      padding: const pw.EdgeInsets.fromLTRB(16, 12, 12, 11),
+      decoration: card(p.card, p.edge(p.g), shape: _leaf),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          tx('${b[1]}', s(12, 700, p.text)),
+          pw.SizedBox(height: 5),
+          pw.Row(children: [
+            for (final (name, color, _) in lines) ...[
+              dot(7, color),
+              pw.SizedBox(width: 4),
+              tx(name, s(9.5, 600, p.text2)),
+              pw.SizedBox(width: 12),
+            ],
+          ]),
+          pw.SizedBox(height: 6),
+          pw.SizedBox(
+            width: w + 60,
+            height: h + 14,
+            child: pw.Stack(children: [
+              pw.Positioned(left: 0, top: 0, child: pw.SvgImage(svg: '$svg', width: w, height: h)),
+              for (final v in [low, (low + high) / 2, high])
+                pw.Positioned(left: w + 7, top: y(v) - 5, child: tx(v == high ? '${n(v)} $unit' : n(v), small)),
+              pw.Positioned(left: 0, top: h + 3, child: tx('0', small)),
+              pw.Positioned(left: off - 14, top: h + 3, child: tx(l['released'], small)),
+              pw.Positioned(left: w - 22, top: h + 3, child: tx('${run.seconds.round()} s', small)),
+            ]),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// [[picture, name, mass and bin, topic, what to look for]]
+  pw.Widget wastes(List rows) => col([
+    for (final r in rows)
+      pw.Container(
+        padding: const pw.EdgeInsets.fromLTRB(14, 9, 16, 9),
+        decoration: card(p.card, p.edge(p.g), shape: _leaf),
+        child: pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.center,
+          children: [
+            svg('waste/${r[0]}', 42, 42),
+            pw.SizedBox(width: 14),
+            pw.Expanded(
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Row(children: [
+                    tx('${r[1]}', s(12.5, 700, p.text)),
+                    pw.SizedBox(width: 8),
+                    tx('${r[2]}', s(10, 500, p.text2)),
+                    pw.SizedBox(width: 8),
+                    pw.Container(
+                      padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                      decoration: pw.BoxDecoration(color: p.tint(p.g, .1), borderRadius: pw.BorderRadius.circular(8)),
+                      child: tx('${r[3]}', s(9, 700, p.ok)),
+                    ),
+                  ]),
+                  pw.SizedBox(height: 3),
+                  tx('${r[4]}', s(10.5, 400, p.text, lead: 3)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+  ]);
+
   pw.Widget block(List b) => switch (b[0]) {
     'p' => para('${b[1]}'),
     'h' => subh('${b[1]}'),
@@ -670,6 +932,12 @@ class _Guide {
     'tip' => tip('${b[1]}'),
     'warn' => warn('${b[1]}', '${b[2]}'),
     'steps' => steps('${b[1]}', b[2] as List),
+    'try' => tryIt('${b[1]}'),
+    'eq' => equation(b),
+    'robot' => robot(b),
+    'armsteps' => armSteps(b),
+    'chart' => chart(b),
+    'wastes' => wastes(b[1] as List),
     _ => throw ArgumentError('unknown block ${b[0]}'),
   };
 
@@ -883,7 +1151,7 @@ class _Guide {
               children: [
                 tx('${t['title']}', s(29, 700, _ink, lead: 1)),
                 pw.SizedBox(height: 6),
-                tx(l['s1'], s(11, 600, _ink)),
+                tx('${t['s1'] ?? l['s1']}', s(11, 600, _ink)),
                 pw.SizedBox(height: 4),
                 tx(l['s2'], s(9.5, 500, _ink)),
                 pw.SizedBox(height: 8),
@@ -949,7 +1217,7 @@ class _Guide {
             ),
           ),
         ),
-        pw.Positioned(left: 512, top: 166, child: rot(8, svg(bin, 52, 62))),
+        pw.Positioned(left: 512, top: 166, child: rot(8, svg(g['module'] == 'robot' ? 'robot/robot_happy' : bin, 52, 62))),
         pw.Positioned(
           left: 462,
           top: 262,
@@ -1032,10 +1300,10 @@ class _Guide {
           children: [
             mark(11, p.dark ? _green : _leafInk),
             pw.SizedBox(width: 5),
-            tx(l['brand'], s(9, 500, p.text2)),
+            tx('${t['brand'] ?? l['brand']}', s(9, 500, p.text2)),
             pw.Spacer(),
             tx(
-              '${l['mod']} ${g['num']} · ${t['modShort']} · ${l['photos']}',
+              '${l['mod']} ${g['num']} · ${t['modShort']} · ${t['pics'] ?? l['photos']}',
               s(8.5, 400, p.text3),
             ),
             pw.SizedBox(width: 10),
@@ -1099,6 +1367,8 @@ class _Guide {
       var i = 0;
       final hd = head('${sc['n']}', '${sc['t']}');
       final grouped = bs.isNotEmpty && bs.first[0] == 'p';
+      // Every topic of the robot guide starts on its own page: it is taught one at a time.
+      if (g['module'] == 'robot') out.add(pw.NewPage());
       out.add(grouped ? col([hd, block(bs.first)]) : hd);
       if (upTo == sc['n']) return out;
       if (grouped) i = 1;
@@ -1129,7 +1399,7 @@ class _Guide {
           theme: pw.ThemeData.withFont(
             base: a.regular,
             bold: a.bold,
-            fontFallback: [a.symbols],
+            fontFallback: [a.symbols, ...a.maths],
           ),
           buildBackground: (_) => pw.FullPage(
             ignoreMargins: true,
@@ -1143,10 +1413,14 @@ class _Guide {
         footer: footer,
         build: (_) => [
           for (final u in units)
-            pw.Padding(
-              padding: const pw.EdgeInsets.fromLTRB(_pad, 0, _pad, 16),
-              child: u,
-            ),
+            if (u is pw.NewPage)
+              u
+            else
+              pw.Padding(
+                padding: const pw.EdgeInsets.fromLTRB(_pad, 0, _pad, 16),
+                // A picture or graph card cut in two cannot be read.
+                child: g['module'] == 'robot' ? pw.Inseparable(child: u) : u,
+              ),
         ],
       ),
     );
@@ -1159,6 +1433,7 @@ class _Guide {
   }
 
   Future<List<int>> render() async {
+    await drawPictures();
     final secPage = <String, int>{};
     for (final sc in secs) {
       secPage['${sc['n']}'] = await pageCount(
@@ -1172,6 +1447,8 @@ class _Guide {
 
 void main() {
   test('render the guide PDFs', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await loadPictureFonts();
     final a = _Assets();
     final out = Directory('build/guide_pdfs')..createSync(recursive: true);
     final files =
@@ -1189,14 +1466,15 @@ void main() {
         for (final lang in ['en', 'id']) {
           for (final dark in [false, true]) {
             final bytes = await _Guide(a, g, lang, dark).render();
+            final dir = g['bundled'] == true ? (Directory('assets/guides/pdf')..createSync(recursive: true)) : out;
             File(
-              '${out.path}/${g['guideId']}_${lang}_${dark ? 'dark' : 'light'}.pdf',
+              '${dir.path}/${g['guideId']}_${lang}_${dark ? 'dark' : 'light'}.pdf',
             ).writeAsBytesSync(bytes);
             n++;
           }
         }
       }
     }
-    expect(n, 20);
+    expect(n, 24);
   }, timeout: const Timeout(Duration(minutes: 10)));
 }

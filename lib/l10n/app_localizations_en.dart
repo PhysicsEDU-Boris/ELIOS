@@ -5248,6 +5248,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupOpenControl => 'Open control';
 
   @override
+  String get setupArmPhysics => 'Arm physics without the robot';
+
+  @override
   String get setupVideoStream => 'Video stream';
 
   @override
@@ -7019,4 +7022,788 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipTl3B => 'Tap a scan to open its photo, questions and score.';
+
+  @override
+  String get ctlWheelsTab => 'Wheels';
+
+  @override
+  String get ctlArmTab => 'Arm';
+
+  @override
+  String get ctlSettings => 'SETTINGS';
+
+  @override
+  String get ctlApproach => 'APPROACH';
+
+  @override
+  String get ctlApproachStop => 'Stop approaching';
+
+  @override
+  String get ctlApproachReached => 'Close enough. Now pick it up with the arm.';
+
+  @override
+  String get ctlApproachLost =>
+      'ELIOS lost sight of the item, so it stopped. Lock it again.';
+
+  @override
+  String get ctlApproachTimeout =>
+      'ELIOS could not get close enough, so it stopped. Drive closer yourself.';
+
+  @override
+  String get ctlJoystick => 'Joystick';
+
+  @override
+  String get ctlDpad => 'Direction buttons';
+
+  @override
+  String get ctlSpin => 'Spin';
+
+  @override
+  String get ctlSpinLeft => 'Spin left on the spot';
+
+  @override
+  String get ctlSpinRight => 'Spin right on the spot';
+
+  @override
+  String get armPhysOpen => 'Arm physics';
+
+  @override
+  String get armPhysClose => 'Close arm physics';
+
+  @override
+  String get armPhysShowArm => 'Show the arm controls';
+
+  @override
+  String get armPhysHideArm => 'Hide the arm controls';
+
+  @override
+  String get armPhysFollowing => 'Following the robot';
+
+  @override
+  String get armPhysMoving => 'Arm moving';
+
+  @override
+  String get armPhysUnknown => 'Arm position unknown. Press HOME';
+
+  @override
+  String get armPhysSimOnly => 'Simulation only';
+
+  @override
+  String get armPhysCameraOff => 'Camera offline';
+
+  @override
+  String get armPhysMass => 'Waste mass';
+
+  @override
+  String get armPhysMassLess => 'Less mass';
+
+  @override
+  String get armPhysMassMore => 'More mass';
+
+  @override
+  String get armPhysTabWeight => 'Weight';
+
+  @override
+  String get armPhysTabTorque => 'Torque';
+
+  @override
+  String get armPhysTabIk => 'Kinematics';
+
+  @override
+  String get armPhysTabWork => 'Work';
+
+  @override
+  String get armPhysTabPwm => 'PWM';
+
+  @override
+  String get armPhysShoulder => 'Shoulder';
+
+  @override
+  String get armPhysElbow => 'Elbow';
+
+  @override
+  String get armPhysPulse => 'Pulse t';
+
+  @override
+  String get armPhysLever => 'Distance r⊥';
+
+  @override
+  String get armPhysNow => 'Now';
+
+  @override
+  String get armPhysWeightTitle => 'Weight of the waste';
+
+  @override
+  String get armPhysWeightBody =>
+      'Earth pulls everything down. This pull is called weight. The bigger the mass, the bigger the force the arm must hold.';
+
+  @override
+  String get armPhysMassRow => 'Waste mass  m';
+
+  @override
+  String get armPhysGravityRow => 'Gravity  g';
+
+  @override
+  String armPhysWeightNote(String mass) {
+    return 'Example for $mass g of waste. Weigh yours, then change the mass in the simulator.';
+  }
+
+  @override
+  String get armPhysMassAi => 'Mass from Gemini';
+
+  @override
+  String armPhysWeightAi(String mass, String item) {
+    return 'Gemini recognised $item and gave its mass: $mass g.';
+  }
+
+  @override
+  String get armPhysTorqueWaste => 'Torque from the waste';
+
+  @override
+  String get armPhysTorqueArm => 'Torque from the arm';
+
+  @override
+  String get armPhysArmTitle => 'The arm has weight too';
+
+  @override
+  String armPhysArmBody(String mass) {
+    return 'The shoulder also holds up every moving part, $mass g in all. Each part gets its own distance and its own torque. The printed parts are split by their 3D volume, so this is an estimate. A negative value means the part hangs behind the shoulder and helps to lift.';
+  }
+
+  @override
+  String get armPhysPartUpper => 'Upper arm';
+
+  @override
+  String get armPhysPartFore => 'Forearm';
+
+  @override
+  String get armPhysPartServos => '4 servos';
+
+  @override
+  String get armPhysPartGripper => 'Gripper';
+
+  @override
+  String armPhysArmForce(String force) {
+    return 'Arm $force N';
+  }
+
+  @override
+  String get armPhysServoTitle => 'Are the servos strong enough?';
+
+  @override
+  String get armPhysServoMax => 'At most';
+
+  @override
+  String armPhysServoBody(String one, String pair, String percent) {
+    return 'One MG996R stalls at 11 kgf·cm on 6 V, which is $one N·m (datasheet). The two shoulder servos together reach $pair N·m. Holding this pose takes $percent% of that. Stall is the point where a servo cannot turn any more, so keep well below it: moving the arm takes more torque than holding it still.';
+  }
+
+  @override
+  String get armPhysWrist => 'Wrist';
+
+  @override
+  String get armPhysMotorsTitle => 'Torque of every motor';
+
+  @override
+  String get armPhysMotorsBody =>
+      'Each joint holds up everything beyond it: the shoulder carries the whole arm, the wrist only the gripper and the waste. The needles on the drawing show how much of each motor\'s most is in use.';
+
+  @override
+  String get armPhysMotorWaste => 'from the waste';
+
+  @override
+  String get armPhysMotorsNote =>
+      'The waste is light, so the needles move little when it changes; the arm\'s own weight is most of the load. The base and the yaw joint read almost zero: gravity does not turn the arm around their axes.';
+
+  @override
+  String get armPhysView3d => '3D view (drag to turn)';
+
+  @override
+  String get armPhysViewSide => 'Back to the side view';
+
+  @override
+  String get armPhysTorqueTitle => 'Torque needed';
+
+  @override
+  String get armPhysTorqueBody =>
+      'Torque measures how strongly a force turns the arm at the shoulder joint. It depends on the force and on the horizontal distance to the shoulder.';
+
+  @override
+  String get armPhysLeverRow => 'Horizontal distance  r⊥';
+
+  @override
+  String get armPhysForceRow => 'Weight  F';
+
+  @override
+  String get armPhysTorqueNote =>
+      'The arm and the waste together. This is what the shoulder must hold to stay still.';
+
+  @override
+  String get armPhysTorqueWhy => 'Why this much?';
+
+  @override
+  String armPhysTorqueWhyBody(String each) {
+    return 'The weight pulls straight down and tries to turn the arm downwards. To keep the arm still, the servos must turn it back equally hard. Two shoulder servos share the load, about $each N·m each.';
+  }
+
+  @override
+  String get armPhysTorqueFar => 'What if the arm reaches further?';
+
+  @override
+  String get armPhysTorqueFarBody =>
+      'These are for the waste alone. Twice the distance means twice the torque. Lifting the arm straight up does not change the torque, because the horizontal distance stays the same.';
+
+  @override
+  String get armPhysIkTitle => 'Inverse kinematics';
+
+  @override
+  String get armPhysIkBody =>
+      'The sliders only give a target point. The robot works backwards: which shoulder and elbow angles put the wrist exactly there?';
+
+  @override
+  String get armPhysIkTarget => 'Target from the shoulder';
+
+  @override
+  String get armPhysIkLinks => 'Arm lengths  L₁ ; L₂';
+
+  @override
+  String get armPhysIk1 =>
+      'Straight distance from shoulder to target (Pythagoras)';
+
+  @override
+  String get armPhysIk2 => 'Elbow angle (law of cosines)';
+
+  @override
+  String get armPhysIk3 => 'Shoulder angle (direction + elbow correction)';
+
+  @override
+  String get armPhysIk4 => 'Turn them into servo angles';
+
+  @override
+  String armPhysIkNote(String shoulder, String elbow) {
+    return '$shoulder and $elbow are the arm\'s angles at HOME.';
+  }
+
+  @override
+  String get armPhysWorkTitle => 'Work to lift the waste';
+
+  @override
+  String get armPhysWorkBody =>
+      'Work is the energy passed on when a force moves something. Against gravity, only the gain in height counts.';
+
+  @override
+  String get armPhysWorkHome => 'Height at HOME';
+
+  @override
+  String get armPhysWorkNow => 'Height now';
+
+  @override
+  String get armPhysWorkLift => 'Change in height  Δh';
+
+  @override
+  String get armPhysWorkNote =>
+      'The least work for the waste alone, without the arm\'s weight.';
+
+  @override
+  String get armPhysWorkDown =>
+      'Negative: the waste is lower than at HOME, so gravity does the work.';
+
+  @override
+  String get armPhysWorkZero =>
+      'No change in height, so no work against gravity. Try raising HEIGHT.';
+
+  @override
+  String get armPhysWorkWhere => 'Where does the energy go?';
+
+  @override
+  String get armPhysWorkWhereBody =>
+      'The work is stored as potential energy. When the waste is released, it becomes energy of motion.';
+
+  @override
+  String get armPhysPwmTitle => 'PWM: how a servo knows its angle';
+
+  @override
+  String get armPhysPwmBody =>
+      'The servo gets one electric pulse every 20 ms, or 50 times a second. The width of the pulse tells it which angle to turn to.';
+
+  @override
+  String get armPhysPwmScale =>
+      'The start of each pulse, drawn to the same scale.';
+
+  @override
+  String get armPhysPwmAngle => 'Shoulder servo angle  θ';
+
+  @override
+  String get armPhysPwmWidth => 'Pulse width  t';
+
+  @override
+  String get armPhysPwmNote => 'A bigger angle means a wider pulse.';
+
+  @override
+  String get armPhysPitch => 'Wrist pitch';
+
+  @override
+  String get armPhysYaw => 'Wrist yaw';
+
+  @override
+  String get armPhysPwmAll => 'The pulse of every servo';
+
+  @override
+  String get armPhysPwmAllBody =>
+      'Move a slider and watch that servo\'s pulse change. The angles include the calibration from Advanced settings. The base has no pulse here: its stepper motor counts steps.';
+
+  @override
+  String get armPhysPwmUnknown =>
+      'These are the pulses of the last pose sent. After STOP the servos get no pulse at all until HOME.';
+
+  @override
+  String get armPhysPwmSteps => 'How it works, step by step';
+
+  @override
+  String get armPhysPwm1 =>
+      'The ESP32 turns the angle from the kinematics into a pulse width.';
+
+  @override
+  String get armPhysPwm2 =>
+      'The PCA9685 module sends that pulse 50 times a second.';
+
+  @override
+  String get armPhysPwm3 =>
+      'The servo compares the pulse with its position and turns until they match.';
+
+  @override
+  String get armPhysSignal => 'Signal to the shoulder servo';
+
+  @override
+  String armPhysEvery(String ms) {
+    return '$ms ms every 20 ms';
+  }
+
+  @override
+  String armPhysServoAngle(String deg) {
+    return 'Shoulder servo θ = $deg°';
+  }
+
+  @override
+  String armPhysSimLabel(String reach, String height) {
+    return 'Robot arm seen from the side. Wrist $reach cm in front of the shoulder and $height cm high.';
+  }
+
+  @override
+  String get dashTitle => 'Dashboard';
+
+  @override
+  String get dashExplain => 'Explanation';
+
+  @override
+  String get dashHintAll => 'All the data in graphs';
+
+  @override
+  String get dashHintTap => 'Tap a graph for its details';
+
+  @override
+  String get dashHintBack => 'Tap Dashboard to go back';
+
+  @override
+  String get dashTabEnergy => 'Work & energy';
+
+  @override
+  String get dashWeight => 'Waste weight';
+
+  @override
+  String get dashAngles => 'Kinematics';
+
+  @override
+  String get dashPotential => 'Potential energy';
+
+  @override
+  String get dashKinetic => 'Kinetic energy';
+
+  @override
+  String get dashPwm => 'PWM, 6 servos';
+
+  @override
+  String get dashWrist => 'Wrist';
+
+  @override
+  String get dashReleased => 'Released';
+
+  @override
+  String dashHeld(String grams) {
+    return '$grams g';
+  }
+
+  @override
+  String get dashPickServo => 'Tap to choose a servo';
+
+  @override
+  String get dashReleaseMark => 'released';
+
+  @override
+  String get dashNoRun =>
+      'No recording yet. Sort one item and its graphs appear here.';
+
+  @override
+  String get dashWaiting => 'Waiting for the arm\'s position from the robot';
+
+  @override
+  String dashSorting(String seconds) {
+    return 'Robot sorting · $seconds s';
+  }
+
+  @override
+  String dashLastRun(String item, String bin) {
+    return 'Last sort · $item → $bin';
+  }
+
+  @override
+  String dashRunInfo(String seconds, String grams) {
+    return '$seconds seconds · $grams g';
+  }
+
+  @override
+  String get dashItem => 'Waste';
+
+  @override
+  String get dashReplay => 'Replay';
+
+  @override
+  String get dashReplaying => 'Replay · the robot is not following this';
+
+  @override
+  String get dashPhaseBin => 'To the bin';
+
+  @override
+  String get dashPhaseRelease => 'Release';
+
+  @override
+  String get dashPhaseHome => 'Going home';
+
+  @override
+  String get dashToStart => 'Back to the start';
+
+  @override
+  String get dashBack5 => 'Back 5 seconds';
+
+  @override
+  String get dashNext5 => 'Forward 5 seconds';
+
+  @override
+  String get dashPlay => 'Play';
+
+  @override
+  String get dashPause => 'Pause';
+
+  @override
+  String dashSpeed(String times) {
+    return 'Speed $times×';
+  }
+
+  @override
+  String get dashCloseReplay => 'Close';
+
+  @override
+  String get dashTime => 'Time';
+
+  @override
+  String get dashForceTitle => 'Weight force';
+
+  @override
+  String get dashMass => 'Mass';
+
+  @override
+  String get dashMassAi => 'Mass from Gemini';
+
+  @override
+  String get dashAfterRelease =>
+      'After the release the arm no longer holds the waste, so the graph falls to zero.';
+
+  @override
+  String get dashTorqueTitle => 'Torque at this moment';
+
+  @override
+  String dashOfMost(String percent) {
+    return '$percent% of max.';
+  }
+
+  @override
+  String dashTorqueNote(String stall) {
+    return 'One MG996R holds at most $stall N·m at 6 V. The shoulder has two.';
+  }
+
+  @override
+  String get dashIkTitle => 'Inverse kinematics';
+
+  @override
+  String get dashEnergyTitle => 'Work and energy of the waste';
+
+  @override
+  String get dashHeightRow => 'Height above the base\'s foot  h';
+
+  @override
+  String get dashSpeedRow => 'Speed  v';
+
+  @override
+  String dashEnergyRatio(String times) {
+    return 'The robot moves slowly. Eₚ is about $times times as large as Eₖ.';
+  }
+
+  @override
+  String get dashEnergyStill => 'The waste is not moving now, so Eₖ is zero.';
+
+  @override
+  String get dashEnergyReleased =>
+      'The waste has been released, so the arm no longer gives it energy.';
+
+  @override
+  String dashServoTitle(String name) {
+    return 'Servo: $name';
+  }
+
+  @override
+  String get dashChangeMass => 'Change mass';
+
+  @override
+  String get dashServoAngle => 'Servo angle';
+
+  @override
+  String get dashServoHolds => 'Torque it holds';
+
+  @override
+  String get dashServoTwo =>
+      'The shoulder uses 2 servos with the same pulse, so there are 6 in all. The base is a stepper motor.';
+
+  @override
+  String get dashCommanded =>
+      'The position is the one the robot was told to take, not a sensor reading.';
+
+  @override
+  String get dashKineticBody =>
+      'Kinetic energy is the energy of motion. It grows with the square of the speed and is zero while the arm stands still.';
+
+  @override
+  String get exTitle => 'Five example sorts';
+
+  @override
+  String get exSub =>
+      'Made with the robot\'s real code, so they play without the robot.';
+
+  @override
+  String get exHint => 'Pick an example to start';
+
+  @override
+  String get exNoRun => 'No recording yet';
+
+  @override
+  String get exNoRunSub =>
+      'Pick an example on the right. This arm will play it.';
+
+  @override
+  String get exButton => 'Examples';
+
+  @override
+  String get exPlaying => 'Simulated example · not a robot recording';
+
+  @override
+  String get exLeaf => 'Dry leaf';
+
+  @override
+  String get exGlass => 'Glass bottle';
+
+  @override
+  String get exBattery => 'AA battery';
+
+  @override
+  String get exPeel => 'Banana peel';
+
+  @override
+  String get exPlastic => 'Plastic bottle';
+
+  @override
+  String get exLeafAsk => 'Does the arm feel a leaf this light?';
+
+  @override
+  String get exGlassAsk => 'Which motor works hardest?';
+
+  @override
+  String get exBatteryAsk => 'How does each joint\'s angle change?';
+
+  @override
+  String get exPeelAsk =>
+      'When do the motors give energy, and when does gravity?';
+
+  @override
+  String get exPlasticAsk => 'How does a servo know where to stop?';
+
+  @override
+  String stepOf(int n) {
+    return 'step $n of 6';
+  }
+
+  @override
+  String get stepPrev => 'Previous step';
+
+  @override
+  String get stepNext => 'Next step';
+
+  @override
+  String get stepRaise => 'Raise the arm';
+
+  @override
+  String get stepRaiseWhat =>
+      'Shoulder, elbow and wrist lift the waste over the bin\'s edge. On the Organic path the base already turns along.';
+
+  @override
+  String get stepRaiseWeight =>
+      'The waste weighs the same on the way up, because its mass stays the same. The motors must keep holding it.';
+
+  @override
+  String get stepRaiseTorque =>
+      'The arm first reaches out: the waste is farther from the shoulder, so the torque rises. Then it shrinks again.';
+
+  @override
+  String get stepRaiseAngles =>
+      'The robot changes the shoulder angle α and the elbow angle γ bit by bit. Together they decide where the wrist is.';
+
+  @override
+  String get stepRaiseWork =>
+      'The waste sinks a little, then rises. On the way up the motors give it potential energy.';
+
+  @override
+  String get stepRaisePwm =>
+      'The pulse widths of elbow and pitch keep changing while the arm rises. Each pulse width means one angle.';
+
+  @override
+  String get stepTurn => 'Turn to the bin';
+
+  @override
+  String get stepTurnWhat =>
+      'The base turns the whole arm towards the bin. The other joints hold still.';
+
+  @override
+  String get stepTurnWeight =>
+      'Turning level does not change the weight. Gravity always pulls straight down.';
+
+  @override
+  String get stepTurnTorque =>
+      'The graph is flat: the waste stays as far from the shoulder, and gravity cannot turn the arm sideways.';
+
+  @override
+  String get stepTurnAngles =>
+      'α and γ stay the same. Only the base\'s angle changes, so the arm keeps its shape.';
+
+  @override
+  String get stepTurnWork =>
+      'Same height, so the same potential energy. The kinetic energy rises while the base is fast and falls as it slows.';
+
+  @override
+  String get stepTurnPwm =>
+      'The servo pulses do not change: the other joints hold their place. The base uses a stepper motor that counts steps.';
+
+  @override
+  String get stepAim => 'Line up with the tag';
+
+  @override
+  String get stepAimWhat =>
+      'The camera looks for the bin\'s tag. The base turns slowly until the tag is in the right place.';
+
+  @override
+  String get stepAimWeight =>
+      'The waste is still gripped. The arm still holds all of its weight.';
+
+  @override
+  String get stepAimTorque =>
+      'The arm is almost still, but the motors keep working. Holding a load takes torque too.';
+
+  @override
+  String get stepAimAngles =>
+      'How far the tag is off in the picture is turned into an angle for the base.';
+
+  @override
+  String get stepAimWork =>
+      'The waste is almost still, so its kinetic energy is almost zero. Its potential energy is still stored.';
+
+  @override
+  String get stepAimPwm =>
+      'A servo gets a pulse 50 times a second even when still. That pulse makes it hold its place.';
+
+  @override
+  String get stepRelease => 'Open the gripper';
+
+  @override
+  String get stepReleaseWhat =>
+      'The gripper opens and the waste falls into the bin.';
+
+  @override
+  String get stepReleaseWeight =>
+      'The waste\'s weight leaves the arm, so the graph drops to zero. Gravity still pulls the waste into the bin.';
+
+  @override
+  String get stepReleaseTorque =>
+      'The torque drops suddenly. What is left is the torque that holds the arm itself.';
+
+  @override
+  String get stepReleaseAngles =>
+      'The shoulder and elbow angles stay the same. Only the gripper moves.';
+
+  @override
+  String get stepReleaseWork =>
+      'The waste\'s potential energy turns into kinetic energy as it falls. The arm no longer holds that energy.';
+
+  @override
+  String get stepReleasePwm =>
+      'The gripper\'s pulse widens to about 2,500 µs, and the servo opens to 180°.';
+
+  @override
+  String get stepTurnBack => 'Turn back';
+
+  @override
+  String get stepTurnBackWhat => 'The empty arm turns back to the front.';
+
+  @override
+  String get stepTurnBackWeight =>
+      'No waste any more, so F = 0. The arm carries only its own weight.';
+
+  @override
+  String get stepTurnBackTorque =>
+      'The torque that is left comes from the arm itself. Compare it with the graph before the release line.';
+
+  @override
+  String get stepTurnBackAngles =>
+      'The base turns back. The angles α and γ barely change.';
+
+  @override
+  String get stepTurnBackWork =>
+      'The waste\'s energy graphs stay at zero because the waste is in the bin.';
+
+  @override
+  String get stepTurnBackPwm =>
+      'The pulses barely change. The gripper holds its open position.';
+
+  @override
+  String get stepLower => 'Lower the arm';
+
+  @override
+  String get stepLowerWhat =>
+      'The arm sinks slowly to its start, ready for the next item.';
+
+  @override
+  String get stepLowerWeight =>
+      'The arm sinks without waste. Its own weight must still be held.';
+
+  @override
+  String get stepLowerTorque =>
+      'The arm reaches out again as it sinks, so the shoulder torque rises for a moment although the gripper is empty.';
+
+  @override
+  String get stepLowerAngles =>
+      'α and γ return to their HOME angles. The movement is the raising in reverse.';
+
+  @override
+  String get stepLowerWork =>
+      'Gravity helps the arm down. The motors hold back so it sinks slowly.';
+
+  @override
+  String get stepLowerPwm =>
+      'All servo pulses return to their HOME values, except the gripper, which stays open.';
 }
