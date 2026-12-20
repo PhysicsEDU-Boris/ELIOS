@@ -28,3 +28,21 @@ the base within 4 degrees (`NEIGHBOUR_TOL_DEG`) of this bin. The own tag, when r
 - The opening step still looks for the own tag for 4 s before it opens.
 - It does not stop the base from slipping. One turn (0256) did not cure the right turn.
 - Tag 3 should be pressed flat or reprinted.
+
+## Robot result (1.5.8, 18 and 19 Dec)
+
+Seven sorts, all accepted DROP over the right bin:
+
+| # | Item | Bin | Base error at the bin | Gripper over the bin |
+|---|---|---|---|---|
+| 1 | banana peel | Organik | 0.6 deg | no, opened late near home |
+| 2 | crumpled paper | Organik | 0.7 deg | yes |
+| 3 | plastic bag | Anorganik | -4.3 deg, corrected | no, opened late near home |
+| 4 | plastic wrapper | Anorganik | on target | yes |
+| 5 | electronic module | B3 | +1.9 deg | yes, landed in B3 (owner) |
+| 6 | paper | Organik | +8.6 deg, corrected | yes |
+| 7 | plastic bag | Anorganik | +6.6 deg, corrected | yes |
+
+- The gripper opened over the bin in 5 of 7 sorts. The commands were the same every time, so the cause is probably the
+  gripper's cable, plug or fingers. Not found yet.
+- After sort 7 the base slipped badly on the way home (a right turn) and ended far from the front. Open, probably hardware.
